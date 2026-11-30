@@ -1,0 +1,127 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using Object=UnityEngine.Object;
+namespace MegaTanks
+{
+    // The approved Thai-edit layout, populated entirely from main's inventory and progression.
+    public sealed class EquipmentHtmlScreen : MonoBehaviour
+    {
+        public CrewHtmlScreen template;
+        public int ActivePart {get;private set;}=1;
+        public Object Selected {get;private set;}
+        public int VisibleCount=>eligible.Length;
+        public Button EquipButton=>Find("Equip").GetComponent<Button>();
+        public Button UpgradeButton=>Find("Level Up").GetComponent<Button>();
+        public Button StarButton=>Find("Ascend").GetComponent<Button>();
+        readonly Dictionary<TankDefinition,Texture2D> hullPortraits=new Dictionary<TankDefinition,Texture2D>();
+        BattleGame game; Transform wrapper; Object[] eligible=Array.Empty<Object>(); RawImage tank;
+        static readonly string[] Keys={"atk","hp","accuracy","defense","move_speed","crit_rate"};
+        static readonly string[] Names={"MG","CANNON","MORTAR","TANK HULL","ARMOR 1","ARMOR 2","ACCESSORY 1","ACCESSORY 2"};
+        Transform Find(string path)=>wrapper.Find(path);
+        CrewBitmapText TextAt(string path)=>Find(path).GetComponent<CrewBitmapText>();
+        void Set(string path,string value)=>TextAt(path).Value=value;
+        static RectTransform R(Transform parent,string name,float x,float y,float w,float h)
+        {var r=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>();r.SetParent(parent,false);r.anchorMin=r.anchorMax=r.pivot=new Vector2(0,1);r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);return r;}
+        void Awake()
+        {
+            wrapper=transform.Find("Equipment Design 770x436");
+            foreach(var b in wrapper.GetComponentsInChildren<Button>(true))b.onClick.RemoveAllListeners();
+            Find("Back").GetComponent<Button>().onClick.AddListener(()=>game?.UI.ClosePopup());
+            // Keep the original three weapon callouts and hull selector; adapt the remaining callouts to main's slots.
+            float[] xs={149,209,94,111,14,14,206,206},ys={94,182,182,374,282,312,282,312},ws={89,94,94,183,94,94,124,124};
+            for(int i=0;i<Names.Length;i++)
+            {
+                int part=i;var node=Find("Part "+i);
+                if(node==null){node=Instantiate(Find("Part 0"),wrapper);node.name="Part "+i;}
+                var r=(RectTransform)node;r.anchoredPosition=new Vector2(xs[i],-ys[i]);r.sizeDelta=new Vector2(ws[i],25);
+                node.GetComponent<Button>().onClick.RemoveAllListeners();node.GetComponent<Button>().onClick.AddListener(()=>SelectPart(part));
+                var label=node.Find("Label").GetComponent<CrewBitmapText>();label.Value=Names[i];label.fontSize=i<4?12:9;
+                var lr=(RectTransform)label.transform;lr.anchoredPosition=new Vector2(5,-4);lr.sizeDelta=new Vector2(ws[i]-10,17);
+            }
+            var t=R(wrapper,"Tank Preview",75,80,275,277);t.SetSiblingIndex(2);tank=t.gameObject.AddComponent<RawImage>();tank.raycastTarget=false;
+            
+            EquipButton.onClick.AddListener(Equip);UpgradeButton.onClick.AddListener(Upgrade);
+            if(StarButton==null)Find("Ascend").gameObject.AddComponent<Button>().targetGraphic=Find("Ascend").GetComponent<Image>();
+            StarButton.onClick.AddListener(Ascend);
+            var gears=Find("Ascend/Upgrade Gears");if(gears!=null)gears.gameObject.SetActive(false);
+            var cells=Find("Roster/Content");for(int i=0;i<cells.childCount;i++)BindCell(cells.GetChild(i),i);
+            for(int i=0;i<3;i++){int index=i;Find("Skill "+i).GetComponent<Button>().onClick.AddListener(()=>ShowInfo(index));}
+            Find("Skill Tooltip").GetComponent<Button>().onClick.AddListener(()=>Find("Skill Tooltip").gameObject.SetActive(false));
+            Find("Gear Balance Icon").gameObject.SetActive(false);
+        }
+        void BindCell(Transform cell,int index){var b=cell.GetComponent<Button>();b.onClick.RemoveAllListeners();b.onClick.AddListener(()=>SelectCandidate(index));}
+        public void Show(BattleGame owner,RenderTexture portrait)
+        {game=owner;tank.texture=portrait;if(portrait!=null){float h=277,w=h*portrait.width/portrait.height;tank.rectTransform.sizeDelta=new Vector2(w,h);tank.rectTransform.anchoredPosition=new Vector2(75+(275-w)/2,-80);}if(Selected==null)SelectPart(1);else Refresh();}
+        void OnDestroy(){foreach(var texture in hullPortraits.Values)if(texture!=null)Destroy(texture);}
+        void OnDisable(){Selected=null;if(wrapper!=null)Find("Skill Tooltip").gameObject.SetActive(false);}
+        EquipmentType Type=>ActivePart==0?EquipmentType.MachineGun:ActivePart==1?EquipmentType.Cannon:ActivePart==2?EquipmentType.Mortar:ActivePart<6?EquipmentType.Armor:EquipmentType.Accessory;
+        int Slot=>ActivePart==5||ActivePart==7?1:0;
+        bool PartAvailable(int part)=>part!=5||game.Equipment.ArmorSlotCount>1;
+        Object Equipped()=>ActivePart==3?(Object)game.TankProfile:game.Equipment.GetEquipped(Type,Slot);
+        public void SelectPart(int part)
+        {
+            if(game==null||part<0||part>=Names.Length||!PartAvailable(part)||(part>=6&&part-6>=game.Equipment.AccessorySlotCount))return;ActivePart=part;
+            eligible=part==3?(game.Frontend.tanks??Array.Empty<TankDefinition>()).Where(h=>h!=null).Cast<Object>().ToArray():(game.Frontend.inventory??Array.Empty<EquipmentDefinition>()).Where(e=>e!=null&&e.Type==Type).Cast<Object>().ToArray();
+            var cells=Find("Roster/Content");while(cells.childCount<eligible.Length){var cell=Instantiate(cells.GetChild(0),cells);cell.name="Candidate "+(cells.childCount-1);BindCell(cell,cells.childCount-1);}
+            Selected=eligible.Contains(Equipped())?Equipped():eligible.FirstOrDefault();Find("Roster").GetComponent<ScrollRect>().verticalNormalizedPosition=1;Find("Skill Tooltip").gameObject.SetActive(false);Refresh();
+        }
+        public void SelectCandidate(int index){if(index<0||index>=eligible.Length)return;Selected=eligible[index];Refresh();}
+        string Title(Object value)=>value is TankDefinition h?h.displayName:value is EquipmentDefinition e?e.displayName:"EMPTY";
+        Sprite Icon(Object value)=>value is EquipmentDefinition e?e.icon:null;
+        public void Equip()
+        {if(game==null||game.Deployed||Selected==null)return;bool ok=Selected is TankDefinition h?game.SelectTank(h):game.Equipment.Equip((EquipmentDefinition)Selected,Type,Slot);if(ok){game.UI.RefreshEquipmentArtwork();Refresh();}}
+        public void Upgrade(){if(game!=null&&!game.Deployed&&Selected!=null)game.Progression.TryLevelUp(Selected);}
+        public void Ascend(){if(game!=null&&!game.Deployed&&Selected!=null)game.Progression.TryStarUp(Selected);}
+        public void Refresh()
+        {
+            if(game==null)return;
+            for(int i=0;i<Names.Length;i++){var b=Find("Part "+i).GetComponent<Button>();b.gameObject.SetActive(i!=5||game.Equipment.ArmorSlotCount>1);if(i>=6)b.gameObject.SetActive(i-6<game.Equipment.AccessorySlotCount);b.image.sprite=i==ActivePart?template.yellowButton:template.grayButton;TextAt("Part "+i+"/Label").color=i==ActivePart?Color.black:Color.white;}
+            Set("Gear Balance Amount","PARTS "+game.Wallet.Parts.ToString("N0"));
+            Set("Role Title",Names[ActivePart]);Set("Roster Title",ActivePart==3?"Select your tank:":"Select equipment:");
+            Set("Crew Name",Title(Selected));TextAt("Crew Name").fontSize=12;
+            var state=game.Progression.Get(Selected);bool supported=game.Progression.Supports(Selected);
+            Set("Crew Level",supported?"LV."+state.Level:"");Find("Crew Stars").GetComponent<UIStarStrip>().Stars=supported?state.Stars:0;
+            if(ActivePart==3)foreach(var hull in eligible.OfType<TankDefinition>())if(!hullPortraits.ContainsKey(hull))hullPortraits[hull]=game.UI.CaptureEquipmentTank(hull);
+            game.UI.PreviewEquipmentTank(Selected is TankDefinition preview?preview:game.TankProfile);
+            var hullHero=Find("Hull Preview");if(hullHero==null){hullHero=R(wrapper,"Hull Preview",363,63,52,65);hullHero.gameObject.AddComponent<RawImage>().raycastTarget=false;}
+            hullHero.GetComponent<RawImage>().texture=Selected is TankDefinition h&&hullPortraits.TryGetValue(h,out var thumbnail)?thumbnail:null;hullHero.gameObject.SetActive(Selected is TankDefinition);
+            var hero=Find("Hero Portrait").GetComponent<Image>();hero.sprite=Icon(Selected);hero.preserveAspect=true;hero.gameObject.SetActive(hero.sprite!=null);
+            var cells=Find("Roster/Content");for(int i=0;i<cells.childCount;i++)
+            {
+                var cell=cells.GetChild(i);Object value=i<eligible.Length?eligible[i]:null;cell.GetComponent<Button>().interactable=value!=null;
+                cell.GetComponent<Image>().sprite=template.emptyPortrait;
+                var itemArt=cell.Find("Item Art");if(itemArt==null){itemArt=R(cell,"Item Art",4,4,57,56);var image=itemArt.gameObject.AddComponent<Image>();image.raycastTarget=false;image.preserveAspect=true;}
+                itemArt.GetComponent<Image>().sprite=Icon(value);itemArt.gameObject.SetActive(Icon(value)!=null);
+                var hullArt=cell.Find("Hull Art");if(hullArt==null){hullArt=R(cell,"Hull Art",10,4,45,56);hullArt.gameObject.AddComponent<RawImage>().raycastTarget=false;}
+                hullArt.GetComponent<RawImage>().texture=value is TankDefinition hull&&hullPortraits.TryGetValue(hull,out var texture)?texture:null;hullArt.gameObject.SetActive(value is TankDefinition);
+                cell.Find("Selected Outline").SetAsLastSibling();cell.Find("Equipped Tick").SetAsLastSibling();cell.Find("Name").SetAsLastSibling();
+                cell.Find("Selected Outline").gameObject.SetActive(value!=null&&value==Selected);cell.Find("Equipped Tick").gameObject.SetActive(value!=null&&value==Equipped());cell.Find("Name").GetComponent<CrewBitmapText>().Value=value!=null?Title(value):"";
+            }
+            bool assigned=Selected!=null&&Selected==Equipped();EquipButton.interactable=!game.Deployed&&Selected!=null&&!assigned;Set("Equip/Label",assigned?"Equipped":"Equip");
+            int cost=ProgressionRules.LevelCost(state.Level),fragments=ProgressionRules.StarCost(state.Stars);
+            UpgradeButton.interactable=!game.Deployed&&game.Progression.CanLevelUp(Selected);Set("Level Up/Label",supported?(cost>0?"LEVEL UP!":"MAX LEVEL"):"HULL PROFILE");
+            StarButton.interactable=!game.Deployed&&game.Progression.CanStarUp(Selected);Set("Ascend/Label",!supported?"--":fragments>0?(StarButton.interactable?"ASCEND":state.Fragments+"/"+fragments):"MAX STARS");
+            StarButton.image.sprite=StarButton.interactable?template.yellowButton:template.grayButton;
+            DrawStats(state);Find("Back").SetAsLastSibling();
+        }
+        void DrawStats(ProgressionState state)
+        {
+            string[] labels={"DAMAGE","AMMO","ACCURACY","RELOAD","RANGE","CRIT"};float[] values=new float[6];string feedback="Select equipment";
+            if(Selected is WeaponDefinition weapon)
+            {
+                var s=game.PreviewWeaponStats(weapon);float ammo=weapon is GunDefinition gun?gun.stats.reserveCapacity:((MortarDefinition)weapon).stats.reserveCapacity;float reload=weapon is GunDefinition g?g.stats.reloadTime:((MortarDefinition)weapon).stats.reloadTime;float range=weapon is GunDefinition r?r.stats.range:((MortarDefinition)weapon).stats.range;values=new[]{game.Progression.Damage(weapon)*(1+s.damageBonus/100),ammo,s.accuracy+game.AccuracyBonus,WeaponCombatStats.CalculateReloadTime(reload,s.reloadSpeed+game.ReloadSpeedBonus),range,s.criticalChance};
+                feedback="NEXT DAMAGE: "+(ProgressionRules.Damage(PlayerProgression.BaseDamage(weapon),state.Level+1,state.Stars)*(1+s.damageBonus/100)).ToString("0.##")+" | LEVEL UP: "+ProgressionRules.LevelCost(state.Level).ToString("N0")+" PARTS";
+            }
+            else if(Selected is ArmorDefinition armor){labels=new[]{"BONUS HP","ARMOR","EVASION","SPEED","LEVEL","STARS"};values=new[]{armor.HitPoints(state.Level,state.Stars),armor.armor,armor.evasion,armor.speed,state.Level,state.Stars};feedback="NEXT BONUS HP: "+armor.HitPoints(state.Level+1,state.Stars).ToString("0.##");}
+            else if(Selected is AccessoryDefinition acc){labels=new[]{"BONUS %","PER LEVEL","LEVEL","PARTS","",""};values=new[]{acc.Bonus(state.Level),acc.bonusPerLevel,state.Level,ProgressionRules.LevelCost(state.Level),0,0};feedback=acc.StatLabel+" | NEXT: "+acc.Bonus(state.Level+1).ToString("0.##")+"%";}
+            else if(Selected is TankDefinition hull){labels=new[]{"HULL HP","ARMOR","EVASION","SPEED","ARMOR SLOTS","ACCESSORIES"};var s=hull.stats;values=new[]{s.maxHull,s.armor,s.evasion,s.advanceSpeed,hull.ArmorSlots,hull.AccessorySlots};feedback="Choose a tank to update your loadout.";}
+            for(int i=0;i<6;i++){Set("Stat Caption "+i,labels[i]);Set("Stat "+Keys[i],labels[i]==""?"":values[i].ToString("0.##"));TextAt("Stat "+Keys[i]).color=Color.black;}
+            Set("Cost and Feedback",feedback);for(int i=0;i<3;i++){Set("Skill Name "+i,new[]{"Item\nStats","Level\nUpgrade","Star\nUpgrade"}[i]);Find("Skill "+i+"/Icon").GetComponent<Image>().sprite=template.skillIcons[i].sprite;}
+        }
+        void ShowInfo(int index)
+        {var box=Find("Skill Tooltip");box.Find("Text").GetComponent<Text>().text=Title(Selected)+"\n"+TextAt("Cost and Feedback").Value+"\nLEVEL UP: "+ProgressionRules.LevelCost(game.Progression.Get(Selected).Level).ToString("N0")+" PARTS\nSTAR UP: collect item blueprints.";box.gameObject.SetActive(true);box.SetAsLastSibling();}
+    }
+}

@@ -9,6 +9,16 @@ Open `Assets/MegaTanks/Scenes/MainBattle.unity`. You do not need to enter Play m
 
 Previewing a screen only changes what is visible in the editor. The game always begins on Home. Use a 1920 × 1080 landscape Game view as the reference. The Canvas safe-area container automatically fits the device; edit the screen contents beneath it.
 
+## Home, Crew and Equipment presentation
+
+These three screen prefabs use the approved `Thai-edit` layouts and artwork. Home retains main’s live battlefield, stage catalog, account EXP and wallet. Crew and Equipment use `CrewBitmapText` with the supplied font atlas, and enter with the source screen slide/fade motion.
+
+Crew uses `CrewHtmlScreen`: its station and candidate references, skill artwork, detail controls and tooltip are editable in the Crew prefab. Availability, rescue ownership, leveling and ascension come from main’s existing crew and progression services.
+
+Equipment uses `EquipmentHtmlScreen` and the `Equipment Design 770x436` container. It preserves main’s MG, cannon, mortar/missile, hull, armor and accessory choices; the second armor/accessory controls follow the selected hull’s slot counts. The tank preview shows the selected hull without equipping it. Equipment levels spend Parts, crew levels spend Pet Food, and star upgrades use the existing fragments. No alternate combat simulator or new save format is included.
+
+The older equipment/crew binding descriptions below apply to the retained legacy layouts. The new screens handle their own detail and roster controls. Run `MegaTanks.Editor.FrontendPortAudit.Run` in an isolated Unity batch project for the navigation, loadout, upgrade and battle-entry check; screenshots and the result are written to `Checks/FrontendPort` by default.
+
 ## Prefab locations
 
 Everything is under `Assets/MegaTanks/Prefabs/UI`.

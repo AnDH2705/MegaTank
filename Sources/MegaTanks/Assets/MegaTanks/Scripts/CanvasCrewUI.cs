@@ -12,6 +12,8 @@ namespace MegaTanks
         public int CrewInventoryVisibleCount{get;private set;}
         void DrawCrew()
         {
+            var native=View(UIScreen.Crew).GetComponent<CrewHtmlScreen>();
+            if(native!=null){native.Show(game);CrewInventoryVisibleCount=native.VisibleCount;return;}
             var v=View(UIScreen.Crew);var roster=game.Frontend?.crew;var assigned=game.Crew;
             int targetStation=crewStation>=0?crewStation:crewSelected!=null?(int)crewSelected.role:-1;
             v.Get<RawImage>("Tank Preview/Tank Avatar").texture=portrait;
