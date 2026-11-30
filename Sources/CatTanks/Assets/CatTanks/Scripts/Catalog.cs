@@ -39,9 +39,11 @@ namespace CatTanks
     [Serializable] public class Stage
     {
         public string id, name, gearReward, moduleReward;
-        public int index;
+        public int index, art;
         public bool boss;
         public float recommendedPower;
+        // Cảnh nền và ảnh thu nhỏ dùng chung theo vùng (15 ải một vùng); dữ liệu cũ không có art thì dùng số ải.
+        [Newtonsoft.Json.JsonIgnore] public int Art => art > 0 ? art : index;
         public List<Wave> waves;
         public Dictionary<string, int> firstClearRewards, repeatRewards;
     }

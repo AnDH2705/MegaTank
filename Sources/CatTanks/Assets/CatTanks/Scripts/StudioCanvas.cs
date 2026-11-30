@@ -164,6 +164,7 @@ namespace CatTanks
         {
             // Trang Rương AFK cũ giờ là popup trên màn chính.
             if(page=="chest"){page="march";modal=ChestModal;}
+            GuardNavigation();
             string key=inBattle?"battle":page=="march"?HomeView:page=="barracks"?NormalizeBarracksTab():page=="town"?NormalizeTownTab():page=="quests"?QuestView:page;
             bool title=titleScreen&&!inBattle;
             SelectView(key,"screen");uiInputAllowed=modal==""&&!title&&(!inBattle||(!paused&&!resolved));
@@ -172,7 +173,7 @@ namespace CatTanks
             if(modal!="")
             {
                 BeginPopup(modal,modal is "settings" or "book" or "prebattle" or "choice" or MapView or ChestModal);
-                if(modal=="book")Book();else if(modal=="settings")Settings();else if(modal=="prebattle")Prebattle();else if(modal=="choice")ChoiceModal();else if(modal==MapView)MapPopup();else if(modal==ChestModal)ChestPopup();
+                if(modal=="book")Book();else if(modal=="settings")Settings();else if(modal=="prebattle")Prebattle();else if(modal=="choice")ChoiceModal();else if(modal==MapView)MapPopup();else if(modal==ChestModal)ChestPopup();else if(modal==UnlockModal)UnlockPopup();
             }
             else if(inBattle&&resolved){BeginPopup("result");Result();}
             else if(inBattle&&paused){BeginPopup("pause");PausePopup();}

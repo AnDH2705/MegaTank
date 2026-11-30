@@ -31,7 +31,8 @@ namespace CatTanks
         void TeamTabs()
         {
             if(TabButton(1010,104,220,52,"BỐ TRÍ",tab=="squad","Interface/Cats/Tab-squad")){tab="squad";}
-            if(TabButton(1246,104,220,52,"ĐỘI LƯU",tab=="presets","Interface/Cats/Tab-presets")){tab="presets";}
+            if(TabButton(1246,104,220,52,FeatureOpen("presets")?"ĐỘI LƯU":"ĐỘI LƯU · ẢI "+FeatureStage("presets"),tab=="presets","Interface/Cats/Tab-presets")){tab="presets";}
+            FeatureBadge(1246,104,220,52,"presets",label:LockLabel.None);
         }
 
         // ================= Đội hình (Formation) =================

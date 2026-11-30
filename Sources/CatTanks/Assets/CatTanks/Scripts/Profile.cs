@@ -57,6 +57,8 @@ namespace CatTanks
         public List<int> collectionClaimed = new List<int>();
         public string[] nexus = new string[8];
         public List<string> claimed = new List<string>();
+        // Mở dần tính năng: tính năng đã báo popup / đã vào. Để null ở save cũ, CatTanksGame tự điền lần đầu.
+        public List<string> featuresSeen, featuresVisited;
         [JsonIgnore] public static string TestSavePath;
         [JsonIgnore] public static string SavePath
         {
@@ -157,24 +159,35 @@ namespace CatTanks
             if (d.specialty == role) { float bonus = 1 + db.B("cats.specialtyBonus"); s["atk"] *= bonus; s["maxHp"] *= bonus; }
             return s.ToDictionary(k => k.Key, k => Mathf.Floor(k.Value));
         }
-        public float Power(Catalog db) => cats.Sum(c => {var s = Stats(c, db); return s["maxHp"] * .15f + s["atk"] * 1.6f + s["def"] * 1.2f + s["speed"] * 2;});
+        // Lực chiến chỉ tính đội đang ra trận (mèo vận hành ở tầng đã mở và bộ binh ở ô đã mở), để so được với mức đề nghị của ải.
+        public float Power(Catalog db)
+        {
+            var ids = floors.Take(FloorCount).Select(f => f.cat).Concat(squad.Take(SquadCount)).Where(id => !string.IsNullOrEmpty(id)).Distinct();
+            return ids.Select(id => cats.Find(c => c.id == id)).Where(c => c != null).Sum(c => {var s = Stats(c, db); return s["maxHp"] * .15f + s["atk"] * 1.6f + s["def"] * 1.2f + s["speed"] * 2;});
+        }
         public bool LevelCat(OwnedCat cat, Catalog db)
         {
             if (cat.level >= db.I("ascension.levelCaps." + cat.tier) || nexus.Contains(cat.id)) return false;
             if (!Spend(("coins", Mathf.FloorToInt(80 * Mathf.Pow(cat.level, 1.45f))), ("catXp", Mathf.FloorToInt(25 * Mathf.Pow(cat.level, 1.22f))))) return false;
             cat.level++; Track("upgrade"); Save(); return true;
         }
+        // Mỗi giờ treo máy = idle.stageRewardsPerHour lần thưởng vượt ải lần đầu, lấy trung bình 5 ải cao nhất đã qua
+        // (một chương, gồm cả ải trùm) để thu nhập treo máy lớn dần đều theo tiến độ.
         public Dictionary<string, int> Idle(long now)
         {
-            float minutes = Mathf.Clamp(now - lastIdle, 0, 43200) / 60f, m = highestCleared == 0 ? .5f : 1, stage = Mathf.Max(1, highestCleared) - 1;
+            var db = Catalog.Load();
+            float minutes = Mathf.Clamp(now - lastIdle, 0, 43200) / 60f, m = highestCleared == 0 ? .5f : 1;
+            int top = Mathf.Clamp(highestCleared, 1, db.stages.Count), from = Mathf.Max(1, top - 4);
+            float perMinute = db.B("idle.stageRewardsPerHour") / 60f * m / (top - from + 1);
+            float Share(string key) { float sum = 0; for (int i = from; i <= top; i++) sum += db.stages[i - 1].firstClearRewards.TryGetValue(key, out int v) ? v : 0; return sum * perMinute * minutes; }
             return new Dictionary<string, int> {
-                ["coins"] = Mathf.FloorToInt(7 * Mathf.Pow(1.065f, stage) * minutes * m),
-                ["spiritDust"] = Mathf.FloorToInt(2.6f * Mathf.Pow(1.06f, stage) * minutes * m),
-                ["catXp"] = Mathf.FloorToInt(5 * Mathf.Pow(1.055f, stage) * minutes * m),
-                ["forgeStone"] = Mathf.FloorToInt((.4f + .05f * highestCleared) * minutes / 60 * m),
-                ["summonScroll"] = Mathf.FloorToInt((1 + highestCleared / 5) * minutes / 720 * m),
+                ["coins"] = Mathf.FloorToInt(Share("coins")),
+                ["spiritDust"] = Mathf.FloorToInt(Share("spiritDust")),
+                ["catXp"] = Mathf.FloorToInt(Share("catXp")),
+                ["forgeStone"] = Mathf.FloorToInt((.4f + .01f * highestCleared) * minutes / 60 * m),
+                ["summonScroll"] = Mathf.FloorToInt((1 + highestCleared / 50) * minutes / 720 * m),
                 ["monsterChow"] = Mathf.FloorToInt(.1f * minutes * m),
-                ["beastCage"] = Mathf.FloorToInt(highestCleared / 4 * minutes / 720 * m)
+                ["beastCage"] = Mathf.FloorToInt(highestCleared / 20 * minutes / 720 * m)
             };
         }
         public void Grant(Dictionary<string, int> reward)

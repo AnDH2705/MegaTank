@@ -22,7 +22,7 @@ namespace CatTanks.Editor
             var game=UnityEngine.Object.FindObjectOfType<CatTanksGame>();game.titleScreen=false;var saved=game.profile;string savedPath=Profile.TestSavePath;
             try
             {
-                Profile.TestSavePath=Path.GetFullPath("Logs/ui-gallery-profile.json");
+                Profile.TestSavePath=Path.GetFullPath("Logs/ui-gallery-profile.json");CatTanksGame.UnlockAllFeatures=true;
                 game.profile=JsonConvert.DeserializeObject<Profile>(JsonConvert.SerializeObject(saved));
                 Directory.CreateDirectory("Captures/StudioUI");
                 string[] pages={"march","barracks","barracks","barracks","barracks","barracks","barracks","barracks","barracks","town","town","town","chest","quests"};
@@ -42,7 +42,7 @@ namespace CatTanks.Editor
             finally
             {
                 if(game.inBattle)typeof(CatTanksGame).GetMethod("Hub",Private).Invoke(game,null);
-                game.profile=saved;Profile.TestSavePath=savedPath;game.page="march";game.tab="cats";game.modal="";game.paused=false;
+                CatTanksGame.UnlockAllFeatures=false;game.profile=saved;Profile.TestSavePath=savedPath;game.page="march";game.tab="cats";game.modal="";game.paused=false;
                 typeof(CatTanksGame).GetMethod("Preview",Private).Invoke(game,null);await Show(game);running=false;
             }
         }
@@ -62,7 +62,7 @@ namespace CatTanks.Editor
             Action<bool,string> check = (pass,name) => {if (!pass) throw new Exception(name); checks.Add(name);};
             try
             {
-                Profile.TestSavePath = Path.GetFullPath("Logs/ui-smoke-profile.json");
+                Profile.TestSavePath = Path.GetFullPath("Logs/ui-smoke-profile.json");CatTanksGame.UnlockAllFeatures=true;
                 game.profile = Profile.New(game.db); game.page="march";game.tab="cats";game.modal="";
                 await Show(game);
                 check(game.UiReady,"Game theme and native Canvas loaded");
@@ -97,6 +97,12 @@ namespace CatTanks.Editor
                 game.page="town";
                 foreach(string tab in new[]{"hub","summon","shop","arena"}) {game.tab=tab;await Show(game);check(ActiveButtons().Length>=4,"Town renders: "+tab);}
                 foreach(string page in new[]{"chest","quests","march"}) {game.page=page;await Show(game);check(ActiveButtons().Length>=7,"Hub renders: "+page);}
+                // Hồ sơ mới: lối vào còn khóa phải bị trả về màn hợp lệ.
+                CatTanksGame.UnlockAllFeatures=false;int clearedBefore=game.profile.highestCleared;game.profile.highestCleared=0;
+                game.page="town";game.tab="hub";await Show(game);check(game.page=="march","Locked town returns to the home screen");
+                game.page="barracks";game.tab="skills";await Show(game);check(game.page=="barracks"&&game.tab=="cats","Locked barracks section returns to the roster");
+                game.modal="book";await Show(game);check(game.modal=="","Locked encyclopedia does not open");
+                game.profile.highestCleared=clearedBefore;CatTanksGame.UnlockAllFeatures=true;game.page="march";game.tab="cats";await Show(game);
                 game.modal="settings";await Show(game);check(UnityEngine.Object.FindObjectsOfType<InputField>().Any(i=>i.isActiveAndEnabled),"Editable commander name present");
                 game.modal="book";
                 for(int i=0;i<5;i++){game.bookTab=i;await Show(game);check(UnityEngine.Object.FindObjectsOfType<ScrollRect>().Any(s=>s.isActiveAndEnabled),"Encyclopedia scroll view: "+i);}
@@ -119,7 +125,7 @@ namespace CatTanks.Editor
             finally
             {
                 if(game.inBattle)typeof(CatTanksGame).GetMethod("Hub",Private).Invoke(game,null);
-                game.profile=savedProfile;Profile.TestSavePath=savedPath;game.page="march";game.tab="cats";game.modal="";game.paused=false;
+                CatTanksGame.UnlockAllFeatures=false;game.profile=savedProfile;Profile.TestSavePath=savedPath;game.page="march";game.tab="cats";game.modal="";game.paused=false;
                 typeof(CatTanksGame).GetMethod("Preview",Private).Invoke(game,null);
                 await Show(game);running=false;
             }
