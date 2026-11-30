@@ -83,7 +83,8 @@ namespace MegaTanks
             Plate(anchor,"HP outer border",new Color(.1f,.09f,.09f),0,12,825,70);anchor.Find("HP outer border").SetAsFirstSibling();
             Plate(anchor,"HP rim",new Color(.96f,.91f,.78f),4,16,815,62);anchor.Find("HP rim").SetSiblingIndex(1);
             Plate(anchor,"HP plate",Ink,8,20,805,54);anchor.Find("HP plate").SetSiblingIndex(2);
-            var bar=view.Get<Image>("Hull Anchor/Hull Bar");Place(bar.rectTransform,12,23,789,15);bar.sprite=null;bar.type=UnityEngine.UI.Image.Type.Filled;bar.fillMethod=UnityEngine.UI.Image.FillMethod.Horizontal;bar.fillOrigin=0;
+            // Filled images require a sprite; keep the prefab's flat artwork so HP controls the visible width.
+            var bar=view.Get<Image>("Hull Anchor/Hull Bar");Place(bar.rectTransform,12,23,789,15);bar.preserveAspect=false;bar.type=UnityEngine.UI.Image.Type.Filled;bar.fillMethod=UnityEngine.UI.Image.FillMethod.Horizontal;bar.fillOrigin=0;
             var hp=view.Get<Text>("Hull Anchor/Hull");Place(hp.rectTransform,18,42,765,30);hp.fontSize=23;hp.alignment=TextAnchor.MiddleCenter;hp.color=Color.white;hp.transform.SetAsLastSibling();
             Label(anchor,"HP title","HP",24,-12,100,40,34).color=Gold;
             Ammo("cannon",cannonAmmo,910);Ammo("mg",mgAmmo,1110);Ammo("mortar",mortarAmmo,1310);

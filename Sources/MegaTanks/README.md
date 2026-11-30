@@ -185,7 +185,7 @@ Set **Advance Speed** in `Data/Tanks/PlayerTank.asset` to tune movement. Movemen
 
 Rounds count battles, including the opening battle and the final boss. A regular battle has one wave and a hard battle has three waves. Ammo, hull, and reload state carry across waves. The battle and hard-battle weights and stage seed control the sequence.
 
-After a battle, the tank travels at twice its normal speed to a tent marked with a roadside sign. The camera retains its battle framing. Every fifth battle and the stop before the boss use a Vendor tent. If those schedules coincide, there is one vendor visit. Other stops roll equally among Upgrade, Repair, and Resupply.
+After a battle, the tank travels at four times its normal speed to a tent marked with a roadside sign. The camera retains its battle framing. Every fifth battle and the stop before the boss use a Vendor tent. If those schedules coincide, there is one vendor visit. Other stops roll equally among Upgrade, Repair, and Resupply.
 
 - **Upgrade:** choose one of three distinct upgrades using the existing rarity weights.
 - **Repair:** choose the common Repair card or Rare Scavenge battlefield.

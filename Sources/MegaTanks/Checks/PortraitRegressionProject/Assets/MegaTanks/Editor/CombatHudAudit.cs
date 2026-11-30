@@ -49,6 +49,7 @@ namespace MegaTanks.Editor
                         Require(hud.Get<Text>("Hull Anchor/Hull").color==Color.white,"HP value remains readable.");
                         Require(!hud.Get<Text>("scraps Value").gameObject.activeInHierarchy,"Legacy scrap amount is hidden.");
                         Require(!hud.transform.Find("Stage horizon/Upcoming stops/Stop 4").gameObject.activeSelf,"Distant boss stays outside upcoming window.");
+                        VerifyHealthBar(hud);
                         ItemProgressionAudit.Capture(game,"CombatHUD-Battle");
                         StageProgressionAudit.ClearWave(game,false);Advance(game,.01f);
                         before=game.Stage.HudPosition;art.Refresh(game);eventX=((RectTransform)hud.transform.Find("Stage horizon/Upcoming stops/Stop 1")).anchoredPosition.x;break;
@@ -75,6 +76,46 @@ namespace MegaTanks.Editor
                 }
             }
             catch(Exception error){Debug.LogException(error);Finish(1);}
+        }
+        // Checks generated geometry, because fillAmount alone still changes when a sprite-less Image draws full width.
+        static void VerifyHealthBar(UIView hud)
+        {
+            var bar=hud.Get<Image>("Hull Anchor/Hull Bar");
+            Require(bar.sprite!=null,"HP fill must retain its flat sprite.");
+            Require(bar.type==Image.Type.Filled&&bar.fillMethod==Image.FillMethod.Horizontal&&bar.fillOrigin==0,"HP fills from left to right.");
+            var populate=typeof(Image).GetMethod("OnPopulateMesh",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic,null,new[]{typeof(VertexHelper)},null);
+            float original=bar.fillAmount;
+            var mesh=new Mesh();
+            try
+            {
+                foreach(float fraction in new[]{1f,102f/176f,.25f,0f})
+                {
+                    bar.fillAmount=fraction;
+                    using(var vertices=new VertexHelper())
+                    {
+                        populate.Invoke(bar,new object[]{vertices});vertices.FillMesh(mesh);
+                    }
+                    mesh.RecalculateBounds();
+                    float expected=bar.rectTransform.rect.width*fraction;
+                    Require(fraction==0?mesh.vertexCount==0:Mathf.Abs(mesh.bounds.size.x-expected)<.01f,"Rendered HP width must match remaining HP at "+fraction);
+                    Debug.Log("HP_BAR_GEOMETRY: fraction="+fraction+" width="+mesh.bounds.size.x+" expected="+expected);
+                }
+            }
+            finally{bar.fillAmount=original;UnityEngine.Object.DestroyImmediate(mesh);}
+        }
+        public static void RunHealthBarRendering()
+        {
+            var root=PrefabUtility.LoadPrefabContents("Assets/MegaTanks/Prefabs/UI/BattleHUD.prefab");
+            try
+            {
+                var hud=root.GetComponent<UIView>();
+                root.GetComponent<CombatHudPresentation>().Build(hud,
+                    AssetDatabase.LoadAssetAtPath<CanvasUISkin>("Assets/MegaTanks/Data/UI/LayerLabSkin.asset"),
+                    AssetDatabase.LoadAssetAtPath<RouteUISkin>("Assets/MegaTanks/Data/UI/RadarRouteSkin.asset"));
+                VerifyHealthBar(hud);
+                Debug.Log("HP_BAR_RENDERING_PASS: full, 102/176, critical and empty HP draw the correct widths.");
+            }
+            finally{PrefabUtility.UnloadPrefabContents(root);}
         }
         static void Finish(int code)
         {EditorApplication.update-=Tick;saves?.Dispose();EditorSettings.enterPlayModeOptionsEnabled=false;EditorApplication.Exit(code);}
