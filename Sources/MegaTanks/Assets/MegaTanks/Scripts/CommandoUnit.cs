@@ -307,12 +307,12 @@ namespace MegaTanks
             FollowSeat(deltaTime);
         }
 
-        internal void BeginRescue(CrewDefinition rescued)
+        internal void BeginRescue(CrewDefinition rescued, Vector3? origin = null)
         {
             ResetForRun();
             rescuing = true;
             member = rescued;
-            transform.position = ExitPoint();
+            transform.position = origin ?? ExitPoint();
             ShowVisual();
             BeginJump(CrewMotion.JumpIn);
             float left = game.TankCamera.ViewportToWorldPoint(new Vector3(0, .5f, 0)).x;

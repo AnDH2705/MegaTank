@@ -358,12 +358,13 @@ namespace MegaTanks
                 rescueActor.transform.SetParent(transform, false);
                 rescueActor.Configure(this, role);
             }
-            rescueActor.BeginRescue(member);
+            rescueActor.BeginRescue(member, ReleaseCagePrisoner());
             return member.displayName.ToUpperInvariant() + (rescueBoards ? " IS BOARDING" : " WILL JOIN STAGE REWARDS");
         }
 
         internal bool AdvanceCrewRescue(float deltaTime)
         {
+            AdvanceCageRelease(deltaTime);
             if (rescueActor == null) return true;
             if (!rescueActor.AdvanceRescue(deltaTime, rescueBoards)) return false;
             if (rescueBoards)
@@ -863,6 +864,8 @@ namespace MegaTanks
                 campSignIcon = CreateCampSprite("Camp Sign Icon", campSign.transform, null, 101);
             }
 
+            ConfigureRescueCage();
+
             campApproachStartX = Artwork.transform.position.x;
             float tankFront = campApproachStartX;
             foreach (var renderer in Artwork.GetComponentsInChildren<SpriteRenderer>())
@@ -873,8 +876,8 @@ namespace MegaTanks
             campStopX = campApproachStartX + tentLeft - tankFront - CampStopClearance;
             Vector3 tentSize = campTent.sprite.bounds.size * campTent.transform.lossyScale.x;
             float tentX = tentLeft + tentSize.x * .5f;
-            campTent.transform.position = new Vector3(tentX, GroundHeight + tentSize.y * .4f - .2f, 0);
-            PositionCampSign(tentX);
+            campTent.transform.position = new Vector3(tentX, cageEvent ? GroundHeight : GroundHeight + tentSize.y * .4f - .2f, 0);
+            if (!cageEvent) PositionCampSign(tentX);
             FadeCamp(0);
             campTent.gameObject.SetActive(true);
         }
@@ -924,8 +927,10 @@ namespace MegaTanks
 
         internal void FadeCamp(float opacity)
         {
-            if (campTent == null || campTent.color.a == opacity) return;
-            campTent.color = campSign.color = campSignIcon.color = new Color(1, 1, 1, opacity);
+            if (campTent == null) return;
+            campTent.color = new Color(1, 1, 1, opacity * (cageEvent ? cageOpacity : 1));
+            campSign.color = campSignIcon.color = new Color(1, 1, 1, opacity);
+            if (cagePrisoner != null) cagePrisoner.color = new Color(1, 1, 1, opacity);
         }
 
         internal void HideCamp()

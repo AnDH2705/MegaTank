@@ -435,6 +435,12 @@ Deployed commandos on both factions show a compact HP bar above the character: c
 
 Both use the existing editable `Prefabs/UI/EnemyHealthBar.prefab`. The `EnemyHealthBarUI` Inspector exposes Commando Width and Commando Sorting Order separately from ordinary-enemy sizing. `CommandoMeleeAudit.Run` checks spawn visibility, faction colors, full/damaged fill, rendering order, stow/death visibility, reactivation and reset, and saves `Checks/ItemProgression/Commando-HP-Bars.png` in the validation project.
 
+## Crew rescue cage
+
+Crew-rescue events use `Resources/Events/PrisonerCage.png`, imported from `Art/Asset/Props/Prisoner_Cage/prisoner_cage.png`. The selected crew member appears behind the bars during the tank's approach, using the same 1.15-unit sprite size as seated player crew. Rescue events hide the ordinary camp road sign. The single-piece cage fades over 0.3 seconds as the cat leaves its position to board or run toward stage rewards; no door animation is implied by the source art. Fixed, random and onboarding rescues share this presentation and retain their existing automatic rescue/reward rules. Other event types retain their tent/sign artwork. Pause and event cleanup use the normal stage lifecycle.
+
+`StageEventsAudit.Run` checks cage/crew selection, layer order, scale, pause, prisoner departure, occupied/vacant seats, random/fixed events and exactly-once crew rewards. Validation screenshots are written to its local `Checks/RescueCage/` folder. The isolated validation project for this work lives under ignored `Temp/RescueCageValidation`, without restoring asset copies under the tracked `Checks` project.
+
 ## Missile packs
 
 AT Missile Pack and AA Missile Pack are available under **Garage > Mortar**, on both Medium and Heavy Tanks. They occupy the original mortar mount, stand upright, and fire straight upwards while retaining the main cannon. After launch, missiles bend toward their locked target using bounded steering. AT locks ground enemies only; AA locks flyers only. Each missile keeps its living target and reacquires the nearest active enemy of the same class within range after losing that target. Steering remains limited after retargeting, so a late change can miss. With no target it maintains its heading until reacquisition, ground impact or flight expiry. Wrong-class enemies cannot intercept the missile.

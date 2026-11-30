@@ -59,10 +59,18 @@ namespace MegaTanks.Editor
             var ember = roster.members.Single(member => member.role == CrewRole.SubGunner);
             var mochi = roster.members.Single(member => member.role == CrewRole.WeaponSpecialist);
             var milo = roster.members.Single(member => member.role == CrewRole.Gunner);
+            stage.rounds = 5;
+            stage.eventMode = StageEventMode.Fixed;
+            stage.fixedEvents = new[] {
+                new StageEvent { type = TentType.TemporaryLevelUp },
+                new StageEvent { type = TentType.RescueCrew, crew = ember },
+                new StageEvent { type = TentType.TemporaryLevelUp },
+                new StageEvent { type = TentType.RescueCrew, crew = mochi }
+            };
             game.Crew.Unequip((int)CrewRole.Gunner);
             game.Crew.Unequip((int)CrewRole.WeaponSpecialist);
-            Require(game.Crew.Equip(ember, (int)ember.role), "Equip a sub gunner to exercise the occupied-slot rescue.");
             ember.requiresRescue = false;
+            Require(game.Crew.Equip(ember, (int)ember.role), "Equip a sub gunner to exercise the occupied-slot rescue.");
             int fragments = game.Progression.Get(ember).Fragments;
             mochi.requiresRescue = true;
             Require(!game.Crew.IsAvailable(mochi), "Recruit-only crew are unavailable before rescue.");
@@ -123,7 +131,7 @@ namespace MegaTanks.Editor
                 "Repeated completion cannot award crew twice.");
 
             game.ReturnHome();
-            Require(game.TankLevel == 1 && !game.IsWeaponManned(CrewRole.WeaponSpecialist),
+            Require(game.TankLevel == Mathf.Max(game.TankProfile.startingLevel,game.StageRewards.AccountProgress.Level) && !game.IsWeaponManned(CrewRole.WeaponSpecialist),
                 "Returning home clears temporary levels and in-stage assignments.");
 
             stage.eventMode = StageEventMode.Random;
@@ -142,8 +150,39 @@ namespace MegaTanks.Editor
         {
             StageProgressionAudit.ClearWave(game, false);
             Require(game.Stage.Mode == StageMode.ApproachingEvent && game.Stage.CampType == type, "Expected camp " + type);
+            if (type == TentType.RescueCrew)
+            {
+                for(int i=0;i<10000&&game.CampApproachProgress<.98f;i++)Step(game,.01f);
+                Require(game.Stage.Mode==StageMode.ApproachingEvent,"Cage preview must precede rescue rewards.");
+                var captive=GameObject.Find("Captive cat crew").GetComponent<SpriteRenderer>();
+                var cage=captive.transform.parent.GetComponent<SpriteRenderer>();
+                Require(cage.sprite==Resources.Load<Sprite>("Events/PrisonerCage")&&captive.sprite!=null,"Rescue uses supplied cage and selected cat artwork.");
+                Require(cage.sortingOrder>captive.sortingOrder&&!cage.transform.Find("Camp Road Sign").gameObject.activeSelf,"Cat must be behind the cage bars, without a camp sign.");
+                Require(Mathf.Abs(captive.bounds.size.y-1.15f)<.01f,"Captive matches seated player crew size.");
+                var position=game.Artwork.transform.position;game.SetPaused(true);Step(game,1);game.SetPaused(false);
+                Require(game.Artwork.transform.position==position&&captive.gameObject.activeSelf,"Pause freezes the approach without releasing the captive.");
+                CaptureCage(game,captive.sprite.name);
+            }
             Step(game, float.MaxValue);
             Require(game.Stage.Mode == StageMode.ResolvingEvent, "The event resolves upon arrival.");
+            if(type==TentType.RescueCrew)
+                Require(!GameObject.Find("Field Camp Tent").transform.Find("Captive cat crew").gameObject.activeSelf,"Rescued cat must leave the cage preview.");
+        }
+
+        static void CaptureCage(BattleGame game,string member)
+        {
+            foreach(var enemy in UnityEngine.Object.FindObjectsOfType<EnemyEntity>())enemy.gameObject.SetActive(false);
+            foreach(var effect in UnityEngine.Object.FindObjectsOfType<ParticleSystem>())effect.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
+            foreach(var background in UnityEngine.Object.FindObjectsOfType<BattleBackgroundController>())background.SendMessage("LateUpdate");
+            var camera=game.TankCamera;var target=RenderTexture.GetTemporary(1920,1080,24);
+            var previous=RenderTexture.active;var previousTarget=camera.targetTexture;
+            try
+            {
+                camera.targetTexture=target;camera.Render();RenderTexture.active=target;
+                var image=new Texture2D(1920,1080,TextureFormat.RGBA32,false);image.ReadPixels(new Rect(0,0,1920,1080),0,0);image.Apply();
+                System.IO.Directory.CreateDirectory("Checks/RescueCage");System.IO.File.WriteAllBytes("Checks/RescueCage/"+member+".png",image.EncodeToPNG());UnityEngine.Object.DestroyImmediate(image);
+            }
+            finally{camera.targetTexture=previousTarget;RenderTexture.active=previous;RenderTexture.ReleaseTemporary(target);}
         }
 
         static void Depart(BattleGame game)

@@ -18,6 +18,8 @@ namespace MegaTanks
         float waveBreak, advanceRemaining, eventRemaining;
         System.Random eventRandom;
         StageEvent campEvent;
+        CrewDefinition rescueMember;
+        internal CrewDefinition RescueMember => rescueMember;
         public string EventMessage { get; private set; }
         public StageDefinition Definition => definition;
         public StageRoute Route { get; private set; }
@@ -146,6 +148,7 @@ namespace MegaTanks
             {
                 campEvent = SelectCampEvent(Current.round);
                 CampType = campEvent.type;
+                rescueMember = CampType == TentType.RescueCrew ? campEvent.crew ?? game.PickRescueCrew(eventRandom) : null;
                 Mode = StageMode.ApproachingEvent;
             }
         }
@@ -185,7 +188,7 @@ namespace MegaTanks
             {
                 case TentType.RescueCrew:
                     Mode = StageMode.ResolvingEvent;
-                    var member = campEvent.crew ?? game.PickRescueCrew(eventRandom);
+                    var member = rescueMember;
                     EventMessage = game.BeginCrewRescue(member);
                     eventRemaining = 1.25f;
                     break;
