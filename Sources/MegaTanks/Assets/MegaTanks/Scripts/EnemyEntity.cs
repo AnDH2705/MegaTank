@@ -18,6 +18,8 @@ namespace MegaTanks
         TrojanScrapCat carrier;
         bool UsesCommandoMovement => CommandoOwner != null || Data.melee;
         Vector2 commandoVelocity;
+        bool diving;
+        Vector2 diveVelocity;
         float corpseTime;
         public int ScrapsReward => Data.baseScraps;
         public float Health { get; private set; }
@@ -31,6 +33,7 @@ namespace MegaTanks
             get
             {
                 if (!Alive || !BattleGame.Instance.Running) return Vector2.zero;
+                if (diving) return diveVelocity;
                 if (UsesCommandoMovement) return commandoVelocity;
                 return (StoppingX - transform.position.x) * ApproachDirection > .0001f
                     ? Vector2.right * (ApproachDirection * Speed) : Vector2.zero;
@@ -146,7 +149,26 @@ namespace MegaTanks
                 if(CommandoArtwork!=null){CommandoArtwork.Advance(deltaTime);corpseTime-=deltaTime;if(corpseTime<=0)Destroy(gameObject);}
                 return;
             }
-            if(UsesCommandoMovement)
+            if (Kind == EnemyKind.Flyer && (diving || (Weapon != null && Weapon.ShotsFired > 0 && Weapon.Ammo == 0)))
+            {
+                diving = true;
+                Weapon.enabled = false;
+                Vector2 origin = transform.position;
+                Vector2 impact = game.HullHitbox.ClosestHullPoint(origin);
+                float diveSpeed = Mathf.Max(.5f, Speed * 2f);
+                diveVelocity = (impact - origin).normalized * diveSpeed;
+                Artwork?.FaceFlightDirection(diveVelocity);
+                Vector2 next = Vector2.MoveTowards(origin, impact, diveSpeed * deltaTime);
+                transform.position = new Vector3(next.x, next.y, transform.position.z);
+                if (next == impact)
+                {
+                    // Apply impact before removing the last enemy so lethal crashes resolve as defeat.
+                    game.DamageHull(Health);
+                    Defeat(true);
+                    return;
+                }
+            }
+            else if(UsesCommandoMovement)
             {
                 commandoVelocity=Vector2.zero;
                 if(Weapon!=null&&Weapon.IsMelee)

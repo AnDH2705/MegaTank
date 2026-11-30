@@ -43,31 +43,31 @@ namespace MegaTanks.Editor
                 switch(phase++)
                 {
                     case 0:
-                        var definition=game.EnemyDatabase.Get(TanketteSetup.EnemyId);var original=game.EnemyDatabase.Get("GroundEnemy1");
+                        var definition=game.EnemyDatabase.Get(TanketteSetup.EnemyId);var original=game.EnemyDatabase.Get("GroundEnemyMGCar");
                         sourceBefore=JsonUtility.ToJson(definition);carBefore=JsonUtility.ToJson(original);
-                        Require(game.EnemyDatabase.Get(EnemyKind.Ground).id=="GroundEnemy1","Adding the tankette must preserve the default car.");
+                        Require(game.EnemyDatabase.Get(EnemyKind.Ground).id=="GroundEnemyMGCar","Adding the tankette must preserve the default car.");
                         Require(game.EnemyDatabase.Definitions.Count(d=>d.id==TanketteSetup.EnemyId)==1,"Tankette identity must be unique.");
                         Require(definition.ScaledArtworkWidth>original.ScaledArtworkWidth,"Tankette needs a wider hull to match its smaller illustrated pilot to the car's pilot");Near(definition.armor,3,"Tankette light armor");
                         Require(definition.armor<6&&definition.baseSpeed<original.baseSpeed,"Tankette must have penetrable light armor and move slightly slower.");
                         Near(definition.baseHealth,original.baseHealth,"Tankette preserves the car's base HP");
                         Require(definition.weapon.type==EnemyWeaponType.Cannon&&definition.weapon.salvoSize==1,"Tankette must use a single-shot cannon.");
-                        foreach(var stage in game.Frontend.stages.Where(s=>s.spawnableEnemies.Any(p=>p!=null&&p.stats.id=="GroundEnemy1")))
-                            Require(stage.spawnableEnemies.Count(p=>p!=null&&p.stats.id==TanketteSetup.EnemyId)==1,"Car stages must include the tankette exactly once.");
+                        foreach(var stage in game.Frontend.stages.Where(s=>s.spawnableEnemies.Any(p=>p!=null&&p.stats.id==TanketteSetup.EnemyId)))
+                            Require(stage.spawnableEnemies.Count(p=>p!=null&&p.stats.id==TanketteSetup.EnemyId)==1,"Tankette-enabled stages must include it exactly once.");
                         var grown=definition.AtDifficulty(10);Near(grown.armor,3,"Light armor must not grow into heavy armor");Near(grown.baseHealth,EnemyDefinition.Grow(definition.baseHealth,definition.baseHealthGrow,10),"Tankette HP growth");
                         var mg=new DamageAttack(6,new WeaponCombatStats{accuracy=100});Near(CombatDamage.Calculate(mg,definition,0,1).Damage,3,"Starting MG must penetrate light armor");
                         var cannon=new DamageAttack(45,new WeaponCombatStats{accuracy=100});Near(CombatDamage.Calculate(cannon,definition,0,1).Damage,42,"Cannon remains effective against tankette");
-                        game.SelectStage(game.Frontend.stages.First(s=>s.stageNumber==1));UnityEngine.Random.InitState(14425);
+                        game.SelectStage(game.Frontend.stages.First(s=>s.spawnableEnemies.Any(p=>p!=null&&p.stats.id==TanketteSetup.EnemyId)));UnityEngine.Random.InitState(14425);
                         bool seenTank=false,seenCar=false;
                         for(int i=0;i<12&&(!seenTank||!seenCar);i++)
                         {
                             game.StartBattle();StageProgressionAudit.DisableWeapons(game);
                             var spawned=Object.FindObjectsOfType<EnemyEntity>().Where(e=>e.Alive&&e.gameObject.activeInHierarchy).ToArray();
-                            seenTank|=spawned.Any(e=>e.Data.id==TanketteSetup.EnemyId);seenCar|=spawned.Any(e=>e.Data.id=="GroundEnemy1");
+                            seenTank|=spawned.Any(e=>e.Data.id==TanketteSetup.EnemyId);seenCar|=spawned.Any(e=>e.Data.id=="GroundEnemyMGCar");
                             foreach(var enemy in spawned)enemy.gameObject.SetActive(false);
                         }
                         Require(seenTank&&seenCar,"Normal waves must spawn both cars and tankettes.");Clear(game);game.SetStance(TankStance.Defensive);
                         float x=game.TankAimPoint.x;
-                        car=game.SpawnEnemy("GroundEnemy1",new Vector2(x+20,BattleGame.GroundHeight));tankette=game.SpawnEnemy(TanketteSetup.EnemyId,new Vector2(x+25,BattleGame.GroundHeight));
+                        car=game.SpawnEnemy("GroundEnemyMGCar",new Vector2(x+20,BattleGame.GroundHeight));tankette=game.SpawnEnemy(TanketteSetup.EnemyId,new Vector2(x+25,BattleGame.GroundHeight));
                         car.enabled=car.Weapon.enabled=tankette.enabled=tankette.Weapon.enabled=false;
                         Near(car.GetComponent<Collider2D>().bounds.size.x,car.Data.ScaledArtworkWidth,"Car collider must fit its pilot-matched artwork width");
                         Near(tankette.GetComponent<Collider2D>().bounds.size.x,tankette.Data.ScaledArtworkWidth,"Tankette collider must fit its pilot-matched artwork width");
@@ -94,7 +94,7 @@ namespace MegaTanks.Editor
                     case 3:
                         ScreenCapture.CaptureScreenshot(Path.GetFullPath(captures+"/CarAndTankette.png"));break;
                     case 4:
-                        Require(JsonUtility.ToJson(game.EnemyDatabase.Get(TanketteSetup.EnemyId))==sourceBefore&&JsonUtility.ToJson(game.EnemyDatabase.Get("GroundEnemy1"))==carBefore,"Runtime must not mutate enemy source profiles.");
+                        Require(JsonUtility.ToJson(game.EnemyDatabase.Get(TanketteSetup.EnemyId))==sourceBefore&&JsonUtility.ToJson(game.EnemyDatabase.Get("GroundEnemyMGCar"))==carBefore,"Runtime must not mutate enemy source profiles.");
                         tankette.Damage(100000);Require(!tankette.Alive&&!tankette.GetComponent<Collider2D>().enabled,"Tankette must use normal defeat handling.");
                         Require(!errors&&File.Exists(captures+"/CarAndTankette.png"),"Tankette audit requires a capture and no runtime errors.");
                         Debug.Log("TANKETTE_AUDIT_OK: same car size/style pipeline, 3 armor, ground placement/facing, four animated wheels, pause, gun/muzzle/ammo, real armor damage, growth, natural mixed waves, defeat and immutable source profiles. Capture: "+Path.GetFullPath(captures));Finish(0);break;

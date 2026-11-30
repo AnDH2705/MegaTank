@@ -84,11 +84,27 @@ namespace MegaTanks
         public void Resupply(float fraction) { Ammo = Mathf.Min(ReserveCapacity, Ammo + Mathf.CeilToInt(ReserveCapacity * Mathf.Max(0, fraction))); }
         public void IncreaseDamage(float fraction) { stats.damageBonus += 100*Mathf.Max(0,fraction); }
 
+        internal void AddCrewBonuses(CrewDefinition member, ProgressionState state)
+        {
+            float previous = stats.damageBonus;
+            member.ApplyWeapon(stats, state.Level, state.Stars);
+            initialDamageBonus += stats.damageBonus - previous;
+        }
+
         void Update() => TickWeapon();
 
         public void TickWeapon()
         {
             BattleGame game = BattleGame.Instance;
+            if (game == null) return;
+            if ((this == game.MainGun && !game.IsWeaponManned(CrewRole.Gunner))
+                || (this == game.MachineGun && !game.IsWeaponManned(CrewRole.SubGunner))
+                || (this == game.Mortar?.MissileLauncher && !game.IsWeaponManned(CrewRole.WeaponSpecialist)))
+            {
+                if (Target != null) artwork.ResetVisual();
+                Target = null;
+                return;
+            }
             if (game.Running) cooldown = Mathf.Max(0, cooldown - Time.deltaTime);
             Target = game.FindTarget(transform.position, preferredTarget, range, stats.homingMissile);
             if (Target == null)

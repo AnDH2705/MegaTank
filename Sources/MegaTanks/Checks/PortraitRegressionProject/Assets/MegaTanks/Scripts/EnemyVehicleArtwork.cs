@@ -60,6 +60,17 @@ namespace MegaTanks
             for(int i=0;i<renderers.Length;i++)renderers[i].color=value?new Color(1,.45f,.45f,restColors[i].a):restColors[i];
         }
 
+        public void FaceFlightDirection(Vector2 direction)
+        {
+            if (direction.sqrMagnitude == 0) return;
+            Vector3 scale = transform.localScale;
+            float facing = Mathf.Abs(direction.x) > .0001f ? Mathf.Sign(direction.x) : Mathf.Sign(scale.x);
+            scale.x = Mathf.Abs(scale.x) * facing;
+            transform.localScale = scale;
+            float angle = Mathf.Atan2(direction.y * facing, direction.x * facing) * Mathf.Rad2Deg;
+            transform.localRotation = Quaternion.Euler(0, 0, angle);
+        }
+
         void Update()
         {
             if (owner == null || !owner.Alive || !BattleGame.Instance.Running) return;

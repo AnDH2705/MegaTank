@@ -74,10 +74,18 @@ namespace MegaTanks
         }
         public bool TryGrantFragments(Object definition, int amount)
         {
-            var e = Find(definition);
-            if (e == null || amount <= 0 || amount > int.MaxValue - e.fragments) return false;
-            e.fragments += amount; SavePending(); PlayerPrefs.Save(); Changed?.Invoke(); return true;
+            if (!AddFragmentsToPendingSave(definition, amount)) return false;
+            PlayerPrefs.Save(); Changed?.Invoke(); return true;
         }
+        internal bool AddFragmentsToPendingSave(Object definition, int amount)
+        {
+            var entry = Find(definition);
+            if (entry == null || amount <= 0 || amount > int.MaxValue - entry.fragments) return false;
+            entry.fragments += amount;
+            SavePending();
+            return true;
+        }
+
         public bool CanLevelUp(Object definition)
         {
             if (!Supports(definition)) return false;

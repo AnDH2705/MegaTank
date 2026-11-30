@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine.UI;
 namespace MegaTanks
 {
@@ -7,14 +8,33 @@ namespace MegaTanks
         {
             var view=View(UIScreen.Victory);var receipt=game.StageRewards.LastReceipt;
             if(receipt==null)return;
-            Text(view,"Completion Reward Status",receipt.paid?"REWARDS ADDED TO YOUR BALANCE":"REWARDS SAVED • WAITING FOR WALLET SPACE");
+            string status = receipt.paid ? "REWARDS ADDED TO YOUR BALANCE" : "CURRENCY SAVED • WAITING FOR WALLET SPACE";
+            if (receipt.crew?.Count > 0)
+            {
+                var items = receipt.crew.GroupBy(item => item.memberId).Select(group =>
+                {
+                    var item = group.First();
+                    int fragments = group.Sum(reward => reward.fragments);
+                    string recruited = group.Any(reward => reward.recruited) ? " RECRUITED" : "";
+                    string fragmentLabel = fragments > 0 ? $" +{fragments} FRAG." : "";
+                    return item.displayName.ToUpperInvariant() + recruited + fragmentLabel;
+                });
+                status = "CREW REWARDS  •  " + string.Join("  •  ", items) + (receipt.paid ? "" : "  •  CURRENCY SAVED");
+            }
+            var rewardStatus = view.Get<Text>("Completion Reward Status");
+            rewardStatus.resizeTextForBestFit = true;
+            rewardStatus.resizeTextMinSize = 12;
+            rewardStatus.resizeTextMaxSize = rewardStatus.fontSize;
+            rewardStatus.text = status;
             string firstClearTitle = receipt.firstClear
                 ? $"FIRST COMPLETION BONUS\n+{receipt.accountExperience:N0} ACCOUNT XP"
                 : "FIRST COMPLETION BONUS • ALREADY COLLECTED";
             Text(view, "First Completion Title", firstClearTitle);
             var account = game.StageRewards.AccountProgress;
             var detail = view.Get<Text>("Result Detail");
-            detail.text += $"    ACCOUNT LV {account.Level}  •  {account.ExperienceIntoLevel:N0}/{account.ExperienceRequired:N0} XP";
+            if (game.OnboardingActive)
+                detail.text = $"ACCOUNT LEVEL {account.Level} • MG SLOT PERMANENTLY UNLOCKED\nEMBER JOINED YOUR CREW";
+            else detail.text += $"    ACCOUNT LV {account.Level}  •  {account.ExperienceIntoLevel:N0}/{account.ExperienceRequired:N0} XP";
             foreach(string group in new[]{"Repeat Rewards","First Completion Rewards","Total Rewards"})
             {
                 var amounts=group=="Repeat Rewards"?receipt.repeat:group=="First Completion Rewards"?receipt.bonus:receipt.Total;

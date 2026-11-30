@@ -22,16 +22,19 @@ namespace MegaTanks
             var v=View(UIScreen.BattleHUD);
             Text(v,"mortar Title",game.Mortar.IsMissile
                 ? (game.Mortar.MissileDefinition.stats.preferredTarget==EnemyKind.Ground?"AT MISSILES":"AA MISSILES") : "MORTAR SHELLS");
-            Text(v,"Round","ROUND "+((game.Stage.Current?.round??0)+1)+" / "+game.Stage.Definition.rounds+"    "+game.EnemyCount+" HOSTILES");
-            string tent = game.Stage.CampType.ToString().ToUpperInvariant() + " TENT";
-            string encounter = game.Stage.Mode == StageMode.ApproachingEvent ? "APPROACHING " + tent
-                : game.Rewards.IsOpen ? tent
+            Text(v,"Round","ROUND "+((game.Stage.Current?.round??0)+1)+" / "+(game.OnboardingActive ? 4 : game.Stage.Definition.rounds)+"    TANK LV "+game.TankLevel+"    "+game.EnemyCount+" HOSTILES");
+            string camp = game.Stage.CampName;
+            string encounter = game.Stage.Mode == StageMode.ApproachingEvent ? "APPROACHING " + camp
+                : game.Rewards.IsOpen ? camp
+                : game.Stage.Mode == StageMode.ResolvingEvent ? game.Stage.EventMessage
                 : game.Stage.Mode == StageMode.Advancing ? "ADVANCING"
                 : game.Stage.Current == null ? "" : StageNodeIcons.Name(game.Stage.Current.EncounterType).ToUpperInvariant()
                     + " / WAVE " + game.Stage.EncounterWave + " OF " + game.Stage.EncounterWaves;
             Text(v,"Encounter",encounter);
             Text(v,"Score",game.Score.ToString("000000")+" PTS");
-            Counter("mg",game.MachineGun.Ammo,game.MachineGun.ReserveCapacity);Counter("cannon",game.MainGun.Ammo,game.MainGun.ReserveCapacity);Counter("mortar",game.Mortar.Ammo,game.Mortar.Stats.reserveCapacity);
+            Counter("mg", CrewRole.SubGunner, game.MachineGun.Ammo, game.MachineGun.ReserveCapacity);
+            Counter("cannon", CrewRole.Gunner, game.MainGun.Ammo, game.MainGun.ReserveCapacity);
+            Counter("mortar", CrewRole.WeaponSpecialist, game.Mortar.Ammo, game.Mortar.Stats.reserveCapacity);
             Text(v,"scraps Value",game.Rewards.Scraps.ToString("N0"));
             Text(v,"Hull Anchor/Hull","HULL  "+Mathf.CeilToInt(game.Hull)+" / "+Mathf.CeilToInt(game.MaxHull));
             var bar=v.Get<Image>("Hull Anchor/Hull Bar");bar.fillAmount=game.MaxHull>0?Mathf.Clamp01(game.Hull/game.MaxHull):0;
@@ -43,10 +46,23 @@ namespace MegaTanks
             var anchor=v.Get<RectTransform>("Hull Anchor");anchor.anchoredPosition=new Vector2(at.x,-at.y);
             var p=game.TankCamera.WorldToViewportPoint(game.Artwork.transform.position);anchor.gameObject.SetActive(p.z>0&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1);
         }
-        void Counter(string key,int amount,int capacity)
+        void Counter(string key, CrewRole role, int amount, int capacity)
         {
-            var v=View(UIScreen.BattleHUD);Text(v,key+" Value",amount+" / "+capacity);v.Get<Image>(key+" Bar").fillAmount=capacity>0?Mathf.Clamp01((float)amount/capacity):0;
-            UpdateAmmoWarning(v,key,amount,capacity);
+            var view = View(UIScreen.BattleHUD);
+            bool open = game.IsWeaponSlotOpen(role);
+            if (open && game.IsWeaponManned(role))
+            {
+                Text(view, key + " Value", amount + " / " + capacity);
+                view.Get<Image>(key + " Bar").fillAmount = capacity > 0 ? Mathf.Clamp01((float)amount / capacity) : 0;
+                UpdateAmmoWarning(view, key, amount, capacity);
+                return;
+            }
+
+            Text(view, key + " Value", open ? amount + " / " + capacity : "-");
+            Text(view, key + " Status", open ? "UNMANNED" : "LOCKED");
+            view.Get<Text>(key + " Status").color = layout.hurtHull;
+            view.Get<Image>(key + " Bar").fillAmount = 0;
+            Active(view, key + " Empty Alert", false);
         }
         Vector2 ScreenPoint(Vector3 p){RectTransformUtility.ScreenPointToLocalPointInRectangle(root,p,null,out var local);return new Vector2(local.x+960,540-local.y);}
         void LateUpdate()
@@ -94,11 +110,13 @@ namespace MegaTanks
             bool service=game.Stage.Mode==StageMode.Event;
             var v=service?ShowCampCards():Show(shop?UIScreen.Shop:UIScreen.Rewards);
             Text(v,"Screen Title",shop?"VENDOR TENT":service?game.Stage.CampType.ToString().ToUpperInvariant()+" TENT":"UPGRADE TENT");
-            if(!service)Text(v,"Reward Caption",shop?game.Rewards.Scraps+" SCRAPS":"Choose one card to continue.");
+            if(!service)Text(v,"Reward Caption",shop?game.Rewards.Scraps+" SCRAPS":game.OnboardingActive?"Increase your cannon damage for the next battle.":"Choose one card to continue.");
             var offers=game.Rewards.Offers;
+            if (!shop && !service)
+                for (int i = 0; i < 3; i++) Active(v, "Card " + i, offers.Length == 1 ? i == 1 : i < offers.Length);
             for(int i=0;i<offers.Length;i++)
             {
-                int index=i;var offer=offers[i];BindCard(v,"Card "+i,offer.card,offer.purchased?"PURCHASED":shop?"BUY / "+offer.card.price+" SCRAPS":"TAKE CARD",()=>{if(shop)game.Rewards.Buy(index);else game.Rewards.ChooseReward(index);},!offer.purchased&&(!shop||game.Rewards.Scraps>=offer.card.price));
+                int index=i;var offer=offers[i];BindCard(v,"Card "+(offers.Length == 1 ? 1 : i),offer.card,offer.purchased?"PURCHASED":shop?"BUY / "+offer.card.price+" SCRAPS":offers.Length == 1 ? "TAKE UPGRADE" : "TAKE CARD",()=>{if(shop)game.Rewards.Buy(index);else game.Rewards.ChooseReward(index);},!offer.purchased&&(!shop||game.Rewards.Scraps>=offer.card.price));
             }
             if(shop)Click(v,"Leave Shop",()=>game.Rewards.LeaveShop());
         }

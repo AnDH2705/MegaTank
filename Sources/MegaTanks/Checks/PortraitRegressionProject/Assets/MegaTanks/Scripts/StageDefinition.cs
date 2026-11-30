@@ -2,8 +2,20 @@ using UnityEngine;
 
 namespace MegaTanks
 {
+    public enum StageEventMode { Random, Fixed }
+
+    [System.Serializable]
+    public sealed class StageEvent
+    {
+        public TentType type;
+        [Tooltip("Crew member for Rescue Crew. Leave empty to draw from the crew catalog.")]
+        public CrewDefinition crew;
+    }
+
     public sealed class StageDefinition : ScriptableObject
     {
+        [Tooltip("Teach cannon upgrades, slot unlocks and crew rescue on the first completion.")]
+        public bool playerOnboarding;
         public string stageName = "Stage 1";
         [Min(1)] public int stageNumber = 1;
         [Tooltip("Regular enemy difficulty = this value + the current round number (starting at 1). Boss power uses only its template and stage-configured levels/stars.")]
@@ -41,6 +53,19 @@ namespace MegaTanks
         [HideInInspector] public int randomWeight = 11;
         [HideInInspector]
         public int shopWeight = 10;
+        [Header("Camp events")]
+        public StageEventMode eventMode;
+        [Tooltip("One event per stop, in order. Unlisted stops use the standard camps.")]
+        public StageEvent[] fixedEvents = System.Array.Empty<StageEvent>();
+        [Tooltip("One entry is drawn per non-vendor stop. Repeated entries increase their chance. An empty list uses the standard camps.")]
+        public StageEvent[] randomEvents =
+        {
+            new StageEvent { type = TentType.Upgrade },
+            new StageEvent { type = TentType.Repair },
+            new StageEvent { type = TentType.Resupply },
+            new StageEvent { type = TentType.RescueCrew },
+            new StageEvent { type = TentType.TemporaryLevelUp }
+        };
         [Min(.1f)] public float waveBreakSeconds = 1.25f;
         public bool randomizeSeed = true;
         public int seed = 10427;

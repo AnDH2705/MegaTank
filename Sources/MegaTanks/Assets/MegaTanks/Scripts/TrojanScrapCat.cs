@@ -6,7 +6,7 @@ namespace MegaTanks
     [RequireComponent(typeof(EnemyVehicleArtwork))]
     public sealed class TrojanScrapCat : MonoBehaviour
     {
-        public const string EnemyId = "TrojanScrapCat";
+        public const string EnemyId = "GroundEnemyTrojanCat";
         const float DogGroundOffset = .55f;
         const int OccupantSortingOrder = 16;
         // Positions and aperture come from the art manifest's 600 PPU assembly.

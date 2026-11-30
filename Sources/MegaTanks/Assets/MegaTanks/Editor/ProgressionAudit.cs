@@ -93,7 +93,7 @@ namespace MegaTanks.Editor
                     baseMgDamage = game.MachineGun.DamagePerShot; baseCannonDamage = game.MainGun.DamagePerShot;
                     foreach (var enemy in UnityEngine.Object.FindObjectsOfType<EnemyEntity>()) { game.RemoveEnemy(enemy, false); enemy.gameObject.SetActive(false); UnityEngine.Object.Destroy(enemy.gameObject); }
                     var flyer = game.SpawnEnemy("FlyingEnemyPropeller1", game.TankAimPoint + new Vector2(5, 3));
-                    var ground = game.SpawnEnemy("GroundEnemy1", game.TankAimPoint + new Vector2(6, 0));
+                    var ground = game.SpawnEnemy("GroundEnemyMGCar", game.TankAimPoint + new Vector2(6, 0));
                     flyer.Weapon.enabled = ground.Weapon.enabled = false;
                     expectedFirstBattleScraps = game.EnemyDatabase.Get(EnemyKind.Flyer).AtDifficulty(game.BattleDifficulty).baseScraps
                         + game.EnemyDatabase.Get(EnemyKind.Ground).AtDifficulty(game.BattleDifficulty).baseScraps;

@@ -58,7 +58,7 @@ namespace MegaTanks.Editor
                         game.RemoveEnemy(enemy, false); enemy.gameObject.SetActive(false); UnityEngine.Object.Destroy(enemy.gameObject);
                     }
                     var flyingData = game.EnemyDatabase.Get("FlyingEnemyPropeller1");
-                    var groundData = game.EnemyDatabase.Get("GroundEnemy1");
+                    var groundData = game.EnemyDatabase.Get("GroundEnemyMGCar");
                     Require(flyingData.weapon.type == EnemyWeaponType.MachineGun && groundData.weapon.type == EnemyWeaponType.Cannon, "Named enemy definitions need their intended weapon types.");
                     flyer = game.SpawnEnemy(flyingData.id, PositionAtRange(game, flyingData, 5));
                     ground = game.SpawnEnemy(groundData.id, PositionAtRange(game, groundData, 5));

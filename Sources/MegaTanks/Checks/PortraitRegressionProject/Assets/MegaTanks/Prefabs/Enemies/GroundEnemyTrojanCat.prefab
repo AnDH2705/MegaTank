@@ -1055,7 +1055,7 @@ GameObject:
   - component: {fileID: 4251595565385478542}
   - component: {fileID: 9209351529817343021}
   m_Layer: 0
-  m_Name: TrojanScrapCatVehicle
+  m_Name: GroundEnemyTrojanCat
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1125,7 +1125,7 @@ MonoBehaviour:
     evasion: 0
     criticalChanceReduction: 0
     criticalDamageReduction: 0
-    id: TrojanScrapCat
+    id: GroundEnemyTrojanCat
     kind: 0
     baseHealth: 100
     baseHealthGrow: 5

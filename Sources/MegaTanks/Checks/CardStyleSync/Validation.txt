@@ -1,0 +1,26 @@
+Card style sync — 2026-11-30
+
+Replaced 18 upgrade card sprites and the rare scavenging card using built-in image generation with the actual tank, enemy vehicle and battle crew sprite sheets as references.
+
+Final assets:
+Assets/MegaTanks/Art/Cards/CardAtlas.png — 1536 x 1024, original six-column / three-row slicing.
+Assets/MegaTanks/Resources/Art/Cards/ScavengeBattlefieldFramed.png — 384 x 512, original Resources path.
+
+Reference verification: SHA256 unchanged for both PNG .meta files and CardCatalog.asset; sprite GUIDs, local IDs, rectangles, card definitions, effects, percentages and prices retained.
+
+Existing Unity 2022.3.62f3 verification:
+MegaTanks.Editor.StageProgressionAudit.CaptureCamp
+Result: MEGATANKS_STAGE_OK: automatic tents, panning, service cards, vendor schedule, hard waves, and direct victory.
+Run in Checks/PortraitRegressionProject, whose asset files share the source artwork.
+
+Visual review passed: StageUpgrade.png, StageRepair.png, StageResupply.png, StageVendor.png. New sprites are displayed in live Canvas cards; labels, effect previews, actions, rarity borders and the scavenging image remain readable and correctly bound.
+
+Generation.json retains the complete prompt set and reference paths. Source/ retains the selected generated family strips. PackCardAtlas.ps1 reproduces the final PNGs through cropping and resampling only.
+
+Revision 2 — 2026-11-30
+HP: solid exterior armor and closed hatches, no cutaway or exposed crew.
+Cannon / MG damage: close-up gun mechanisms, no crew, retained four rarity variants.
+Verified all six approved resupply/repair atlas cells are pixel-identical to revision 1; scavenging PNG and all three approved support source images retain their SHA256 hashes.
+Repacked with original dimensions and unchanged .meta/catalog reference hashes.
+Repeated StageProgressionAudit.CaptureCamp: MEGATANKS_STAGE_OK (UnityRevisionValidation.log).
+Reviewed updated StageUpgrade.png and StageVendor.png: the three revised card families render correctly with readable labels and correct rarity colors.

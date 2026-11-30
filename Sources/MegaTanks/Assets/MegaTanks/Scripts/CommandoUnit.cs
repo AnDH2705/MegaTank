@@ -19,6 +19,10 @@ namespace MegaTanks
         float cooldown,activationRange;
         float healthRegeneration, regenerationTime;
         bool initialized,defeated;
+        bool rescuing;
+        Vector3 rescueExit;
+        internal bool CanManStation => !rescuing && !IsUnconscious && motion == CrewMotion.Aboard;
+
         enum CrewMotion { Aboard, JumpOut, Fighting, Returning, JumpIn }
         CrewMotion motion;
         Vector3 jumpStart;
@@ -50,7 +54,7 @@ namespace MegaTanks
         void Stow(){artwork?.CancelAttack();visual.SetActive(false);hitbox.enabled=false;if(healthBar!=null)healthBar.gameObject.SetActive(false);Velocity=Vector2.zero;}
         public void ResetForRun()
         {
-            initialized=defeated=false;Health=0;cooldown=0;ShotsFired=MeleeAttacks=0;
+            initialized=defeated=rescuing=false;Health=0;cooldown=0;ShotsFired=MeleeAttacks=0;
             defense = null; weapon = null;
             IsUnconscious = false;
             regenerationTime = 0;
@@ -67,7 +71,8 @@ namespace MegaTanks
 
         public void Tick(float deltaTime)
         {
-            if(game==null)return;
+            if(game==null || rescuing)return;
+            if (!game.IsWeaponSlotOpen(Role)) { Stow(); return; }
             if(!game.Deployed||game.Hull<=0){Stow();return;}
             if(!game.Running)
             {
@@ -87,7 +92,11 @@ namespace MegaTanks
             {
                 InitializeCrew();
             }
-            if (defeated) return;
+            if (defeated)
+            {
+                if (member != null && Role != CrewRole.Commando) FollowSeat(0);
+                return;
+            }
             if (IsUnconscious)
             {
                 TickAboard(deltaTime);
@@ -147,8 +156,8 @@ namespace MegaTanks
         void InitializeCrew()
         {
             initialized = true;
-            member = game.Crew.Get(Role);
-            var source = Role == CrewRole.Commando ? member : game.CommandoStatsSource();
+            member = game.ActiveCrew(Role);
+            var source = Role == CrewRole.Commando ? member : game.CommandoStatsSource() ?? member;
             if (member == null || source == null) { defeated = true; return; }
 
             var state = game.Progression.Get(source);
@@ -296,6 +305,41 @@ namespace MegaTanks
                 }
             }
             FollowSeat(deltaTime);
+        }
+
+        internal void BeginRescue(CrewDefinition rescued)
+        {
+            ResetForRun();
+            rescuing = true;
+            member = rescued;
+            transform.position = ExitPoint();
+            ShowVisual();
+            BeginJump(CrewMotion.JumpIn);
+            float left = game.TankCamera.ViewportToWorldPoint(new Vector3(0, .5f, 0)).x;
+            rescueExit = new Vector3(Mathf.Min(left - 1f, jumpStart.x - 4f), jumpStart.y, jumpStart.z);
+        }
+
+        internal bool AdvanceRescue(float deltaTime, bool boarding)
+        {
+            jumpTime += deltaTime;
+            float progress = Mathf.Clamp01(jumpTime / (boarding ? JumpDuration : 1.25f));
+            var destination = boarding ? SeatPoint() : rescueExit;
+            transform.position = Vector3.Lerp(jumpStart, destination, progress);
+            if (boarding) transform.position += Vector3.up * (2f * progress * (1f - progress));
+            artwork?.Face(destination.x - jumpStart.x);
+            if (artwork == null) portrait.flipX = destination.x < jumpStart.x;
+            artwork?.Advance(deltaTime);
+            if (progress < 1f) return false;
+
+            rescuing = false;
+            if (boarding)
+            {
+                InitializeCrew();
+                motion = CrewMotion.Aboard;
+                FollowSeat(0);
+            }
+            else Stow();
+            return true;
         }
 
         void BeginJump(CrewMotion direction)

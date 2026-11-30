@@ -10,7 +10,7 @@ namespace MegaTanks.Editor
     public static class EnemyPilotScaleSetup
     {
         // Match the roughly .55-unit head of the player's 1.15-unit seated driver.
-        static readonly string[] Names={"GroundEnemy1Vehicle","TanketteVehicle","FlyingEnemyPropeller1","FlyingEnemyHelicopter1"};
+        static readonly string[] Names={"GroundEnemyMGCar","GroundEnemyTankette","FlyingEnemyPropeller1","FlyingEnemyHelicopter1"};
         static readonly float[] Widths={1.8f,2.4f,2.2f,4.8f};
         [MenuItem("MegaTanks/Match Enemy Pilot Sizes")]
         public static void Run()

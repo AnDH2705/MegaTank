@@ -34,6 +34,7 @@ namespace MegaTanks.Editor
                     Application.logMessageReceived += (_, __, type) => { if (type == LogType.Error || type == LogType.Exception) errors = true; };
                     var game = BattleGame.Instance;
                     var definition = UnityEngine.Object.Instantiate(game.Stage.Definition);
+                    definition.playerOnboarding = false;
                     definition.rounds = 7;
                     definition.hardBattleWeight = 0;
                     definition.waveBreakSeconds = .1f;

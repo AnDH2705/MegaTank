@@ -31,6 +31,8 @@ namespace MegaTanks
         [HideInInspector] public float baseDamage; // Legacy serialization only; no longer contributes to combat.
         public string displayName;
         public CrewRole role;
+        [Tooltip("Unlock this member in the crew inventory by rescuing them and clearing the stage.")]
+        public bool requiresRescue;
         [HideInInspector] public string specialty;
         [TextArea] public string description;
         public Sprite portrait;

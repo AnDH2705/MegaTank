@@ -42,6 +42,14 @@ namespace MegaTanks
     }
 
     [Serializable]
+    public sealed class CrewRescueReward
+    {
+        public string memberId, displayName;
+        public bool recruited;
+        public int fragments;
+    }
+
+    [Serializable]
     public sealed class StageRewardReceipt
     {
         public string id;
@@ -49,6 +57,7 @@ namespace MegaTanks
         public bool firstClear, paid;
         public long accountExperience;
         public CurrencyRewards repeat, bonus;
+        public List<CrewRescueReward> crew = new List<CrewRescueReward>();
         public CurrencyRewards Total => repeat + bonus;
     }
     // Saved entitlements and first-clear flags are independent of transient run cards/scraps.
@@ -65,6 +74,9 @@ namespace MegaTanks
         readonly HashSet<int> cleared=new HashSet<int>();
         readonly List<StageRewardReceipt> pending=new List<StageRewardReceipt>();
         readonly PlayerWallet wallet;readonly string saveKey;
+        readonly PlayerCrew crew;
+        readonly PlayerProgression progression;
+        readonly List<(CrewDefinition member, bool fled)> rescues = new List<(CrewDefinition, bool)>();
         int currentStage;
         long firstAccountExperience;
         CurrencyRewards repeat,bonus;
@@ -74,9 +86,11 @@ namespace MegaTanks
         public PlayerAccountProgress AccountProgress => new PlayerAccountProgress(TotalAccountExperience);
         public bool HasCleared(int stageNumber)=>cleared.Contains(stageNumber);
         public int PendingCount=>pending.Count;
-        public StageCompletionRewards(PlayerWallet wallet,string preferenceKey=DefaultSaveKey)
+        public StageCompletionRewards(PlayerWallet wallet,string preferenceKey=DefaultSaveKey, PlayerCrew crew=null, PlayerProgression progression=null)
         {
             this.wallet=wallet??throw new ArgumentNullException(nameof(wallet));
+            this.crew = crew;
+            this.progression = progression;
             if(string.IsNullOrWhiteSpace(preferenceKey))throw new ArgumentException("A save key is required.");
             saveKey=preferenceKey;SaveData data=null;
             try{data=JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(saveKey,"{}"));}catch(ArgumentException){}
@@ -94,20 +108,60 @@ namespace MegaTanks
             currentStage=Math.Max(1,stage.stageNumber);
             repeat=stage.RepeatCompletionRewards;bonus=stage.FirstCompletionRewards;
             firstAccountExperience = stage.FirstCompletionAccountExperience;
+            rescues.Clear();
             LastReceipt=null;active=true;
         }
-        public StageRewardReceipt CompleteRun()
+        internal void SaveOnboardingCrew(CrewDefinition driver, CrewDefinition gunner, CrewDefinition subGunner)
+        {
+            foreach (var member in new[] { driver, gunner, subGunner })
+                if (crew.IsCatalogMember(member))
+                {
+                    crew.UnlockRescuedMember(member);
+                    crew.AssignPending(member);
+                }
+            if (!LastReceipt.crew.Exists(item => item.memberId == subGunner.id))
+                LastReceipt.crew.Add(new CrewRescueReward { memberId = subGunner.id, displayName = subGunner.displayName, recruited = true });
+        }
+
+        internal void RecordRescue(CrewDefinition member, bool fled)
+        {
+            if (active && LastReceipt == null && crew != null && crew.IsCatalogMember(member))
+                rescues.Add((member, fled));
+        }
+
+        void GrantRescues(StageRewardReceipt receipt)
+        {
+            foreach (var (member, fled) in rescues)
+            {
+                bool recruited = !crew.IsAvailable(member);
+                if (recruited) crew.UnlockRescuedMember(member);
+                if (!fled && !recruited) continue;
+
+                int fragments = !recruited && progression != null && progression.AddFragmentsToPendingSave(member, 1) ? 1 : 0;
+                receipt.crew.Add(new CrewRescueReward
+                {
+                    memberId = member.id,
+                    displayName = member.displayName,
+                    recruited = recruited,
+                    fragments = fragments
+                });
+            }
+        }
+
+        public StageRewardReceipt CompleteRun(Action beforeSave = null)
         {
             if(!active||LastReceipt!=null)return LastReceipt;
             bool first=cleared.Add(currentStage);
             long earnedExperience = first ? Math.Min(firstAccountExperience, long.MaxValue - TotalAccountExperience) : 0;
             TotalAccountExperience += earnedExperience;
             LastReceipt=new StageRewardReceipt{id=Guid.NewGuid().ToString("N"),stageNumber=currentStage,firstClear=first,repeat=repeat,bonus=first?bonus:default,accountExperience=earnedExperience};
+            GrantRescues(LastReceipt);
+            beforeSave?.Invoke();
             pending.Add(LastReceipt);
             // Save XP, the clear flag and the currency entitlement together before attempting wallet payment.
             SavePending();PlayerPrefs.Save();CollectPending();return LastReceipt;
         }
-        public void EndRun(){active=false;}
+        public void EndRun(){active=false;rescues.Clear();}
         public void CollectPending()
         {
             if(collecting)return;collecting=true;

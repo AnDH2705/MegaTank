@@ -42,7 +42,7 @@ namespace MegaTanks
             result.reserveCapacity=EnemyDefinition.Grow(reserveCapacity,reserveCapacityGrow,difficulty);
             result.range=EnemyDefinition.Grow(range,rangeGrow,difficulty);
             result.salvoSize=EnemyDefinition.Grow(salvoSize,salvoSizeGrow,difficulty);
-            result.shotDelay=EnemyDefinition.Grow(shotDelay,shotDelayGrow,difficulty);
+            result.shotDelay=Mathf.Max(.01f, shotDelay + difficulty * shotDelayGrow);
             result.reloadTime=EnemyDefinition.Grow(reloadTime,reloadTimeGrow,difficulty);
             result.reloadSpeed=EnemyDefinition.Grow(reloadSpeed,reloadSpeedGrow,difficulty);
             result.projectileSpeed=EnemyDefinition.Grow(projectileSpeed,projectileSpeedGrow,difficulty);
@@ -102,7 +102,7 @@ namespace MegaTanks
         [SerializeField, HideInInspector] EnemyDefinition[] enemies =
         {
             new EnemyDefinition{id="FlyingEnemyPropeller1",kind=EnemyKind.Flyer},
-            new EnemyDefinition{id="GroundEnemy1",kind=EnemyKind.Ground,baseHealth=70,baseSpeed=.42f,score=100,baseScraps=30,color=new Color(.96f,.37f,.4f),weapon=new EnemyWeaponStats{type=EnemyWeaponType.Cannon,damage=8,range=40,salvoSize=1,reloadTime=4,projectileSpeed=18,gravity=3}}
+            new EnemyDefinition{id="GroundEnemyMGCar",kind=EnemyKind.Ground,baseHealth=70,baseSpeed=.42f,score=100,baseScraps=30,color=new Color(.96f,.37f,.4f),weapon=new EnemyWeaponStats{type=EnemyWeaponType.Cannon,damage=8,range=40,salvoSize=1,reloadTime=4,projectileSpeed=18,gravity=3}}
         };
         public IEnumerable<EnemyDefinition> Definitions
         {

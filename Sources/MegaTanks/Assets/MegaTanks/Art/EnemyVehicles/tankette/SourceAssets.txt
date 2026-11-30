@@ -3,7 +3,7 @@ Original: C:/Users/seagu/.codex/generated_images/01a1ec68-eb7b-7973-84d4-fff379a
 Style/character references: ../car/parts/01_body_static.png and ../car/parts/02_wheel_rear.png.
 RoadWheel.png is copied unchanged from ../car/parts/02_wheel_rear.png, reused four times with independent rotation.
 Sprite canvas: 1536x1024. Import PPU: 600. Wheel socket centers (top-left pixel origin): (335,845), (620,845), (905,845), (1190,845). Wheel rectangle width: 232 pixels.
-Gun muzzle pixel position: (1320,450). Prefab artwork width/scale are copied from GroundEnemy1.
+Gun muzzle pixel position: (1320,450). Original prefab artwork width/scale were copied from the car, now named GroundEnemyMGCar; current widths are tuned independently to match pilot size.
 The Unity Body sprite uses a metadata crop Rect(99,2,1330,1008), with pivot (669/1330,510/1008), to match the car's visible footprint while retaining original canvas coordinates. The PNG itself is unchanged.
 
 Final generation prompt:

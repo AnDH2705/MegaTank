@@ -80,6 +80,15 @@ namespace MegaTanks
             exhaustPuffs = smoke;
         }
 
+        internal void ShowWeaponSlots(bool main, bool sub, bool special)
+        {
+            mainGun.gameObject.SetActive(main);
+            machineGun.gameObject.SetActive(sub);
+            if (replacementMachineGun != null) replacementMachineGun.gameObject.SetActive(sub);
+            mortar.gameObject.SetActive(special);
+            if (replacementMortarGun != null) replacementMortarGun.gameObject.SetActive(special);
+        }
+
         public void ResetVisual()
         {
             if (!initialized)

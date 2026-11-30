@@ -25,7 +25,7 @@ namespace MegaTanks
         {
             var random = new Random(seed);
             var route = new StageRoute { Seed = seed };
-            int count = Math.Max(3, definition.rounds);
+            int count = Math.Max(definition.playerOnboarding ? 4 : 3, definition.rounds);
             int regular = Math.Max(0, definition.battleWeight);
             int hard = Math.Max(0, definition.hardBattleWeight);
             for (int round = 0; round < count; round++)

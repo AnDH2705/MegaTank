@@ -22,7 +22,7 @@ namespace MegaTanks.Editor
             Directory.CreateDirectory(PrefabRoot);
             var database = AssetDatabase.LoadAssetAtPath<EnemyDataManager>(EnemyDataSetup.AssetPath);
             if (database == null) throw new InvalidOperationException("Enemy data manager is missing.");
-            ImportVehicle("car", "GroundEnemy1", 2.2f, database);
+            ImportVehicle("car", "GroundEnemyMGCar", 1.8f, database, "GroundEnemyMGCar");
             ImportVehicle("plane", "FlyingEnemyPropeller1", 2.4f, database, "FlyingEnemyPropeller1");
             EditorUtility.SetDirty(database);
             AssetDatabase.SaveAssets();
