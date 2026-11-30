@@ -201,7 +201,7 @@ namespace MegaTanks
                 var target=enemies.Where(e=>!e.dead&&(e.kind!="boss"||BossContact)&&e.landing<=0&&e.kind!="plane"&&e.kind!="helicopter"&&e.x-player.x<=config.weapons[0].maxRange).OrderBy(e=>e.kind=="dog"?0:1).ThenBy(e=>Mathf.Abs(CrewLane(f.role)-e.lane)*75+Mathf.Abs(e.x-f.x)).FirstOrDefault();
                 bool bossClose=BossContact;
                 bool canOperate=wi>=0&&CanFire(wi)&&(!bossClose||boss.x-player.x>=config.weapons[wi].minRange&&boss.x-player.x<=config.weapons[wi].maxRange);
-                bool deploy=missing||f.role=="front"&&target!=null||bossClose&&(f.role=="driver"||wi>=0&&!canOperate);
+                bool deploy=target!=null&&(missing||f.role=="front"||bossClose&&(f.role=="driver"||wi>=0&&!canOperate));
                 if(deploy&&f.aboard)BeginJump(f,false);
                 if(f.aboard){f.motion="aboard";continue;}
                 if(f.jump>0){AdvanceJump(f,dt);continue;}
@@ -215,9 +215,8 @@ namespace MegaTanks
                 }
                 else
                 {
-                    f.target=null;f.motion=missing?"following":"return";
-                    if(missing)Follow(f,dt);
-                    else {float goal=player.x+(1150-652)*player.width/1351+30+CrewLane(f.role)*5;f.x=Mathf.MoveTowards(f.x,goal,f.moveSpeed*dt);if(Mathf.Abs(f.x-goal)<25)BeginJump(f,true);}
+                    f.target=null;f.motion="return";
+                    float goal=player.x+(1150-652)*player.width/1351+30+CrewLane(f.role)*5;f.x=Mathf.MoveTowards(f.x,goal,f.moveSpeed*dt);if(Mathf.Abs(f.x-goal)<25)BeginJump(f,true);
                 }
             }
         }

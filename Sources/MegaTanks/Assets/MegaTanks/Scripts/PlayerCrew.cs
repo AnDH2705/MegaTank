@@ -23,9 +23,10 @@ namespace MegaTanks
         {
             catalog=available;saveKey=preferenceKey;slots=new CrewDefinition[catalog!=null?5:0];
             recruitmentKey=preferenceKey=="MegaTanks.Crew.Loadout"?RecruitmentSaveKey:preferenceKey+".Recruitment.v1";
-            var rescue=RescueEventConfig.Load();
-            foreach(var member in catalog?.members??Array.Empty<CrewDefinition>())if(member!=null&&rescue.ForMember(member.id)==null)recruited.Add(member.id);
-            try{var data=JsonUtility.FromJson<Recruits>(PlayerPrefs.GetString(recruitmentKey,"{}"));foreach(string id in data?.memberIds??new List<string>())recruited.Add(id);commonCards.AddRange(data?.commonCards??new List<string>());pending.AddRange(data?.pending??new List<PendingRecruit>());}catch(ArgumentException){}
+            // Only the initial Cannon/Driver crew is free. Legacy loadout IDs or old
+            // auto-owned member lists are not proof that a story cat was rescued.
+            foreach(var member in catalog?.members??Array.Empty<CrewDefinition>())if(member!=null&&(member.role==CrewRole.Driver||member.role==CrewRole.Gunner))recruited.Add(member.id);
+            try{var data=JsonUtility.FromJson<Recruits>(PlayerPrefs.GetString(recruitmentKey,"{}"));commonCards.AddRange(data?.commonCards??new List<string>());foreach(string id in commonCards)if(Member(id)!=null)recruited.Add(id);pending.AddRange(data?.pending??new List<PendingRecruit>());}catch(ArgumentException){}
             if(slots.Length>0&&!PlayerPrefs.HasKey(saveKey))
             {
                 foreach(var role in new[]{CrewRole.Driver,CrewRole.Gunner})slots[(int)role]=catalog?.members?.FirstOrDefault(m=>m!=null&&m.role==role);

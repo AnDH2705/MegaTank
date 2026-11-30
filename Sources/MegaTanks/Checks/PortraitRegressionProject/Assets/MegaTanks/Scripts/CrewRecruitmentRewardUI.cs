@@ -14,7 +14,7 @@ namespace MegaTanks
         public static void ShowPending(BattleGame owner)
         {
             if(IsOpen||owner.Crew.Pending==null)return;
-            var pending=owner.Crew.Pending;var member=owner.Crew.Member(pending.crewId);var story=RescueEventConfig.Load().Stage(pending.stageIndex);
+            var pending=owner.Crew.Pending;var member=owner.Crew.Member(pending.crewId);var story=RescueEventConfig.Load().ForMember(pending.crewId);
             if(member==null||story==null)return;
             var root=new GameObject("Crew Story and Common Reward",typeof(RectTransform));var r=(RectTransform)root.transform;r.SetParent(owner.UI.GetComponent<UICanvasLayout>().safeArea,false);r.anchorMin=r.anchorMax=r.pivot=new Vector2(0,1);r.sizeDelta=new Vector2(1920,1080);r.SetAsLastSibling();
             active=root.AddComponent<CrewRecruitmentRewardUI>();active.game=owner;active.art=Resources.Load<HtmlBattleArt>("HtmlBattleArt");active.story=story;active.member=member;active.DrawDialogue();
@@ -37,7 +37,8 @@ namespace MegaTanks
             Clear();ShowingCard=false;var entry=story.dialogue[line];
             C(transform,"Story Chapter","STAGE "+(story.stageIndex+1)+" · CREW STORY",420,360,1080,60,34,new Color(1,.86f,.4f));
             var panel=I(transform,"Dialogue Panel",null,290,480,1340,300,new Color(.1f,.1f,.15f,.97f));panel.gameObject.AddComponent<ComicSkew>().slope=.0524f;
-            I(transform,"Speaker Portrait",RescueEventArt.CrewPortrait,325,405,245,310).preserveAspect=true;
+            var speaker=game.Frontend.crew.members.FirstOrDefault(m=>m.displayName==entry.speaker)??member;
+            I(transform,"Speaker Portrait",RescueEventArt.Portrait(speaker),325,405,245,310).preserveAspect=true;
             C(transform,"Speaker",entry.speaker.ToUpperInvariant(),590,505,790,55,34,new Color(1,.86f,.4f));
             T(transform,"Dialogue",entry.text,590,570,940,120,31,new Color(.98f,.97f,.94f));
             var image=I(transform,"Next",game.UI.Skin.homeYellowPanel,1370,705,180,57);image.raycastTarget=true;var button=image.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(Next);
@@ -51,9 +52,9 @@ namespace MegaTanks
             var root=R(transform,"Common Crew Card",780,300,360,580);
             var bg=I(root,"Common Card Base",art.Image("card_base_common").sprite,15,0,360,580);bg.gameObject.AddComponent<ComicSkew>().slope=.0524f;
             T(root,"Rarity","COMMON",30,16,260,30,18,new Color(.14f,.14f,.19f));
-            I(root,"Crew Portrait",RescueEventArt.CrewPortrait,30,55,300,245).preserveAspect=true;
+            I(root,"Crew Portrait",RescueEventArt.Portrait(member),30,55,300,245).preserveAspect=true;
             C(root,"Name",member.displayName.ToUpperInvariant(),12,300,336,70,43);
-            T(root,"Role",story.weaponSlot==0?"MG GUNNER":"MORTAR GUNNER",55,385,270,35,21,new Color(.2f,.35f,.47f));
+            T(root,"Role",story.RoleLabel,55,385,270,35,21,new Color(.2f,.35f,.47f));
             T(root,"Description","Joins your permanent crew.",35,430,295,65,22,new Color(.14f,.12f,.18f));
             var image=I(root,"Claim",art.Image("card_action_plate").sprite,32,515,296,48);image.type=Image.Type.Sliced;image.raycastTarget=true;
             var button=image.gameObject.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(Claim);C(image.transform,"Label","CLAIM >",5,3,286,42,23);

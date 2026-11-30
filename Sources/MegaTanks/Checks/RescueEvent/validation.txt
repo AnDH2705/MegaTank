@@ -1,14 +1,21 @@
+PASS: LV 4/5/9/10/14/15/20: correct slot thresholds, no free MG/Melee/Mortar from level or legacy save; earned Common ownership preserved.
 PASS: stage 1 entry upgrade opens MG; empty seat/gun remains inert.
-PASS: stage 1 natural opening reaches RESCUE; no shots/ammo consumed by unstaffed weapon.
-PASS: stage 1 live Spine prisoner visible behind bars: 4334 rendered pixels checked.
+PASS: stage 1 natural opening reaches MG GUNNER rescue; empty seat before rescue, original matching portrait.
+PASS: stage 1 live Spine prisoner visible behind bars: 4339 rendered pixels checked.
 PASS: skip reoffers without recruiting; pause freezes rescue animation and walking.
 PASS: temporary companion boards without respawn/save; gun operates; abort/restart discards companion.
 PASS: stage 1 boss: sufficient permanent Tank EXP; pending Common reward survives reload; dialogue comes before claim; no early recruitment.
 PASS: Common card claimed once, ownership/loadout survive reload, duplicate card and EXP rejected.
-PASS: stage 2 entry upgrade opens next slot (Mortar); MG retained from stage 1 Common card.
-PASS: stage 2 natural opening reaches RESCUE; no shots/ammo consumed by unstaffed weapon.
-PASS: stage 2 live Spine prisoner visible behind bars: 4214 rendered pixels checked.
+PASS: stage 2 entry upgrade opens melee slot only; no automatic cat; previously recruited crew retained.
+PASS: stage 2 natural opening reaches MELEE CREWMATE rescue; empty seat before rescue, original matching portrait.
+PASS: stage 2 live Spine prisoner visible behind bars: 4661 rendered pixels checked.
 PASS: temporary companion boards without respawn/save; gun operates; abort/restart discards companion.
 PASS: stage 2 boss: sufficient permanent Tank EXP; pending Common reward survives reload; dialogue comes before claim; no early recruitment.
 PASS: Common card claimed once, ownership/loadout survive reload, duplicate card and EXP rejected.
-PASS: 12 rescue/story/recruitment states; no Error, Exception or Assert. Player save restored.
+PASS: stage 3 entry upgrade opens mortar slot only; no automatic cat; previously recruited crew retained.
+PASS: stage 3 natural opening reaches MORTAR GUNNER rescue; empty seat before rescue, original matching portrait.
+PASS: stage 3 live Spine prisoner visible behind bars: 4198 rendered pixels checked.
+PASS: temporary companion boards without respawn/save; gun operates; abort/restart discards companion.
+PASS: stage 3 boss: sufficient permanent Tank EXP; pending Common reward survives reload; dialogue comes before claim; no early recruitment.
+PASS: Common card claimed once, ownership/loadout survive reload, duplicate card and EXP rejected.
+PASS: 17 MG -> Melee -> Mortar story states; no Error, Exception or Assert. Player save restored.

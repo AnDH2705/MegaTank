@@ -7,7 +7,7 @@ namespace MegaTanks
     public sealed class EquipmentUnlockConfig
     {
         public int version=1;
-        public int machineGun=5,cannon=1,mortar=10,wheels=15,tankHull=20;
+        public int machineGun=5,cannon=1,mortar=15,wheels=15,tankHull=20;
         public int driver=1,melee=10;
         public int[] EquipmentLevels=>new[]{machineGun,cannon,mortar,tankHull,wheels};
         public int[] CrewAndWeaponLevels=>new[]{machineGun,cannon,mortar,driver,melee};
@@ -33,6 +33,8 @@ namespace MegaTanks
         {
             if(version!=1||machineGun<1||cannon<1||mortar<1||wheels<1||tankHull<1||driver<1||melee<1)
                 throw new InvalidOperationException("EquipmentUnlockConfig.json requires version 1 and positive Tank unlock levels.");
+            if(machineGun>=melee||melee>=mortar)
+                throw new InvalidOperationException("Crew milestone order must be MG < Melee < Mortar.");
         }
     }
 }

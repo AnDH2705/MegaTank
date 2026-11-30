@@ -1,12 +1,12 @@
 {
-  "version": 1,
+  "version": 2,
   "enabled": true,
   "firstEncounter": 0,
   "repeatIfSkipped": true,
   "stages": [
     {
       "stageIndex": 0,
-      "weaponSlot": 0,
+      "role": "mg",
       "crewId": "ember",
       "removeOpeningMeleeEnemies": true,
       "dialogue": [
@@ -17,7 +17,18 @@
     },
     {
       "stageIndex": 1,
-      "weaponSlot": 2,
+      "role": "melee",
+      "crewId": "olive",
+      "removeOpeningMeleeEnemies": false,
+      "dialogue": [
+        { "speaker": "Olive", "text": "Thanks for breaking me out. That boss picked the wrong crew!" },
+        { "speaker": "Ember", "text": "We could use someone who can handle a fight up close." },
+        { "speaker": "Olive", "text": "Then count me in. I'll keep trouble away from our tank!" }
+      ]
+    },
+    {
+      "stageIndex": 2,
+      "role": "mortar",
       "crewId": "mochi",
       "removeOpeningMeleeEnemies": false,
       "dialogue": [
@@ -33,5 +44,6 @@
   "prisonerHeight": 155,
   "unlockSeconds": 0.45,
   "cageLiftSeconds": 0.6,
-  "walkSpeed": 400
+  "walkSpeed": 400,
+  "unlockNoticeSeconds": 2.5
 }

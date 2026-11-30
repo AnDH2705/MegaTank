@@ -9,7 +9,7 @@ namespace MegaTanks
     [Serializable] public sealed class HtmlStageConfig { public string title,background;public int total,planes,dogs,maxActive;public float spawnInterval,bossHP;public string[] bossWeapons;public int[] startingAmmo,supply,recoveredAmmo;public bool requireRecovery;public int cannonCars,helicopters,trojans; }
     [Serializable] public sealed class HtmlBattleConfig
     {
-        [NonSerialized] public int[] unlockLevels={5,1,10,1,10};
+        [NonSerialized] public int[] unlockLevels={5,1,15,1,10};
         [NonSerialized] public EquipmentUnlockConfig equipmentUnlock=new EquipmentUnlockConfig();
         [NonSerialized] public RescueEventConfig rescue=new RescueEventConfig();
         public int tankXPBase=100,maxTankLevel=100; public float tankXPGrowth=1.2f; public int tankXPReward=100; public bool initialUpgradeStation=true; public float crewDefaultAccuracy=100,stationSpawnX=2150,upgradeApplySeconds=.5f,upgradeDepartSeconds=2.1f,upgradeAuraSeconds=2.6f,stationHPBonus=.12f,stationDamageBonus=10; public int upgradeEveryGroups=2;public float trojanRevealRange=700;

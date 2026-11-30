@@ -5,16 +5,35 @@ namespace MegaTanks
     public sealed partial class HtmlBattleScreen
     {
         CrewBitmapText crewNotice;
+        HtmlBattleSimulation crewNoticeSimulation;
+        int crewNoticeLevel;
+        float crewNoticeUntil=-1;
+        string pendingCrewNotice;
         void UpdateCrewNotice()
         {
             if(crewNotice==null)crewNotice=ComicLabel(hud,"Unstaffed Weapon Notice","",75,280,515,70,27);
-            int empty=-1;for(int i=0;i<3;i++)if(Simulation.SlotUnlocked(i)&&Simulation.player.weapons[i]&&!Simulation.HasAssignedOperator(i)){empty=i;break;}
-            crewNotice.gameObject.SetActive(empty>=0&&!Simulation.Terminal&&Simulation.phase!="choice"&&Simulation.phase!="upgrade"&&Simulation.phase!="rescue_release");
-            if(empty>=0)crewNotice.Value=config.weapons[empty].id.ToUpperInvariant()+" UNLOCKED\nGUNNER NEEDED";
+            var s=Simulation;
+            if(crewNoticeSimulation!=s)
+            {crewNoticeSimulation=s;crewNoticeLevel=s.baseTankLevel;pendingCrewNotice=null;crewNoticeUntil=-1;}
+            // Trigger on crossing a level threshold, not on a seat staying empty.
+            foreach(int slot in new[]{0,4,2})
+            {
+                int required=config.unlockLevels[slot];if(crewNoticeLevel>=required||s.EffectiveLevel<required)continue;
+                string name=slot==4?"MELEE":config.weapons[slot].id.ToUpperInvariant();
+                bool empty=slot==4?!s.fighters.Exists(f=>f.role=="front"&&!f.dead):!s.HasAssignedOperator(slot);
+                pendingCrewNotice=name+" SLOT UNLOCKED"+(empty?slot==4?"\nCREWMATE NEEDED":"\nGUNNER NEEDED":"");crewNoticeUntil=-1;
+            }
+            crewNoticeLevel=s.EffectiveLevel;
+            if(s.Terminal){pendingCrewNotice=null;crewNoticeUntil=-1;}
+            bool canShow=!paused&&!s.Terminal&&s.phase!="choice"&&s.phase!="upgrade"&&s.phase!="rescue_release";
+            if(pendingCrewNotice!=null&&crewNoticeUntil<0&&canShow)crewNoticeUntil=s.time+config.rescue.unlockNoticeSeconds;
+            if(crewNoticeUntil>=0&&s.time>=crewNoticeUntil)pendingCrewNotice=null;
+            crewNotice.gameObject.SetActive(canShow&&pendingCrewNotice!=null);
+            if(pendingCrewNotice!=null)crewNotice.Value=pendingCrewNotice;
         }
         void RescueDesign()
         {
-            var s=Simulation;var member=game.Crew.Member(s.RescueStory.crewId);string role=s.RescueStory.weaponSlot==0?"MG GUNNER":"MORTAR GUNNER";
+            var s=Simulation;var member=game.Crew.Member(s.RescueStory.crewId);string role=s.RescueStory.RoleLabel;
             var eyebrow=ComicLabel(modal,"Event Eyebrow","PRISONER FOUND",380,150,1160,30,24);eyebrow.color=new Color(1,.86f,.4f);
             ComicLabel(modal,"Event Title","RESCUE OR MOVE ON",380,185,1160,60,49);
             Label(modal,"Event Subtitle","A crewmate needs your help.",380,256,1160,35,24,Color.white,TextAnchor.MiddleCenter);
@@ -28,7 +47,7 @@ namespace MegaTanks
                 StaticImage(root,"Info Badge","card_info_badge",width-22,-16,53,53);Label(root,"Info","i",width-22,-17,53,53,34,Color.white,TextAnchor.MiddleCenter).fontStyle=FontStyle.BoldAndItalic;
                 if(rescue)
                 {
-                    var image=StaticImage(root,"Crew Portrait","",30,65,width-60,220);image.sprite=RescueEventArt.CrewPortrait;image.preserveAspect=true;
+                    var image=StaticImage(root,"Crew Portrait","",30,65,width-60,220);image.sprite=RescueEventArt.Portrait(member);image.preserveAspect=true;
                     var icon=Rect(root,"Captive Lock",245,202,48,58).gameObject.AddComponent<UILockIcon>();icon.color=new Color(1,.86f,.4f);icon.raycastTarget=false;
                 }
                 else{TankPreview(root,s.player.skin,s.player.weapons,20,85,width-40,190);Label(root,"Move Arrow",">",238,211,75,60,62,new Color(1,.85f,.25f),TextAnchor.MiddleCenter);}

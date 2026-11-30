@@ -25,6 +25,8 @@ namespace MegaTanks.Editor
             if(art==null){art=ScriptableObject.CreateInstance<RescueEventArt>();AssetDatabase.CreateAsset(art,path);}
             art.cage=AssetDatabase.LoadAssetAtPath<Sprite>(dest);
             art.crewPortrait=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/MegaTanks/Art/UI/CrewHtml/illustrations/cat_driver.png");
+            art.meleePortrait=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/MegaTanks/Art/UI/CrewHtml/illustrations/cat_melee.png");
+            if(art.meleePortrait==null)throw new InvalidOperationException("Missing original Art/Asset/UI/Crew/illustrations/cat_melee.png import.");
             if(art.crewPortrait==null)throw new InvalidOperationException("Missing original Art/Asset/UI/Crew/illustrations/cat_driver.png import.");
             EditorUtility.SetDirty(art);AssetDatabase.SaveAssets();
             File.WriteAllText("Checks/rescue-ready.flag",DateTime.UtcNow.ToString("O"));Debug.Log("RESCUE_ART_READY: original cage PNG; stage-scoped companions, post-boss Common recruitment.");

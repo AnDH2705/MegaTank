@@ -16,7 +16,7 @@ namespace MegaTanks
         bool rescueApplied;
         public RescueStageStory RescueStory=>config.rescue.Stage(stageIndex);
         public bool RescueNeeded=>config.rescue.enabled&&RescueStory!=null&&crewSource!=null&&!crewSource.IsRecruited(crewSource.Member(RescueStory.crewId))&&rescuedMember==null;
-        public bool RescueReady=>RescueNeeded&&crewSource.Member(RescueStory.crewId)!=null;
+        public bool RescueReady=>RescueNeeded&&crewSource.Member(RescueStory.crewId)!=null&&RoleUnlocked(RescueStory.FighterRole);
         public bool HasOperator(int weapon)=>fighters.Any(f=>f.role==config.weapons[weapon].id&&!f.dead&&!f.locked&&f.aboard&&f.jump<=0);
         public bool HasAssignedOperator(int weapon)=>fighters.Any(f=>f.role==config.weapons[weapon].id&&!f.dead);
         public float EncounterStopX=>encounter=="rescue"?config.rescue.stopX:config.encounterStopX;
@@ -26,6 +26,7 @@ namespace MegaTanks
         {
             if(index<encounterHistory.Count)return encounterHistory[index];
             if(RescueReady&&(index==config.rescue.firstEncounter||index>config.rescue.firstEncounter&&config.rescue.repeatIfSkipped))return "rescue";
+            if(stage.requireRecovery&&!recovered)return "wreck";
             string type=stage.requireRecovery&&index==0?"wreck":config.encounterDeck[index%config.encounterDeck.Length];
             return (index+1)%config.upgradeEveryGroups==0?"upgrade":type;
         }
@@ -75,7 +76,7 @@ namespace MegaTanks
         public int StageExperienceReward(PlayerTankProfile profile)
         {
             int reward=config.tankXPReward;if(RescueStory==null)return reward;
-            int requiredLevel=config.unlockLevels[RescueStory.weaponSlot],total=0;
+            int requiredLevel=config.unlockLevels[RescueStory.UnlockIndex],total=0;
             for(int level=1;level<requiredLevel;level++)total+=profile.Cost(level);
             return Math.Max(reward,total-profile.TotalXP);
         }

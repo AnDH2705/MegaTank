@@ -1,0 +1,7 @@
+PASS: MG/Melee/Mortar: show once after upgrade, expire at 2.5s, pause preserves lifetime, empty seat/choice/replay cannot rearm.
+PASS: all three dry guns keep operators seated; nearby air target/distant ground enemy cannot cause walking.
+PASS: missing/nonfunctional mounted guns keep crew aboard until melee is needed.
+PASS: nearby ground combat deploys unavailable gunners/melee cat and deals melee damage; driver retains normal role.
+PASS: after the target is gone, all crew board again without needing ammo or a functional gun.
+PASS: boss entry stays seated; close boss contact still deploys gunners, melee cat and driver.
+PASS: 7 UX states; no Error, Exception or Assert. Player save restored.

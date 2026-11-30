@@ -30,8 +30,8 @@ namespace MegaTanks
             HasEntryUpgrade=initialUpgrade=false;
             baseTankLevel=temporaryTankLevel=Math.Max(1,permanentLevel);
             foreach(var f in fighters)f.locked=!RoleUnlocked(f.role);
-            int nextWeapon=RescueStory?.weaponSlot??0;
-            if(config.initialUpgradeStation&&!SlotUnlocked(nextWeapon)){HasEntryUpgrade=initialUpgrade=true;BeginStation("upgrade");}
+            int nextSlot=RescueStory?.UnlockIndex??0;
+            if(config.initialUpgradeStation&&EffectiveLevel<config.unlockLevels[nextSlot]){HasEntryUpgrade=initialUpgrade=true;BeginStation("upgrade");}
         }
         public void ConfigureCrew(PlayerCrew crew,PlayerProgression progression)
         {

@@ -1,18 +1,28 @@
-MỐC MỞ TRANG BỊ THEO TANK LEVEL
+MỐC MỞ SLOT VÀ TRANG BỊ THEO TANK LEVEL
 
-Sửa EquipmentUnlockConfig.json trong cùng thư mục Resources.
-machineGun = MG, cannon = Cannon, mortar = Mortar, wheels = Wheels,
-tankHull = Tank Hull, driver = ghế Driver, melee = ghế Melee.
+Nguồn duy nhất: EquipmentUnlockConfig.json trong Resources.
 
-Mốc hiện tại: MG 5 / Cannon 1 / Mortar 10 / Wheels 15 / Tank Hull 20.
-Driver 1 và Melee 10 giữ mốc hiện tại của Crew.
+Thứ tự mốc crew đã chốt:
+1. MG: cấp 5 -> event cứu Ember (màn 1).
+2. Melee: cấp 10 -> event cứu Olive, mèo béo (màn 2).
+3. Mortar: cấp 15 -> event cứu Mochi (màn 3).
 
-Nút chưa đủ cấp: tối màu, hiện icon ổ khóa + LV yêu cầu, không chọn/Equip/nâng cấp.
-Đủ cấp: nút tự mở khi màn được cập nhật/mở lại.
-Đây là Tank Level lâu dài, không phải level riêng của món trang bị.
-Súng và Crew trong trận lấy cùng mốc config này; level tạm trong màn vẫn chỉ
-dùng cho trận và không mở trang bị lâu dài trong garage.
+Đủ cấp chỉ mở SLOT. Không sinh mèo, không tự trang bị nhân vật.
+Phải chọn RESCUE mới có mèo đi tới và leo lên tank trong màn đó.
+Thắng boss -> hội thoại -> CLAIM thẻ Common mới có mèo vĩnh viễn.
+Save cũ có tên mèo trong loadout nhưng chưa có thẻ Common không được
+coi là đã cứu. Giữ nguyên các nâng cấp nhân vật đã lưu.
 
-Chỉnh số nguyên >= 1 rồi lưu file. Unity sẽ import khi trở lại Editor;
-thoát Play và chạy lại để nạp cấu hình mới. Không cần sửa code hoặc prefab.
-Không sửa mốc mở ở HtmlBattleConfig.json: file đó chứa balance/trạm/trận đấu.
+Các mốc trang bị/ghế nền:
+- Cannon và Driver: cấp 1, đội hình ban đầu.
+- Wheels: cấp 15.
+- Tank Hull: cấp 20.
+Wheels và Hull là trang bị, không cấp thêm mèo.
+
+Chưa đủ cấp: nút tối, icon ổ khóa + LV yêu cầu, không chọn/Equip/nâng cấp.
+Đủ cấp nhưng chưa cứu mèo: Crew hiện RESCUE FIRST, ghế vẫn trống.
+Garage dùng Tank Level vĩnh viễn; level tạm trong màn chỉ dùng trong trận.
+MG < Melee < Mortar được kiểm tra khi nạp để tránh trùng/đảo mốc.
+
+Sửa số nguyên dương, thoát Play rồi chạy lại. Không sửa mốc trong
+HtmlBattleConfig.json; file đó chỉ chứa balance/trạm/trận đấu.
