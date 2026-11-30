@@ -111,16 +111,16 @@ namespace MegaTanks
             rescues.Clear();
             LastReceipt=null;active=true;
         }
-        internal void SaveOnboardingCrew(CrewDefinition driver, CrewDefinition gunner, CrewDefinition subGunner)
+        internal void SaveOnboardingCrew(CrewDefinition[] members, CrewDefinition recruit)
         {
-            foreach (var member in new[] { driver, gunner, subGunner })
+            foreach (var member in members)
                 if (crew.IsCatalogMember(member))
                 {
                     crew.UnlockRescuedMember(member);
                     crew.AssignPending(member);
                 }
-            if (!LastReceipt.crew.Exists(item => item.memberId == subGunner.id))
-                LastReceipt.crew.Add(new CrewRescueReward { memberId = subGunner.id, displayName = subGunner.displayName, recruited = true });
+            if (!LastReceipt.crew.Exists(item => item.memberId == recruit.id))
+                LastReceipt.crew.Add(new CrewRescueReward { memberId = recruit.id, displayName = recruit.displayName, recruited = true });
         }
 
         internal void RecordRescue(CrewDefinition member, bool fled)

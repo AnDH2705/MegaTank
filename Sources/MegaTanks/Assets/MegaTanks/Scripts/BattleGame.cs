@@ -319,9 +319,10 @@ namespace MegaTanks
         CommandoUnit rescueActor;
         bool rescueBoards;
 
-        int StartingTankLevel => OnboardingActive ? 1 : Mathf.Max(Mathf.Max(1, tankDefinition.startingLevel), StageRewards?.AccountProgress.Level ?? 1);
+        int StartingTankLevel => OnboardingActive ? (int)Stage.Definition.onboardingLesson + 1 : Mathf.Max(Mathf.Max(1, tankDefinition.startingLevel), StageRewards?.AccountProgress.Level ?? 1);
         public int TankLevel => StartingTankLevel + temporaryLevels;
-        public bool IsWeaponSlotOpen(CrewRole role) => tankDefinition.IsWeaponSlotOpen(role, TankLevel);
+        public bool IsWeaponSlotOpen(CrewRole role) => tankDefinition.IsWeaponSlotOpen(role, TankLevel)
+            && (role != CrewRole.Commando || !OnboardingActive || Stage.Definition.onboardingLesson != OnboardingLesson.Frontline || TankLevel >= 4);
         bool StartsLocked(CrewRole role) => !tankDefinition.IsWeaponSlotOpen(role, StartingTankLevel);
         internal CrewDefinition ActiveCrew(CrewRole role) =>
             rescuedCrew.TryGetValue(role, out var member) ? member : OnboardingActive ? null : Crew?.Get(role);
@@ -418,7 +419,7 @@ namespace MegaTanks
         {
             ConfigureMainGun(deployed && (OnboardingActive || StartsLocked(CrewRole.Gunner)) ? startingLoadout.cannon : Equipment.Cannon);
             ConfigureSubGun(deployed && (OnboardingActive || StartsLocked(CrewRole.SubGunner)) ? startingLoadout.machineGun : Equipment.MachineGun);
-            bool defaultSpecial = deployed && StartsLocked(CrewRole.WeaponSpecialist);
+            bool defaultSpecial = deployed && (OnboardingActive || StartsLocked(CrewRole.WeaponSpecialist));
             ConfigureSpecialWeapon(defaultSpecial ? startingLoadout.mortar : Equipment.Mortar, defaultSpecial ? null : Equipment.MissilePack);
             UpdateWeaponSlotArtwork();
         }

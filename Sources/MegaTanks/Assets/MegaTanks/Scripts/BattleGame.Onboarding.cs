@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MegaTanks
@@ -8,9 +9,22 @@ namespace MegaTanks
         public bool OnboardingDialogueOpen => DialogueSpeaker != null;
         public CrewDefinition DialogueSpeaker { get; private set; }
         public string DialogueText { get; private set; }
-        bool explainedFlyers;
-        float flyerBattleTime;
-        int flyingEncounterShots;
+        bool explainedBattle;
+        float lessonBattleTime;
+        int lessonStartingShots;
+        OnboardingLesson Lesson => Stage.Definition.onboardingLesson;
+        internal CrewDefinition OnboardingRecruit => OnboardingMember(Lesson switch
+        {
+            OnboardingLesson.Mortar => CrewRole.WeaponSpecialist,
+            OnboardingLesson.Frontline => CrewRole.Commando,
+            _ => CrewRole.SubGunner
+        });
+        internal string OnboardingUnlockName => Lesson switch
+        {
+            OnboardingLesson.Mortar => "MORTAR SLOT",
+            OnboardingLesson.Frontline => "FRONTLINE",
+            _ => "MG SLOT"
+        };
 
         internal CrewDefinition OnboardingMember(CrewRole role)
         {
@@ -22,11 +36,24 @@ namespace MegaTanks
         void PrepareOnboarding()
         {
             OnboardingActive = Stage.Definition.playerOnboarding && !StageRewards.HasCleared(Stage.Definition.stageNumber);
-            explainedFlyers = false;
-            flyerBattleTime = 0;
+            explainedBattle = false;
+            lessonBattleTime = 0;
             if (!OnboardingActive) return;
             rescuedCrew[CrewRole.Gunner] = OnboardingMember(CrewRole.Gunner);
             rescuedCrew[CrewRole.Driver] = OnboardingMember(CrewRole.Driver);
+            if (Lesson >= OnboardingLesson.Mortar)
+                rescuedCrew[CrewRole.SubGunner] = OnboardingMember(CrewRole.SubGunner);
+            if (Lesson == OnboardingLesson.Frontline)
+                rescuedCrew[CrewRole.WeaponSpecialist] = OnboardingMember(CrewRole.WeaponSpecialist);
+        }
+
+        internal StageEvent OnboardingCamp(int round)
+        {
+            if (Lesson != OnboardingLesson.MachineGun)
+                return new StageEvent { type = TentType.TemporaryLevelUp };
+            return round == 0 ? new StageEvent { type = TentType.Upgrade }
+                : round == 1 ? new StageEvent { type = TentType.TemporaryLevelUp }
+                : new StageEvent { type = TentType.RescueCrew, crew = OnboardingRecruit };
         }
 
         internal void ShowOnboardingDialogue(CrewRole role, string message)
@@ -44,23 +71,73 @@ namespace MegaTanks
 
         void TickOnboarding(float deltaTime)
         {
-            if (!OnboardingActive || !Running || Stage.CurrentRoundNumber != 2 || explainedFlyers) return;
-            flyerBattleTime += deltaTime;
-            if (flyerBattleTime < 2f || MainGun.ShotsFired <= flyingEncounterShots) return;
-            explainedFlyers = true;
-            ShowOnboardingDialogue(CrewRole.Gunner, "These flyers are hard to hit with the cannon! A machine gun would make this easier.");
+            if (!OnboardingActive || !Running || explainedBattle) return;
+            int teachingRound = Lesson == OnboardingLesson.MachineGun ? 2 : 1;
+            if (Stage.CurrentRoundNumber != teachingRound) return;
+            lessonBattleTime += deltaTime;
+            if (Lesson == OnboardingLesson.Frontline || lessonBattleTime < 2f || MainGun.ShotsFired <= lessonStartingShots) return;
+            ExplainOnboardingBattle();
+        }
+
+        internal void ExplainOnboardingBattle()
+        {
+            if (!OnboardingActive || explainedBattle) return;
+            if (Lesson == OnboardingLesson.MachineGun && Stage.CurrentRoundNumber != 2) return;
+            explainedBattle = true;
+            switch (Lesson)
+            {
+                case OnboardingLesson.MachineGun:
+                    ShowOnboardingDialogue(CrewRole.Gunner, "These flyers are hard to hit with the cannon! A machine gun would make this easier.");
+                    break;
+                case OnboardingLesson.Mortar:
+                    ShowOnboardingDialogue(CrewRole.SubGunner, "Look at that crowd! We need heavy firepower. A mortar could hit several enemies with one shell.");
+                    break;
+                case OnboardingLesson.Frontline:
+                    ShowOnboardingDialogue(CrewRole.Driver, "Those Trojan Cats released melee attackers! We need a frontline fighter to block them before they reach our tank.");
+                    break;
+            }
+        }
+
+        internal void ExplainOnboardingUnlock()
+        {
+            switch (Lesson)
+            {
+                case OnboardingLesson.MachineGun:
+                    ShowOnboardingDialogue(CrewRole.Driver, "The MG will help against flyers! But we need a crew member to man it.");
+                    break;
+                case OnboardingLesson.Mortar:
+                    ShowOnboardingDialogue(CrewRole.Driver, "The mortar slot is open! We need a specialist to fire it. Let's rescue Mochi up ahead.");
+                    break;
+                case OnboardingLesson.Frontline:
+                    BeginCrewRescue(OnboardingRecruit);
+                    ShowOnboardingDialogue(CrewRole.Commando, "I'm Olive! I'll hold the frontline and block those melee attackers while you cover me.");
+                    break;
+            }
         }
 
         void SpawnOnboardingWave()
         {
             int round = Stage.CurrentRoundNumber;
-            if (round == 2) flyingEncounterShots = MainGun.ShotsFired;
-            int ground = round == 2 ? 0 : 2;
-            int flyers = round == 2 || round == 4 ? 2 : 0;
+            lessonStartingShots = MainGun.ShotsFired;
+            if (Lesson == OnboardingLesson.Frontline)
+            {
+                float carrierX = Artwork.transform.position.x + 14f;
+                CameraPan.SetEnemySpawn(carrierX);
+                for (int i = 0; i < 2; i++)
+                {
+                    var carrier = enemyDataManager.Get(TrojanScrapCat.EnemyId).AtDifficulty(0);
+                    carrier.baseHealth = 140;
+                    carrier.baseSpeed = 1.5f;
+                    SpawnEnemy(carrier, new Vector2(carrierX + i * 3f, GroundHeight + .7f), 0);
+                }
+                return;
+            }
+            int ground = Lesson == OnboardingLesson.Mortar ? (round == 1 ? 6 : 10) : round == 2 ? 0 : 2;
+            int flyers = Lesson == OnboardingLesson.MachineGun && (round == 2 || round == 4) ? 2 : 0;
             float spawnX = Artwork.transform.position.x + 14f;
             CameraPan.SetEnemySpawn(spawnX);
             for (int i = 0; i < ground; i++)
-                SpawnOnboardingEnemy(EnemyKind.Ground, new Vector2(spawnX + i * 2.5f, GroundHeight + .7f));
+                SpawnOnboardingEnemy(EnemyKind.Ground, new Vector2(spawnX + i * 1.8f, GroundHeight + .7f));
             for (int i = 0; i < flyers; i++)
                 SpawnOnboardingEnemy(EnemyKind.Flyer, new Vector2(spawnX + i * 2.5f, GroundHeight + 4f));
         }
@@ -83,8 +160,8 @@ namespace MegaTanks
         {
             if (!OnboardingActive) return;
             DismissOnboardingDialogue();
-            StageRewards.SaveOnboardingCrew(OnboardingMember(CrewRole.Driver), OnboardingMember(CrewRole.Gunner),
-                OnboardingMember(CrewRole.SubGunner));
+            var members = new List<CrewDefinition>(rescuedCrew.Values);
+            StageRewards.SaveOnboardingCrew(members.ToArray(), OnboardingRecruit);
         }
     }
 }

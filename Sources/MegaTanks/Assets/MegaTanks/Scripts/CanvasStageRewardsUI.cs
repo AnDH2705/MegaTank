@@ -33,7 +33,7 @@ namespace MegaTanks
             var account = game.StageRewards.AccountProgress;
             var detail = view.Get<Text>("Result Detail");
             if (game.OnboardingActive)
-                detail.text = $"ACCOUNT LEVEL {account.Level} • MG SLOT PERMANENTLY UNLOCKED\nEMBER JOINED YOUR CREW";
+                detail.text = $"ACCOUNT LEVEL {account.Level} • {game.OnboardingUnlockName} PERMANENTLY UNLOCKED\n{game.OnboardingRecruit.displayName.ToUpperInvariant()} JOINED YOUR CREW";
             else detail.text += $"    ACCOUNT LV {account.Level}  •  {account.ExperienceIntoLevel:N0}/{account.ExperienceRequired:N0} XP";
             foreach(string group in new[]{"Repeat Rewards","First Completion Rewards","Total Rewards"})
             {

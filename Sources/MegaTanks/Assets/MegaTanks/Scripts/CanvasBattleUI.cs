@@ -22,7 +22,7 @@ namespace MegaTanks
             var v=View(UIScreen.BattleHUD);
             Text(v,"mortar Title",game.Mortar.IsMissile
                 ? (game.Mortar.MissileDefinition.stats.preferredTarget==EnemyKind.Ground?"AT MISSILES":"AA MISSILES") : "MORTAR SHELLS");
-            Text(v,"Round","ROUND "+((game.Stage.Current?.round??0)+1)+" / "+(game.OnboardingActive ? 4 : game.Stage.Definition.rounds)+"    TANK LV "+game.TankLevel+"    "+game.EnemyCount+" HOSTILES");
+            Text(v,"Round","ROUND "+((game.Stage.Current?.round??0)+1)+" / "+(game.OnboardingActive ? game.Stage.Definition.OnboardingRounds : game.Stage.Definition.rounds)+"    TANK LV "+game.TankLevel+"    "+game.EnemyCount+" HOSTILES");
             string camp = game.Stage.CampName;
             string encounter = game.Stage.Mode == StageMode.ApproachingEvent ? "APPROACHING " + camp
                 : game.Rewards.IsOpen ? camp

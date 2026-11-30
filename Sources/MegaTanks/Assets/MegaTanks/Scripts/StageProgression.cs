@@ -53,13 +53,14 @@ namespace MegaTanks
             Route = StageRoute.GenerateBattleSequence(definition, seed);
             if (game.OnboardingActive)
             {
-                if (Route.rounds.Count > 4) Route.rounds.RemoveRange(4, Route.rounds.Count - 4);
-                for (int i = 0; i < 4; i++)
+                int count = definition.OnboardingRounds;
+                if (Route.rounds.Count > count) Route.rounds.RemoveRange(count, Route.rounds.Count - count);
+                for (int i = 0; i < count; i++)
                 {
                     var node = Route.rounds[i][0];
                     node.type = StageNodeType.Battle;
                     node.next.Clear();
-                    if (i < 3) node.next.Add(Route.rounds[i + 1][0].id);
+                    if (i < count - 1) node.next.Add(Route.rounds[i + 1][0].id);
                 }
             }
             eventRandom = new System.Random(seed ^ 0x52A1);
@@ -138,13 +139,14 @@ namespace MegaTanks
             {
                 waveBreak = Mathf.Max(.1f, definition.waveBreakSeconds); Mode = StageMode.WaveBreak;
             }
-            else if (Current.EncounterType == StageNodeType.Boss || (game.OnboardingActive && Current.round == 3))
+            else if (Current.EncounterType == StageNodeType.Boss || (game.OnboardingActive && CurrentRoundNumber == definition.OnboardingRounds))
             {
                 Current.completed = true; Mode = StageMode.Victory;
                 game.StageRewards.CompleteRun(game.CompleteOnboarding);
             }
             else
             {
+                game.ExplainOnboardingBattle();
                 campEvent = SelectCampEvent(Current.round);
                 CampType = campEvent.type;
                 rescueMember = CampType == TentType.RescueCrew ? campEvent.crew ?? game.PickRescueCrew(eventRandom) : null;
@@ -159,10 +161,7 @@ namespace MegaTanks
 
         StageEvent SelectCampEvent(int round)
         {
-            if (game.OnboardingActive)
-                return round == 0 ? new StageEvent { type = TentType.Upgrade }
-                    : round == 1 ? new StageEvent { type = TentType.TemporaryLevelUp }
-                    : new StageEvent { type = TentType.RescueCrew, crew = game.OnboardingMember(CrewRole.SubGunner) };
+            if (game.OnboardingActive) return game.OnboardingCamp(round);
             var fixedCamp = FixedCampAt(round);
             if (fixedCamp != null) return fixedCamp;
             if (IsScheduledVendor(round)) return new StageEvent { type = TentType.Vendor };
@@ -196,8 +195,7 @@ namespace MegaTanks
                     game.ApplyTemporaryTankLevel();
                     EventMessage = "TANK LEVEL " + game.TankLevel + " FOR THIS STAGE";
                     eventRemaining = 1.25f;
-                    if (game.OnboardingActive)
-                        game.ShowOnboardingDialogue(CrewRole.Driver, "The MG will help against flyers! But we need a crew member to man it.");
+                    if (game.OnboardingActive) game.ExplainOnboardingUnlock();
                     break;
                 case TentType.Upgrade:
                     Mode = StageMode.Reward;
@@ -234,7 +232,19 @@ namespace MegaTanks
             if (Mode == StageMode.ResolvingEvent)
             {
                 eventRemaining -= deltaTime;
-                if (game.AdvanceCrewRescue(deltaTime) && eventRemaining <= 0) BeginAdvance();
+                if (game.AdvanceCrewRescue(deltaTime) && eventRemaining <= 0)
+                {
+                    if (game.OnboardingActive && definition.onboardingLesson == OnboardingLesson.Mortar
+                        && CampType == TentType.TemporaryLevelUp)
+                    {
+                        game.HideCamp();
+                        campEvent = new StageEvent { type = TentType.RescueCrew, crew = game.OnboardingMember(CrewRole.WeaponSpecialist) };
+                        CampType = campEvent.type;
+                        rescueMember = campEvent.crew;
+                        Mode = StageMode.ApproachingEvent;
+                    }
+                    else BeginAdvance();
+                }
                 return;
             }
             if (Mode == StageMode.ApproachingEvent)

@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace MegaTanks
 {
+    public enum OnboardingLesson { MachineGun, Mortar, Frontline }
+
     public enum StageEventMode { Random, Fixed }
 
     [System.Serializable]
@@ -16,6 +18,10 @@ namespace MegaTanks
     {
         [Tooltip("Teach cannon upgrades, slot unlocks and crew rescue on the first completion.")]
         public bool playerOnboarding;
+        public OnboardingLesson onboardingLesson;
+        [Min(0), Tooltip("Override first-clear account XP. Zero uses the stage default.")]
+        public int firstClearAccountExperience;
+        public int OnboardingRounds => onboardingLesson == OnboardingLesson.MachineGun ? 4 : 2;
         public string stageName = "Stage 1";
         [Min(1)] public int stageNumber = 1;
         [Tooltip("Regular enemy difficulty = this value + the current round number (starting at 1). Boss power uses only its template and stage-configured levels/stars.")]
@@ -38,7 +44,7 @@ namespace MegaTanks
         [Min(0)] public int firstClearPartsBase = 500;
         [Min(0)] public int firstClearPetFoodBase = 500;
         [Min(0)] public int firstClearResourcesPerStage = 50;
-        public long FirstCompletionAccountExperience => 100L + 10L * (Mathf.Max(1, stageNumber) - 1);
+        public long FirstCompletionAccountExperience => firstClearAccountExperience > 0 ? firstClearAccountExperience : 100L + 10L * (Mathf.Max(1, stageNumber) - 1);
         public CurrencyRewards RepeatCompletionRewards => new CurrencyRewards(RewardValue(100,10),RewardValue(100,10));
         public CurrencyRewards FirstCompletionRewards => new CurrencyRewards(RewardValue(firstClearPartsBase,firstClearResourcesPerStage),RewardValue(firstClearPetFoodBase,firstClearResourcesPerStage),Mathf.Max(0,firstClearGems));
         int RewardValue(int initial,int step) => checked(Mathf.Max(0,initial) + (Mathf.Max(1,stageNumber)-1)*Mathf.Max(0,step));
