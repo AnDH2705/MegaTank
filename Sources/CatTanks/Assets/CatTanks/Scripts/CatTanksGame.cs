@@ -152,6 +152,8 @@ namespace CatTanks
                 Text(x + 54, y + 2, 150, "+" + N(rewards[i].Value), subtitle, 30);
                 Text(x + 54, y + 30, 150, Currency(rewards[i].Key), small, 24);
             }
+            string unlockedLine = UnlockedSummary();
+            if (unlockedLine != null) Text(640, 546, 650, unlockedLine, subtitle, 36, richText: true, size: 24);
             if (Button(310, 594, 430, 86, battle.arena ? "VỀ ĐẤU TRƯỜNG" : "VỀ MÀN CHÍNH", normalSpriteKey: "blue")) ReturnFromBattle();
             Enlarge(24);
             if (Button(770, 588, 520, 98, won && !battle.classic && !battle.arena && profile.selected < 20 ? "ẢI TIẾP THEO" : "THỬ LẠI", true, true))

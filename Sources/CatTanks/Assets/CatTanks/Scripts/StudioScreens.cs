@@ -65,7 +65,9 @@ namespace CatTanks
             // Lối tắt phụ bên trái.
             if(HomeShortcut(116,"Bản đồ","Map"))modal=MapView;
             if(HomeShortcut(230,"Bách khoa","Book_1_Purple"))ToggleBook();
+            FeatureBadge(14,230,104,104,"book");
             if(HomeShortcut(344,"Thử thách","Badge_Crown")&&FeatureGate("classic"))StartBattle(true);
+            FeatureBadge(14,344,104,104,"classic");
 
             // Rương AFK ngay trên màn chính: thời gian treo, thanh 12 giờ, phần thưởng đang tích.
             float elapsed=Mathf.Clamp(Profile.Now-profile.lastIdle,0,43200);var idle=profile.Idle(Profile.Now);
@@ -84,8 +86,9 @@ namespace CatTanks
                 if(icon!=null)Art(26+i*76,714,34,34,icon);
                 Text(62+i*76,718,44,"+"+CompactNumber(gains[i].Value),small,26);
             }
-            if(Button(262,706,92,54,"NHẬN",elapsed>=60,true))ClaimIdle();
+            if(Button(262,706,92,54,"NHẬN",elapsed>=60&&FeatureOpen("afk"),true))ClaimIdle();
             Enlarge(20);
+            FeatureBadge(14,566,350,206,"afk",DotAfk,LockLabel.Long);
 
             // Ải hiện tại và nút xuất kích ở góc phải dưới.
             Surface(1176,548,410,226,Color.white,catsFrame:"Board");
@@ -118,16 +121,23 @@ namespace CatTanks
         // Tab đang mở: ô vàng lớn nhô lên khỏi thanh; các tab khác là nút tím.
         bool NavTab(int index,string value,string icon,bool active,bool townArtwork)
         {
-            if (townArtwork) return TownArtworkButton(TownNavBounds[index], value);
+            if (townArtwork)
+            {
+                var bounds=TownNavBounds[index];bool hit=TownArtworkButton(bounds,value);
+                NavBadge(index,bounds.x*TownArtworkX,bounds.y*TownArtworkY,bounds.width*TownArtworkX,bounds.height*TownArtworkY);
+                return hit;
+            }
             if(active)
             {
                 bool open=IllustratedButton(index*320+30,762,260,136,value,icon,primary:true,content:StudioButtonLayout.Content.Tile);
                 Enlarge(24);
+                NavBadge(index,index*320+30,762,260,136);
                 return open;
             }
             bool clicked=IllustratedButton(index*320+24,796,272,98,value,icon);
             Enlarge(22);
             if(!dispatchOnly&&lastButton.layout)lastButton.layout.iconSize=72;
+            NavBadge(index,index*320+24,796,272,98);
             return clicked;
         }
         bool HomeShortcut(float y,string value,string icon)
@@ -257,7 +267,7 @@ namespace CatTanks
         static string StagePreview(Stage stage) => $"StagePreviews/stage-{stage.index:00}";
         static bool IsSubPage(string key)=>!IsRuntimeView(key)&&(key.StartsWith("barracks-",System.StringComparison.Ordinal)||key.StartsWith("town-",System.StringComparison.Ordinal)||key is "chest" or "quests");
         static bool IsRuntimeView(string key)=>key is HomeView or ChromeView or TownCatChromeView or MapView or RosterView or CatView or TownHubView or TavernView or StoreView or PvpView or QuestView
-            or FortView or TeamView or SavesView or SkillView or PetView or CrystalView or ChestModal or TitleView;
+            or FortView or TeamView or SavesView or SkillView or PetView or CrystalView or ChestModal or TitleView or UnlockModal;
         // Trang con được dời/thu phóng vào vùng trống; các view khác giữ nguyên khung 1600×900.
         static void FrameView(RectTransform rt,string key)
         {

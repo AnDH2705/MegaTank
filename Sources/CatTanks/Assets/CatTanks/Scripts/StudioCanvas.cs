@@ -173,7 +173,7 @@ namespace CatTanks
             if(modal!="")
             {
                 BeginPopup(modal,modal is "settings" or "book" or "prebattle" or "choice" or MapView or ChestModal);
-                if(modal=="book")Book();else if(modal=="settings")Settings();else if(modal=="prebattle")Prebattle();else if(modal=="choice")ChoiceModal();else if(modal==MapView)MapPopup();else if(modal==ChestModal)ChestPopup();
+                if(modal=="book")Book();else if(modal=="settings")Settings();else if(modal=="prebattle")Prebattle();else if(modal=="choice")ChoiceModal();else if(modal==MapView)MapPopup();else if(modal==ChestModal)ChestPopup();else if(modal==UnlockModal)UnlockPopup();
             }
             else if(inBattle&&resolved){BeginPopup("result");Result();}
             else if(inBattle&&paused){BeginPopup("pause");PausePopup();}

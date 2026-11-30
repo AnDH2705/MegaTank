@@ -57,6 +57,8 @@ namespace CatTanks
         public List<int> collectionClaimed = new List<int>();
         public string[] nexus = new string[8];
         public List<string> claimed = new List<string>();
+        // Mở dần tính năng: tính năng đã báo popup / đã vào. Để null ở save cũ, CatTanksGame tự điền lần đầu.
+        public List<string> featuresSeen, featuresVisited;
         [JsonIgnore] public static string TestSavePath;
         [JsonIgnore] public static string SavePath
         {
