@@ -1,6 +1,10 @@
 // Builds the 300-stage campaign into catalog.json and balances it for "300 stages in ~4 days at 2-3 h/day".
 //   node gen300.js          dry run: tune, print the report, write nothing
 //   node gen300.js --write  also rewrite stages/unlocks/idle in Assets/CatTanks/Resources/Data/catalog.json
+//   --rewards   keep the difficulty already in catalog.json and only recompute rewards (seconds instead of minutes)
+//   --quick     skip the per-stage verification table
+//   env SHARE / IDLE override REWARD_SHARE / IDLE_STAGE_REWARDS_PER_HOUR; env OUT=<file> writes there instead
+// After changing rewards, check the pace with journey.js (a simulated player), not only with the table below.
 // Method: every stage is tuned in the battle.js sim so that a team at the target level for that stage
 // wins with a set share of fortress HP left; first-clear rewards are then sized from what it costs to
 // reach the next stages' target level. Costs mirror Profile.cs / BarracksUI.cs / BarracksSectionsUI.cs.
@@ -8,7 +12,7 @@
 const fs = require("fs"), path = require("path");
 const { Battle, loadCatalog, catStats, skillAI } = require("./battle.js");
 const FILE = path.join(__dirname, "../../Assets/CatTanks/Resources/Data/catalog.json");
-const D = loadCatalog(FILE), WRITE = process.argv.includes("--write");
+const D = loadCatalog(FILE), WRITE = process.argv.includes("--write"), REWARDS_ONLY = process.argv.includes("--rewards"), QUICK = process.argv.includes("--quick");
 const FLAGS = Object.assign({}, require("./proposal.js").FLAGS, { fortressTakesHits: true, revive: 0, specialty: D.balance.cats.specialtyBonus, healPct: D.S.heal.healPct, dotScale: D.balance.combat.dotScale, antiAir: D.balance.combat.antiAir, captureDaze: D.balance.monsters.capture.dazeSeconds });
 const START_ENERGY = Math.round(600 * D.balance.loadoutEnergy.startFrac);
 const lp = (s, n) => String(s).padStart(n), f0 = x => Math.round(x).toLocaleString("en-US");
@@ -22,8 +26,11 @@ const accountXp = s => Math.round(20 + 1.3 * s);                                
 const CLIFF = s => s % BOSS_EVERY === 0 ? .9 : .85;
 const EASY_UNTIL = 12;                                                           // first stages: tuned by fortress HP left instead
 const wantHp = s => s <= 1 ? .95 : s <= 4 ? .8 : s % BOSS_EVERY === 0 ? .5 : .68;
-const REWARD_SHARE = .9;       // share of upgrade cost paid by first-clear rewards; idle income covers the rest and adds a buffer
-const IDLE_STAGE_REWARDS_PER_HOUR = 1; // one hour idle = this many first-clear rewards of the highest cleared stage
+// Share of the upgrade cost that first-clear rewards pay. A team needs roughly two thirds of the full cost to stay
+// above the win threshold, so a share below that makes the player lean on idle, quest and arena income: that is
+// what stops a long session and brings the player back the next day.
+const REWARD_SHARE = +process.env.SHARE || .6;   // .6: journey.js finishes stage 300 on day 4 at 2, 2.5 and 3 h/day
+const IDLE_STAGE_REWARDS_PER_HOUR = +process.env.IDLE || 1; // one hour idle = this many first-clear rewards of the highest cleared stage
 const REPEAT_SHARE = .15;
 const UNLOCKS = { afk: 1, book: 1, monsters: 2, skills: 3, quests: 5, town: 5, summon: 5, shop: 8, fortress: 10, arena: 20, presets: 25, nexus: 30, classic: 50 };
 
@@ -61,7 +68,8 @@ function team(u, L = u.L) {
   return { floors: Array.from({ length: u.fl }, (_, i) => ({ turret: turrets[i], turretLevel: tl, stars: starsFor(L), cat: ops[i], modules: [] })), squad: sq, squadCount: u.sq, skills: u.skills, hpLevel: Math.max(1, Math.round(L / 3)), skillLevel: u.skillLevel };
 }
 function cost(s, L) {
-  const u = setup(s), cats = u.fl + u.sq; L = L || u.L; const tl = Math.min(L, 80);
+  // Once Cộng hưởng is open the player levels five anchors only; the other fielded cats borrow their level for free.
+  const u = setup(s), cats = s > UNLOCKS.nexus ? Math.min(5, u.fl + u.sq) : u.fl + u.sq; L = L || u.L; const tl = Math.min(L, 80);
   return { coins: cats * catCoins(L) + u.fl * (turCoins(tl) + starCoins(starsFor(L))) + hpCoins(Math.max(1, Math.round(L / 3))), catXp: cats * catXp(L), spiritDust: u.fl * turDust(tl) };
 }
 // Highest uniform level the wallet pays for with the roster of stage s.
@@ -98,7 +106,8 @@ const stages = Array.from({ length: STAGES }, (_, i) => skeleton(i + 1)), K = []
 // The search takes several minutes; K_CACHE=<file> stores the tuned multipliers so a --write run can reuse a dry run.
 const CACHE = process.env.K_CACHE, cached = CACHE && fs.existsSync(CACHE) ? JSON.parse(fs.readFileSync(CACHE, "utf8")) : null;
 if (cached) cached.forEach((k, s) => { K[s] = k; });
-for (let s = 1; s <= STAGES && !cached; s++) {
+if (REWARDS_ONLY) { if (D.stages.length !== STAGES) throw new Error("--rewards needs a catalog that already has " + STAGES + " stages"); D.stages.forEach((st, i) => Object.assign(stages[i].waves[0], { enemyHpMult: st.waves[0].enemyHpMult, enemyAtkMult: st.waves[0].enemyAtkMult, bossHpMult: st.waves[0].bossHpMult })); }
+for (let s = 1; s <= STAGES && !cached && !REWARDS_ONLY; s++) {
   const u = setup(s), easy = s <= EASY_UNTIL, T = easy ? team(u) : team(u, Math.max(1, Math.floor(u.L * CLIFF(s))));
   // Search near the previous stage's answer; the first stage searches the whole range.
   let lo = s === 1 ? .05 : K[s - 1] / 3, hi = s === 1 ? 50 : K[s - 1] * 3, k = 1;
@@ -108,14 +117,14 @@ for (let s = 1; s <= STAGES && !cached; s++) {
 }
 if (CACHE && !cached) fs.writeFileSync(CACHE, JSON.stringify(K));
 // Smooth the noise of the search: average in log space over neighbours of the same kind inside the zone.
-for (let s = 1; s <= STAGES; s++) {
+for (let s = 1; s <= STAGES && !REWARDS_ONLY; s++) {
   const same = t => t >= 1 && t <= STAGES && Math.ceil(t / PER_ZONE) === Math.ceil(s / PER_ZONE) && (t % BOSS_EVERY === 0) === (s % BOSS_EVERY === 0);
   const near = [s - 2, s - 1, s, s + 1, s + 2].concat(s % BOSS_EVERY === 0 ? [s - 5, s + 5] : []).filter(same);
   setK(stages[s - 1], Math.exp(near.reduce((a, t) => a + Math.log(K[t]), 0) / near.length));
 }
 
 // Safety pass: wherever an on-target team still wins fewer than 8 in 10 (checked on fresh seeds), ease the stage in 8% steps.
-for (let s = 1; s <= STAGES; s++) {
+for (let s = 1; s <= STAGES && !REWARDS_ONLY; s++) {
   const u = setup(s), T = team(u), w = stages[s - 1].waves[0];
   for (let i = 0; i < 10 && fight(stages, s, T, 10, 15485863).w < .8; i++) setK(stages[s - 1], w.enemyHpMult * .92);
 }
@@ -136,15 +145,15 @@ for (let s = 1; s <= STAGES; s++) {
 // ---------------- 3. verify ----------------
 console.log("ải    vùng cấpTK tầng bộbinh cấp | hệ số HP quái | đúng cấp: thắng  HP  giây | thiếu 15% cấp: thắng | thưởng lần đầu (xu / catXp / bụi)");
 let time = 0, onWin = 0, lowWin = 0; const worst = [];
-for (let s = 1; s <= STAGES; s++) {
+for (let s = 1; s <= STAGES && !QUICK; s++) {
   const u = setup(s), r = fight(stages, s, team(u), 10, 104729), low = fight(stages, s, team(u, Math.floor(u.L * .85) - (u.L < 8 ? 1 : 0)), 10, 104729), st = stages[s - 1];
   time += r.t; onWin += r.w; lowWin += low.w; if (r.w < .7) worst.push(s);
   if (s <= 12 || s % 10 === 0 || s % 15 === 1)
     console.log(`${lp(s, 3)}${st.boss ? "B" : " "} ${lp(st.art, 5)} ${lp(u.a, 5)} ${lp(u.fl, 4)} ${lp(u.sq, 6)} ${lp("L" + u.L, 4)} | ${lp(st.waves[0].enemyHpMult.toFixed(2), 13)} | ${lp(Math.round(r.w * 10), 12)}/10 ${lp(Math.round(r.hp * 100), 3)}% ${lp(Math.round(r.t), 4)} | ${lp(Math.round(low.w * 10), 17)}/10 | ${f0(st.firstClearRewards.coins)} / ${f0(st.firstClearRewards.catXp)} / ${f0(st.firstClearRewards.spiritDust)}`);
 }
-console.log(`\nĐội đúng cấp: thắng trung bình ${(onWin / STAGES * 100).toFixed(0)}% số trận; đội thiếu 15% cấp: ${(lowWin / STAGES * 100).toFixed(0)}%.`);
-console.log(`Ải mà đội đúng cấp thắng dưới 7/10: ${worst.length ? worst.join(", ") : "không có"}`);
-console.log(`Tổng thời gian trận nếu thắng ngay cả 300 ải: ${(time / 3600).toFixed(1)} giờ (trung bình ${Math.round(time / STAGES)} giây/ải).`);
+if (!QUICK) console.log(`\nĐội đúng cấp: thắng trung bình ${(onWin / STAGES * 100).toFixed(0)}% số trận; đội thiếu 15% cấp: ${(lowWin / STAGES * 100).toFixed(0)}%.`);
+if (!QUICK) console.log(`Ải mà đội đúng cấp thắng dưới 7/10: ${worst.length ? worst.join(", ") : "không có"}`);
+if (!QUICK) console.log(`Tổng thời gian trận nếu thắng ngay cả 300 ải: ${(time / 3600).toFixed(1)} giờ (trung bình ${Math.round(time / STAGES)} giây/ải).`);
 
 // Pacing: play perDay stages a day and collect idleHours of idle income each day. Reports how far the
 // affordable level falls below the target; staying above the cliff ratio means the player is not blocked.
@@ -171,6 +180,6 @@ if (WRITE) {
   raw.balance.campaign.zones = zones;
   Object.assign(raw.balance.unlocks, UNLOCKS);
   raw.balance.idle.stageRewardsPerHour = IDLE_STAGE_REWARDS_PER_HOUR;
-  fs.writeFileSync(FILE, JSON.stringify(raw, null, 2).replace(/\n/g, "\r\n") + "\r\n");
-  console.log("\nĐã ghi " + STAGES + " ải vào catalog.json");
+  fs.writeFileSync(process.env.OUT || FILE, JSON.stringify(raw, null, 2).replace(/\n/g, "\r\n") + "\r\n");
+  console.log("\nĐã ghi " + STAGES + " ải vào " + (process.env.OUT || "catalog.json"));
 } else console.log("\n(chạy thử, chưa ghi; thêm --write để ghi vào catalog.json)");
