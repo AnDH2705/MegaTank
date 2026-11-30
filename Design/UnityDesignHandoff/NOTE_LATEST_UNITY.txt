@@ -1,5 +1,5 @@
 MEGATANK — BÀN GIAO UNITY MỚI NHẤT
-Cập nhật: 26/11/2026. Các đường dẫn dưới đây tính từ root repository MegaTank.
+Cập nhật: 28/11/2026. Các đường dẫn dưới đây tính từ root repository MegaTank.
 
 Hướng dẫn port chi tiết: PORT_HTML_TO_UNITY.txt. Prompt cho chat máy khác: AI_START_HERE.txt.
 Asset nguồn duy nhất là Art/; không trích hình từ HTML.
@@ -156,3 +156,9 @@ Target/scope/stacking của Crit Chance Up do CardDefinition quy định khi l�
 - Chưa kiểm tra trong Unity Editor. Việc tạo prefab, nối save/economy/rewarded ad,
   data-driven stats và balance thuộc phần triển khai Unity.
 - Nhánh bàn giao: Thai-edit, theo yêu cầu ngày 27/11/2026. Chưa push; máy khác cần đồng bộ nhánh này.
+
+
+WIN SCENE VÀ ANIM RƯƠNG BOSS (28/11/2026)
+Đọc NOTE_WIN_SCENE.txt. Đã lắp màn WIN vào Art/Equipment-test.html.
+Asset rời và GIF nằm ở Art/Asset/UI/Win_Scene/. Rương tự mở sau boss,
+bắn coin/gear theo state hiện có. Animation không cấp lại thưởng. Unity chưa port.

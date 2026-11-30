@@ -1,0 +1,69 @@
+MEGATANK — WIN SCENE VÀ ANIM MỞ RƯƠNG BOSS
+Cập nhật 28/11/2026. Đây là bản design/anim đã lắp vào HTML; chưa port vào Unity.
+
+NGUỒN CHUẨN
+- Art/Equipment-test.html: màn WIN thật trong luồng chơi HTML khi state.phase='won'.
+- Art/Asset/UI/Win_Scene/demo.html: bản xem riêng, có nút REPLAY.
+- Preview/chest-opening.gif: GIF 960x540, 20 fps, 6.8 giây; tự lặp để duyệt anim.
+- Preview/win-in-game.png: ảnh màn WIN trên gameplay thực của HTML.
+- parts/: PNG gốc RGBA từ imagegen. Unity phải import các file này, không cắt
+  screenshot/GIF và không bóc ảnh base64 từ HTML.
+
+DESIGN
+- Giữ gameplay/map phía sau, phủ màu xanh đen để làm tối nền. Không đổi sang rừng.
+- Huy hiệu ribbon xanh, vòng nguyệt quế/vương miện vàng phía trên, chữ WIN trắng.
+  Chữ WIN và STAGE xx COMPLETE là text riêng để sắc nét ở nhiều độ phân giải.
+- Rương bạc xanh nằm giữa phía dưới. Tiền và bánh răng bắn từ MIỆNG RƯƠNG
+  theo quỹ đạo cong vào hai ô thưởng hai bên, không phát ra từ giữa thân rương.
+- Hai ô COINS/PARTS hiện icon và số cộng; Tank EXP hiển thị riêng bên dưới rương.
+- Chỉ hiện TAP TO CONTINUE sau khi phần thưởng đã bay về và ổn định.
+- Rương mở TỰ ĐỘNG khi qua boss, không cần tap mới mở.
+
+ANIM (THỜI GIAN THAM KHẢO TỪ LÚC MỞ MÀN)
+0.00–0.38: nền tối vào.
+0.12–0.67: badge WIN bật vào, thu nhẹ về kích thước chuẩn.
+0.30–0.85: rương xuất hiện, có độ nảy.
+0.95–1.68: anticipation, lắc ngắn tăng dần và squash/stretch nhẹ.
+1.68–2.06: nắp bật mở ra sau; thân nảy đáp nhẹ. Lóe sáng ngắn ở miệng rương.
+1.76–2.00: camera impulse nhẹ, giảm về 0 nhanh; không rung kéo dài.
+1.81–3.70: coin/gear bắn ra thành nhiều nhịp, xoay khi bay, rơi về hai ô thưởng.
+3.05–3.66: ô thưởng vào; số đếm dần đến số thưởng thực tế.
+3.50+: hiện Tank EXP nếu có.
+4.05+: bật nút TAP TO CONTINUE; chỉ nhận thao tác tiếp tục một lần.
+Giữ glow, tia sáng và sparkle nhẹ sau khi mở. Không flash trắng kín màn.
+
+PART VÀ PIVOT
+- chest_closed.png, chest_body.png, chest_lid_open.png có cùng canvas 1254x1254.
+  Giữ canvas/padding để lắp đúng; đừng trim từng part độc lập rồi bỏ mất offset.
+- win_badge.png: badge nền trong, chữ WIN nằm ngoài ảnh.
+- Trong reference 1280x720: nhóm rương rect [480,340,320,320].
+- Body ở nguyên rect. Nắp mở dùng cùng rect nhưng offset Y=-24 reference px;
+  mép bản lề khớp mép SAU của miệng rương ở khoảng [640,485].
+- Pose đóng dùng chest_closed. Lúc mở, renderer giữ body, mask phần nắp của
+  pose đóng và chuyển nhanh sang nắp mở; không tạo thêm reward/logic gameplay.
+- Unity có thể làm bằng Animator/tween và hierarchy part. Giữ body phía trước
+  nắp, glow trong miệng, coin/gear và sparkle ở phía trước theo đúng reference.
+- Không dùng 9-slice cho rương/badge; scale đồng đều để giữ tỷ lệ.
+
+VFX VÀ REWARD
+- vfx/ có texture alpha glow, sparkle và ray tương ứng để dựng particle/material.
+  Glow dùng blend sáng phù hợp pipeline hiện có; không đổi render pipeline.
+- Coin và gear lấy gốc từ Art/Asset/UI/Resource_Counters/.
+- Số thưởng GIF là ví dụ, không phải balance. Màn HTML dùng state.chestOpening
+  và tankProgressReward của trận hiện tại; không gán cứng 300/30/120 vào Unity.
+- Reward phải được hệ thống kết quả trận cấp đúng một lần. Animation chỉ HIỂN
+  THỊ reward đã nhận. Replay/pause/bỏ qua anim/tải UI không được cấp lại.
+- Nút continue dùng hành động next stage/chơi lại đã có. Không reset save.
+
+KIỂM TRA ĐÃ CHẠY
+- Asset có alpha; GIF có đủ 136 frame.
+- Không bấm tiếp tục sớm; không xử lý continue hai lần.
+- Màn tự mở theo trạng thái won, hiển thị số thưởng thực từ state.
+- Hiển thị rương không thay đổi wallet; continue chuyển sang stage tiếp theo.
+- Không có lỗi JavaScript trong các kiểm tra này. Unity Editor chưa được chạy.
+
+FILE THAM KHẢO CODE
+- win-scene.js: đường cong anim, quỹ đạo, thứ tự vẽ, glow và timing.
+- reference/game-bridge.js: hook trạng thái won, dữ liệu reward và guard continue.
+- metadata.json: canvas, rect/pivot và đường dẫn source.
+- source/imagegen-prompts.json: prompt gốc và mode imagegen.

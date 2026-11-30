@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MegaTank · Victory chest</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#0c1925;width:100%;height:100%;font-family:Arial,sans-serif}body{display:grid;place-items:center;overflow:hidden}.stage{position:relative;width:min(100vw,177.7778vh);aspect-ratio:16/9}canvas{display:block;width:100%;height:100%}.continue{position:absolute;bottom:1.7%;left:30%;width:40%;height:7.5%;border:0;background:transparent;color:transparent;cursor:pointer}.continue:disabled{cursor:default}.continue:focus-visible{outline:2px solid #ffe799;outline-offset:2px}#replay{position:absolute;right:2%;bottom:3%;border:1px solid #a6c5d438;background:#0a152b66;color:#bccbd7;font:bold 11px Arial;padding:8px 12px;border-radius:3px;cursor:pointer}.result{position:absolute;bottom:4.7%;left:0;right:0;text-align:center;color:#e9f8ff;font-size:13px;pointer-events:none}.result:empty{display:none}
+</style>
+<main class="stage"><canvas width="1280" height="720" aria-label="Victory reward chest opening"></canvas><button class="continue" disabled aria-label="Continue after opening the chest">TAP TO CONTINUE</button><button id="replay">REPLAY</button><output class="result" aria-live="polite"></output></main>
+<script src="win-scene.js"></script><script>
+const continued=document.querySelector('.continue');let accepted=false;
+window.winScene=MegaTankWinScene.create({canvas:document.querySelector('canvas'),baseUrl:new URL('.',location.href),background:true,assets:{"coin":"../Resource_Counters/coin.png","gear":"../Resource_Counters/gear.png","bg0":"../../BG/industrial_bg/layers/00_sky_static.png","bg1":"../../BG/industrial_bg/layers/01_far_factories.png","bg2":"../../BG/industrial_bg/layers/02_mid_industry.png","bg3":"../../BG/industrial_bg/layers/03_road.png","bg4":"../../BG/industrial_bg/layers/04_street_buildings.png","bg5":"../../BG/industrial_bg/layers/05_rubble_weeds.png"},rewards:{money:300,gears:30},stage:1,xp:120,onTime:(t,ready)=>{continued.disabled=!ready}});
+window.winScene.ready.then(()=>{window.winReady=true;if(!new URLSearchParams(location.search).has('capture'))window.winScene.play();else window.winScene.draw(0)}).catch(e=>{document.querySelector('.result').textContent=e.message;throw e});
+continued.onclick=()=>{if(!winScene.canContinue||accepted)return;accepted=true;document.querySelector('.result').textContent='PREVIEW COMPLETE';window.dispatchEvent(new CustomEvent('win:continue'));};
+document.querySelector('#replay').onclick=()=>{accepted=false;document.querySelector('.result').textContent='';winScene.play()};
+</script></html>

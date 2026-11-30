@@ -1,0 +1,43 @@
+{
+  "referenceCanvas": [
+    1280,
+    720
+  ],
+  "spriteCanvas": [
+    1254,
+    1254
+  ],
+  "artMode": "built-in image_gen",
+  "uniformScaling": true,
+  "chestRect": [
+    480,
+    340,
+    320,
+    320
+  ],
+  "openLidOffset": [
+    0,
+    -24
+  ],
+  "hingeReference": [
+    640,
+    485
+  ],
+  "emissionReference": [
+    640,
+    492
+  ],
+  "continuationUnlockTime": 4.05,
+  "rewardSource": "existing state.chestOpening; presentation only, no reward grant",
+  "originals": {
+    "coin": "Art/Asset/UI/Resource_Counters/coin.png",
+    "gear": "Art/Asset/UI/Resource_Counters/gear.png",
+    "background": "Art/Asset/BG/industrial_bg/layers/"
+  },
+  "parts": [
+    "parts/chest_closed.png",
+    "parts/chest_body.png",
+    "parts/chest_lid_open.png",
+    "parts/win_badge.png"
+  ]
+}

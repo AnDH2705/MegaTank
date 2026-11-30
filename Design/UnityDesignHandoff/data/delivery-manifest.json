@@ -479,8 +479,8 @@
     },
     {
       "path": "Art/Equipment-test.html",
-      "bytes": 40023062,
-      "sha256": "18229e29badf3ee7e5269aceb670c50473c7940709634a8027df6ecc336670bf"
+      "bytes": 46210785,
+      "sha256": "d9be38121e7333a27ce789ffac89ba0b54ce0bc1c58372ce639b4d8ec1127920"
     },
     {
       "path": "Art/VFX/Tank_Level_Up/arrow_up.png",
@@ -554,8 +554,8 @@
     },
     {
       "path": "Design/UnityDesignHandoff/NOTE_LATEST_UNITY.txt",
-      "bytes": 12722,
-      "sha256": "2eb5a1a27e45ab51d1698e0f41143ebe33ba07e7c5c26a31a813fe2192b2cd96"
+      "bytes": 13026,
+      "sha256": "6ad42ad49d8a3453cb7cee61e1693b77bd51ab4b40f486f34f62c7c10507dc7f"
     },
     {
       "path": "Design/UnityDesignHandoff/NOTE_RESOURCE_COUNTERS.txt",
@@ -811,9 +811,124 @@
       "path": "Design/UnityDesignHandoff/Reference/source/UpgradeAura.reference.js",
       "bytes": 1136,
       "sha256": "1c7eea773345c394161b6063547d1f1fec7cc9d04e035a622b4e355dac82edea"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/parts/chest_closed.png",
+      "bytes": 1235873,
+      "sha256": "78f88317f346908679fce6be535a5f6ce1dc99ccff0466817a9fcfcddcf8a9d7"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/parts/chest_body.png",
+      "bytes": 708571,
+      "sha256": "962d39f743c6f2f4bdee446ec22bf8042e1d44e14df5929b5b9af0bb3680068d"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/parts/chest_lid_open.png",
+      "bytes": 825605,
+      "sha256": "520927a704499279dfaf86be3ee57636f55f71cdb3f82327932652f3febc83b0"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/parts/win_badge.png",
+      "bytes": 1716543,
+      "sha256": "a6a5f2050b67425d79888e5f129ee85d36dec65820ec0bfb35b46ce0d8b6b3dc"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/win-scene.js",
+      "bytes": 11359,
+      "sha256": "93a39c0200675b24eff5f6c16a98eb60556cf940fa7a39855df8fae5bdc39488"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/NOTE_WIN_SCENE_UNITY_VI.txt",
+      "bytes": 4699,
+      "sha256": "6d1238932181abbfb16b8dee6897c8a5c7aabb4f752d2c412fa2aa69bc21dd14"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/source/imagegen-prompts.json",
+      "bytes": 5357,
+      "sha256": "3f3c56c807e6dfa605eeabbba8b77830b56e072dbf31a844e6acc7af0bd4687b"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/reference/game-bridge.js",
+      "bytes": 3061,
+      "sha256": "8cfb78bb56f1fa28a65babd081bc9438877fd536e0c620e001c53ade8360cb61"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/Preview/chest-opening.gif",
+      "bytes": 7785907,
+      "sha256": "7c4fd25391c644b6b945c248f833e3cb99537ab8aff688dd9358ae443f2a69a1"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/Preview/win-scene.png",
+      "bytes": 525394,
+      "sha256": "44ca8709278fef8c7cd40101f882e39f13e3014156f7b3bc1450197b2119f90b"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/Preview/win-in-game.png",
+      "bytes": 896649,
+      "sha256": "112341779e6686474f4a800ef94bb13bbb2d24bd7182eefc75c0fb3aa96defc1"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/Preview/win-burst.png",
+      "bytes": 530019,
+      "sha256": "9ff1e3c96869a18a463a72d10730fc23bfdbb5560ffad55d3945d8d9761ee64d"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/Preview/win-closed.png",
+      "bytes": 501111,
+      "sha256": "9f1d8fe0d8112a4e4481631b2c28e5506f5d38893dd9be850048d78efe629e82"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/Preview/win-opening.png",
+      "bytes": 518486,
+      "sha256": "76d8e5414507a633e1a1db63014d01fdf39e0f247e78be252569fbde787e8260"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/Preview/preview-report.json",
+      "bytes": 183,
+      "sha256": "8f2ac1a711daecf3b39e1b0cd189dddccf443f372b525508cf797898d28429a0"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/Preview/integration-report.json",
+      "bytes": 250,
+      "sha256": "c116c68cb87a542bf52334a45c414028c1e594a2174b43f3d0fdc2d69f0eb935"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/source/user-win-reference.png",
+      "bytes": 1210592,
+      "sha256": "b71aa16bf865125fe668f76a08028a4236e7e5885e69ba8e63c0aa0ad24cc49f"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/demo.html",
+      "bytes": 2688,
+      "sha256": "2910617c864681ba048a7d410a873312f416ca506d76ed5b14f9acbcdd63a94c"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/vfx/soft_glow.png",
+      "bytes": 13934,
+      "sha256": "dc77d89253eeb0ce83d75ffc761df95a4d0a55305141f1354b61bc8eb90b320c"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/vfx/sparkle.png",
+      "bytes": 2138,
+      "sha256": "d5c866ac735807d92574c8537539403dcbc1a63325b80c1619f28da9bcaf9c26"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/vfx/ray.png",
+      "bytes": 10897,
+      "sha256": "b19be04d6d757c56dbb30cbef7ef3b71571ad3e03f09d6ddcddceb601134a90d"
+    },
+    {
+      "path": "Art/Asset/UI/Win_Scene/metadata.json",
+      "bytes": 782,
+      "sha256": "5a60105aa7d8336a2450f2909c4eafc52b5b58d5e0471a62437277bd7f75dee5"
+    },
+    {
+      "path": "Design/UnityDesignHandoff/NOTE_WIN_SCENE.txt",
+      "bytes": 4699,
+      "sha256": "6d1238932181abbfb16b8dee6897c8a5c7aabb4f752d2c412fa2aa69bc21dd14"
     }
   ],
   "gitBranch": "Thai-edit",
-  "deliveryRequestDate": "2026-11-27",
+  "deliveryRequestDate": "2026-11-28",
   "assetSourcePolicy": "Original Art assets only; no HTML imagery extracted"
 }
