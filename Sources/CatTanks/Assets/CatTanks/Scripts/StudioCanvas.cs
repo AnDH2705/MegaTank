@@ -164,6 +164,7 @@ namespace CatTanks
         {
             // Trang Rương AFK cũ giờ là popup trên màn chính.
             if(page=="chest"){page="march";modal=ChestModal;}
+            GuardNavigation();
             string key=inBattle?"battle":page=="march"?HomeView:page=="barracks"?NormalizeBarracksTab():page=="town"?NormalizeTownTab():page=="quests"?QuestView:page;
             bool title=titleScreen&&!inBattle;
             SelectView(key,"screen");uiInputAllowed=modal==""&&!title&&(!inBattle||(!paused&&!resolved));

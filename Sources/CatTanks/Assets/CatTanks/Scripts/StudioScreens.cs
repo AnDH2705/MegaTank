@@ -65,7 +65,7 @@ namespace CatTanks
             // Lối tắt phụ bên trái.
             if(HomeShortcut(116,"Bản đồ","Map"))modal=MapView;
             if(HomeShortcut(230,"Bách khoa","Book_1_Purple"))ToggleBook();
-            if(HomeShortcut(344,"Thử thách","Badge_Crown"))StartBattle(true);
+            if(HomeShortcut(344,"Thử thách","Badge_Crown")&&FeatureGate("classic"))StartBattle(true);
 
             // Rương AFK ngay trên màn chính: thời gian treo, thanh 12 giờ, phần thưởng đang tích.
             float elapsed=Mathf.Clamp(Profile.Now-profile.lastIdle,0,43200);var idle=profile.Idle(Profile.Now);
