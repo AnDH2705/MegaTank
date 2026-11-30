@@ -264,7 +264,7 @@ namespace CatTanks
             "catXp" or "spiritDust" or "forgeStone" or "soulEssence" or "skillCore" or "beastCage" or "moonCage" or "monsterChow" or "arenaToken" or "relicStone" or "artifact"=>"item-"+key,
             _=>null
         };
-        static string StagePreview(Stage stage) => $"StagePreviews/stage-{stage.index:00}";
+        static string StagePreview(Stage stage) => $"StagePreviews/stage-{stage.Art:00}";
         static bool IsSubPage(string key)=>!IsRuntimeView(key)&&(key.StartsWith("barracks-",System.StringComparison.Ordinal)||key.StartsWith("town-",System.StringComparison.Ordinal)||key is "chest" or "quests");
         static bool IsRuntimeView(string key)=>key is HomeView or ChromeView or TownCatChromeView or MapView or RosterView or CatView or TownHubView or TavernView or StoreView or PvpView or QuestView
             or FortView or TeamView or SavesView or SkillView or PetView or CrystalView or ChestModal or TitleView or UnlockModal;

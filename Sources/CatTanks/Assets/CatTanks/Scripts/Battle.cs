@@ -79,7 +79,7 @@ namespace CatTanks
         public Battle(Catalog catalog, Profile save, int stageIndex = 1, bool isClassic = false, bool isArena = false, int opponentIndex = 0)
         {
             db = catalog; profile = save; classic = isClassic; arena = isArena;
-            stage = db.stages[Mathf.Clamp(stageIndex - 1, 0, 19)]; waves = classic ? db.waves : stage.waves;
+            stage = db.stages[Mathf.Clamp(stageIndex - 1, 0, db.stages.Count - 1)]; waves = classic ? db.waves : stage.waves;
             if (arena)
             {
                 opponent = Opponent.All[Mathf.Clamp(opponentIndex, 0, Opponent.All.Length - 1)];
@@ -640,6 +640,7 @@ namespace CatTanks
             if (orb.collected) return; orb.collected = true; coins += orb.coins;
             Effect("text", orb.position, Vector2.zero, "#ffcf75", 18, .8f, "+" + orb.coins + " xu");
         }
+        public const int ArenaPaidWins = 5;
         public Dictionary<string, int> Finish()
         {
             if (finishedRewards != null) return finishedRewards;
@@ -651,8 +652,11 @@ namespace CatTanks
                 bool won = state == BattleState.Won;
                 profile.rating = Mathf.Max(0, profile.rating + RatingDelta(profile.rating, opponent.rating, won));
                 int cap = profile.daily.TryGetValue("arenaTokens", out int n) ? n : 0, earned = Mathf.Min(40 - cap, won ? 8 : 2);
-                reward["arenaToken"] = earned; reward["coins"] = won ? 200 : 0; reward["spiritDust"] = won ? 80 : 0; reward["accountXp"] = won ? 25 : 0;
-                profile.daily["arenaTokens"] = cap + earned; profile.Track("pvp");
+                // Xu, bụi và XP chỉ cho 5 trận thắng đầu mỗi ngày, tính theo ải cao nhất đã qua, để đấu trường không thành chỗ cày vô hạn.
+                int wins = profile.daily.TryGetValue("arenaWins", out int aw) ? aw : 0; bool paid = won && wins < ArenaPaidWins;
+                var basis = db.stages[Mathf.Clamp(profile.highestCleared, 1, db.stages.Count) - 1].repeatRewards;
+                reward["arenaToken"] = earned; reward["coins"] = paid ? 3 * (basis.TryGetValue("coins", out int ac) ? ac : 0) : 0; reward["spiritDust"] = paid ? 3 * (basis.TryGetValue("spiritDust", out int ad) ? ad : 0) : 0; reward["accountXp"] = paid ? 25 : 0;
+                profile.daily["arenaTokens"] = cap + earned; if (won) profile.daily["arenaWins"] = wins + 1; profile.Track("pvp");
             }
             else if (classic) {if (state == BattleState.Won) profile.classicCleared = true;}
             else
@@ -667,7 +671,7 @@ namespace CatTanks
                     if (stage.boss && UnityEngine.Random.value < .08f) reward["moonCage"] = 1;
                     if (first && stage.moduleReward != null && !profile.modules.Contains(stage.moduleReward)) profile.modules.Add(stage.moduleReward);
                     if (first && stage.gearReward != null) profile.gear.Add(new Gear {id = stage.gearReward});
-                    if (first && stage.boss) profile.artifacts.Add(new Artifact {id = "artifact-" + stage.index, name = "Huy hiệu Trăng " + stage.index, maxHp = 40 * stage.index, atk = stage.index});
+                    if (first && stage.boss) profile.artifacts.Add(new Artifact {id = "artifact-" + stage.index, name = "Huy hiệu Trăng " + stage.index, maxHp = 8 * stage.index, atk = Mathf.Max(1, stage.index / 5)});
                     profile.Track("wins");
                 }
             }

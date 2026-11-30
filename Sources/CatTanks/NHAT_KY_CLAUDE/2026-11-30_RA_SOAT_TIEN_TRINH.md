@@ -154,3 +154,42 @@ Theo lần đo 25/11, chưa đo lại: kỹ năng Drone và Mồi nhử thắng 
 ## Thứ tự đề xuất
 
 Đợt 1 trước, vì nó quyết định người chơi có đi tiếp được không. B1 nên làm cùng lúc vì chỉ đổi một số và ảnh hưởng ngay 10 phút đầu. Đợt 3 và 4 là việc lớn, cần quyết định thiết kế trước khi làm.
+
+## Đã làm: chiến dịch 300 ải cho nhịp "300 ải trong 4 ngày"
+
+Mục tiêu do người dùng đặt: người chơi đi khoảng 300 ải trong 4 ngày, mỗi ngày chơi chủ động 2–3 giờ. Làm bằng công cụ [gen300.js](../Tools/BalanceSim/gen300.js), chạy `node Tools/BalanceSim/gen300.js` để xem báo cáo, thêm `--write` để ghi vào `catalog.json`.
+
+**Cấu trúc**
+- 300 ải = 20 vùng × 15 ải. Mỗi vùng dùng tên, cảnh nền, ảnh thu nhỏ và bộ quái của một ải cũ (trường `art` mới của ải). Ải trùm mỗi 5 ải, tổng 60 trùm.
+- Lịch sinh quái nén lại (0/14/30 giây, trùm 0/18/40) để trận ngắn: trung bình 63 giây, tổng 5,2 giờ trận cho cả 300 ải. Cộng thời gian nâng cấp thì vừa khoảng 10 giờ, tức 4 ngày × 2,5 giờ.
+
+**Độ khó**
+- Cấp mục tiêu của đội ở ải s là `1 + 0,25 × (s − 1)`: L1 ở ải 1, L76 ở ải 300.
+- Vì trận đánh gần như được ăn cả quanh một ngưỡng cấp, mỗi ải được chỉnh theo ngưỡng đó: đội ở 85% cấp mục tiêu (trùm: 90%) thắng khoảng một nửa. Kết quả mô phỏng: đội đúng cấp thắng 98% số trận, đội thiếu 15% cấp thắng 50%.
+- Bốn ải đội đúng cấp còn thắng dưới 7/10: 19, 20, 37, 38.
+- Ải sau dựa nhiều hơn vào sát thương của quái thay vì máu, để trận không kéo dài.
+
+**Kinh tế**
+- Thưởng vượt ải lần đầu trả 90% chi phí đưa cả đội lên cấp mục tiêu kế tiếp (trùm thưởng gấp đôi ải thường). Giá nâng cấp giữ nguyên.
+- Treo máy: mỗi giờ bằng một lần thưởng vượt ải (trung bình 5 ải cao nhất đã qua), tối đa 12 giờ. Bỏ công thức lũy thừa cũ vì với 300 ải nó nổ số.
+- Cày lại ải: 15% thưởng lần đầu.
+- Đấu trường: xu, bụi, XP tài khoản chỉ cho 5 trận thắng đầu mỗi ngày, tính theo ải cao nhất đã qua.
+- Nhiệm vụ ngày và rương ngày tính theo thưởng của ải cao nhất đã qua.
+- Trùm thưởng thêm 15 tinh chất và 5 đá rèn, vì mèo phải thăng bậc để vượt trần cấp 20/40/60 và pháo phải nâng sao để vượt cấp 40.
+- XP tài khoản mỗi ải `20 + 1,3 × s`: tầng 2 mở quanh ải 27, tầng 5 quanh ải 135; ô bộ binh 3/4/5 quanh ải 9/19/38.
+
+**Mốc mở tính năng mới** (`balance.unlocks`): Rương AFK và Bách khoa 1 · Quái thú 2 · Kỹ năng 3 · Nhiệm vụ, Thành mèo, Gọi đồng đội 5 · Tiếp tế 8 · Pháo đài 10 · Đấu trường 20 · Đội lưu 25 · Cộng hưởng 30 · Thử thách trăng 50. Gọi đồng đội mở trước khi ô bộ binh thứ 3 mở, nên không còn ô trống vì thiếu mèo.
+
+**Mã game sửa theo**
+- `Catalog.cs`: ải có `art`; `Battle.cs`, `CatTanksGame.cs`: bỏ các số 20 viết cứng.
+- `BattleFlowUI.cs`: bản đồ hiện 4 tab chương mỗi lần, có ‹ › để lật (60 chương).
+- `Profile.cs`: treo máy theo thưởng ải; Lực chiến chỉ tính đội đang ra trận, `recommendedPower` tính lại theo đó.
+- `Battle.cs`: huy hiệu trùm tăng chậm hơn (60 trùm thay vì 4).
+- Công cụ editor: `ProjectSetup` kiểm 300 ải; `MockupGameUIValidation` dùng hồ sơ đã qua hết ải.
+
+**Giới hạn**
+- Tất cả là kết quả mô phỏng JS; chưa chạy trong Unity.
+- Đội mẫu không có trang bị, chim chiến, quái đồng hành, nên game thật dễ hơn mô phỏng một chút.
+- Trận đánh vẫn kiểu được ăn cả (mục A3); lượt này chỉ đặt ngưỡng đúng chỗ, chưa sửa nguyên nhân.
+- Di vật, gacha, Thử thách trăng không thưởng (B2, B4, B5) chưa sửa. Trang bị vẫn chỉ có 5 món từ thưởng ải.
+- `progress.js` và `lab.js stages` viết cho 20 ải cũ, số liệu của chúng không còn áp dụng cho dữ liệu mới.

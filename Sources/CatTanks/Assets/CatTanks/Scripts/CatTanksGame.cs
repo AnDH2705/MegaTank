@@ -65,7 +65,7 @@ namespace CatTanks
         }
         // Ở màn chính pháo đài đứng gần giữa (giới hạn phải của playerX) để không bị các nút hai bên che.
         const float HubFortressX = 550;
-        void RebuildHubScene() {view?.Dispose(); view = new BattleView(Camera.main, profile.selected); Preview();}
+        void RebuildHubScene() {view?.Dispose(); view = new BattleView(Camera.main, db.stages[Mathf.Clamp(profile.selected, 1, db.stages.Count) - 1].Art); Preview();}
         void Preview()
         {
             battle = new Battle(db, profile, profile.selected); battle.playerX = HubFortressX; battle.Step(.001f); view.Render(battle);
@@ -74,8 +74,8 @@ namespace CatTanks
         {
             titleScreen = false;
             modal = ""; paused = false; resolved = false; receipt = null; inBattle = true;
-            battle = new Battle(db, profile, arena ? Mathf.Min(20, Mathf.Max(1, profile.highestCleared)) : profile.selected, classic, arena, selectedOpponent); battle.onFire = PlayShot;
-            view.Dispose(); view = new BattleView(Camera.main, classic ? 1 : battle.stage.index, useNativeWeaponVfx, useWebWeaponVfx);
+            battle = new Battle(db, profile, arena ? Mathf.Min(db.stages.Count, Mathf.Max(1, profile.highestCleared)) : profile.selected, classic, arena, selectedOpponent); battle.onFire = PlayShot;
+            view.Dispose(); view = new BattleView(Camera.main, classic ? 1 : battle.stage.Art, useNativeWeaponVfx, useWebWeaponVfx);
             profile.Save(); view.Render(battle);
         }
         void Update()
@@ -162,10 +162,10 @@ namespace CatTanks
             if (unlockedLine != null) Text(640, 546, 650, unlockedLine, subtitle, 36, richText: true, size: 24);
             if (Button(310, 594, 430, 86, battle.arena ? "VỀ ĐẤU TRƯỜNG" : "VỀ MÀN CHÍNH", normalSpriteKey: "blue")) ReturnFromBattle();
             Enlarge(24);
-            if (Button(770, 588, 520, 98, won && !battle.classic && !battle.arena && profile.selected < 20 ? "ẢI TIẾP THEO" : "THỬ LẠI", true, true))
+            if (Button(770, 588, 520, 98, won && !battle.classic && !battle.arena && profile.selected < db.stages.Count ? "ẢI TIẾP THEO" : "THỬ LẠI", true, true))
             {
                 bool classic = battle.classic, arena = battle.arena;
-                if (battle.state == BattleState.Won && !classic && !arena && profile.selected < 20) profile.selected++;
+                if (battle.state == BattleState.Won && !classic && !arena && profile.selected < db.stages.Count) profile.selected++;
                 StartBattle(classic, arena);
             }
             Enlarge(30);
