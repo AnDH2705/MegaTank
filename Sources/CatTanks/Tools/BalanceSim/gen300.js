@@ -32,6 +32,9 @@ const wantHp = s => s <= 1 ? .95 : s <= 4 ? .8 : s % BOSS_EVERY === 0 ? .5 : .68
 const REWARD_SHARE = +process.env.SHARE || .6;   // .6: journey.js finishes stage 300 on day 4 at 2, 2.5 and 3 h/day
 const IDLE_STAGE_REWARDS_PER_HOUR = +process.env.IDLE || 1; // one hour idle = this many first-clear rewards of the highest cleared stage
 const REPEAT_SHARE = .15;
+// The four skills the tuning team uses (heal, barrage, shield, freeze) stay early; the six alternatives are spread
+// over the campaign so there is something new to try in every part of it. All by stages cleared.
+const SKILL_UNLOCKS = { shield: 2, freeze: 5, rally: 15, drone: 30, orbital: 60, decoy: 100, magnet: 150, kamikaze: 210 };
 const UNLOCKS = { afk: 1, book: 1, monsters: 2, skills: 3, quests: 5, town: 5, summon: 5, shop: 8, fortress: 10, arena: 20, presets: 25, nexus: 30, classic: 50 };
 
 // ---------------- templates from the original 20 stages ----------------
@@ -131,10 +134,22 @@ for (let s = 1; s <= STAGES && !REWARDS_ONLY; s++) {
 
 // ---------------- 2. rewards ----------------
 const nice = v => { const step = v < 1000 ? 10 : v < 10000 ? 50 : v < 100000 ? 100 : 1000; return Math.max(step, Math.round(v / step) * step); };
+// Base reward per stage = the stage's share of what the next levels cost. That cost jumps when a floor or squad slot
+// opens, which used to make a later boss pay less than an earlier one. Pooling neighbours wherever the curve would
+// drop (isotonic regression) keeps the total the same and makes rewards never go down.
+const base = {};
+for (const k of ["coins", "catXp", "spiritDust"]) {
+  const blocks = [];
+  for (let s = 1; s <= STAGES; s++) {
+    const a = Math.max(1, s - 4), b = s + 6, floor = { coins: 100 + 30 * s, catXp: 20 + 5 * s, spiritDust: 30 + 8 * s };
+    blocks.push({ sum: Math.max(floor[k], REWARD_SHARE * (cost(b)[k] - cost(a)[k]) / (b - a)), n: 1 });
+    while (blocks.length > 1 && blocks[blocks.length - 2].sum / blocks[blocks.length - 2].n > blocks[blocks.length - 1].sum / blocks[blocks.length - 1].n) { const last = blocks.pop(), prev = blocks[blocks.length - 1]; prev.sum += last.sum; prev.n += last.n; }
+  }
+  base[k] = [0]; for (const bl of blocks) for (let i = 0; i < bl.n; i++) base[k].push(bl.sum / bl.n);
+}
 for (let s = 1; s <= STAGES; s++) {
-  const a = Math.max(1, s - 4), b = s + 6, ca = cost(a), cb = cost(b), boss = s % BOSS_EVERY === 0, weight = boss ? 2 : .75, first = { }, repeat = {};
-  const floor = { coins: 100 + 30 * s, catXp: 20 + 5 * s, spiritDust: 30 + 8 * s };
-  for (const k of ["coins", "catXp", "spiritDust"]) { first[k] = nice(Math.max(floor[k], REWARD_SHARE * (cb[k] - ca[k]) / (b - a)) * weight); repeat[k] = nice(first[k] * REPEAT_SHARE); }
+  const boss = s % BOSS_EVERY === 0, weight = boss ? 2 : .75, first = { }, repeat = {};
+  for (const k of ["coins", "catXp", "spiritDust"]) { first[k] = nice(base[k][s] * weight); repeat[k] = nice(first[k] * REPEAT_SHARE); }
   first.accountXp = accountXp(s); repeat.accountXp = Math.round(accountXp(s) * .3);
   if (boss) { Object.assign(first, { gem: 20, summonScroll: 1, skillCore: 2, soulEssence: 15, forgeStone: 5 }); repeat.skillCore = 1; }
   const st = stages[s - 1]; st.firstClearRewards = first; st.repeatRewards = repeat;
@@ -180,6 +195,7 @@ if (WRITE) {
   raw.balance.campaign.zones = zones;
   Object.assign(raw.balance.unlocks, UNLOCKS);
   raw.balance.idle.stageRewardsPerHour = IDLE_STAGE_REWARDS_PER_HOUR;
+  for (const sk of raw.skills) if (SKILL_UNLOCKS[sk.id]) sk.unlock = { stage: SKILL_UNLOCKS[sk.id] };
   fs.writeFileSync(process.env.OUT || FILE, JSON.stringify(raw, null, 2).replace(/\n/g, "\r\n") + "\r\n");
   console.log("\nĐã ghi " + STAGES + " ải vào " + (process.env.OUT || "catalog.json"));
 } else console.log("\n(chạy thử, chưa ghi; thêm --write để ghi vào catalog.json)");

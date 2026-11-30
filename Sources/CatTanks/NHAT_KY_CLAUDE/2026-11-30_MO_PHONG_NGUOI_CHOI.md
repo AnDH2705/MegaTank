@@ -48,3 +48,10 @@ Kết quả sau sửa (3 lượt mỗi mức):
 - Gacha vẫn đầy trong 2 ngày; chưa giảm vé từ trùm.
 - Bảng "nhịp" cuối `gen300.js` dùng mô hình đội mẫu cũ, nay báo quá bi quan; lấy `journey.js` làm chuẩn.
 - Chưa chạy trong Unity.
+
+## Bổ sung cùng ngày: thưởng tăng đều, giãn mốc mở kỹ năng
+
+- **Thưởng không còn giảm.** `gen300.js` gộp các ải lân cận ở chỗ đường thưởng định đi xuống (hồi quy đơn điệu), tổng thưởng giữ nguyên. Trùm ải 50 / 100 / 150 / 200 / 250 / 300 giờ cho 6.750 / 23.800 / 39.800 / 57.900 / 82.800 / 106.000 xu (trước: trùm 200 thấp hơn trùm 150, trùm 300 thấp hơn trùm 250).
+- **Mốc mở kỹ năng** nằm trong `SKILL_UNLOCKS` của `gen300.js`, tất cả tính theo số ải đã vượt: khiên 2, đóng băng 5 (giữ nguyên vì đội mẫu dùng để cân độ khó), hiệu triệu 15, drone 30, pháo quỹ đạo 60, mồi nhử 100, nam châm 150, cảm tử 210. Trước đây cả 10 kỹ năng mở xong quanh ải 100 và ba cái cuối tính theo cấp chỉ huy.
+- Chỉ đổi dữ liệu (`catalog.json`); `BarracksSectionsUI` tự hiện "ải N". Save cũ đã gắn kỹ năng nay chưa tới mốc thì kỹ năng đó tạm không ra trận (`Battle.cs` bỏ qua kỹ năng chưa mở).
+- `journey.js` sau thay đổi: 2 giờ/ngày xong ngày 4 (1 trong 3 lượt còn 7 ải sang ngày 5); 2,5 và 3 giờ/ngày xong ngày 4.
