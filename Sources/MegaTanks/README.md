@@ -49,7 +49,7 @@ The supplied [Gatling artwork](https://drive.google.com/file/d/1X8qJpfAATtQGrxvI
 
 The current scene starts each run with **150 MG bullets**, **50 cannon rounds**, and **20 mortar shells**. Every salvo shot consumes one round; reload delays never refill reserves. Empty weapons remain silent until a resupply card restores ammo. Reserve capacities are editable in the separate weapon definition assets.
 
-After a regular or hard battle, resolve a field tent event before continuing. Unspent scraps, ammunition, hull, and upgrades carry into the next battle. Restart resets the run.
+After a regular or hard battle, resolve a field tent event before continuing. Event scenery uses Thai-edit’s supply tent and upgrade workshop, with a medical emblem for repairs and no roadside signboards. After resolving the event, the tank drives quickly past the fully opaque landmark; the next battle starts only once the entire landmark clears the left edge of the camera. The camera follows the tank, and pause freezes departure. Unspent scraps, ammunition, hull, and upgrades carry into the next battle. Restart resets the run.
 
 Each offer rolls **Legendary 5% / Epic 15% / Rare 30% / Normal 50%**, then draws uniformly from that rarity's unused cards. All three reward choices have distinct card IDs; different rarities of the same effect remain different cards. Once a rarity runs out of unused cards, its odds are redistributed proportionally among the remaining rarities for that offer set. Cards can appear again in later waves. The catalog contains all 18 sheet rows with their exact percentages and prices: Normal 100, Rare 200, Epic 500, Legendary 1000 scraps. Legendary currently has damage/max-HP cards only; no extra resupply/repair entries are invented.
 

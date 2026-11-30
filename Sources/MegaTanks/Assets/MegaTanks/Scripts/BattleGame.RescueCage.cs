@@ -12,10 +12,10 @@ namespace MegaTanks
             cageEvent = Stage.CampType == TentType.RescueCrew;
             cageReleased = false;
             cageOpacity = 1;
-            campTent.sprite = Resources.Load<Sprite>(cageEvent ? "Events/PrisonerCage" : "Events/CampTent");
+            bool workshop = Stage.CampType == TentType.Upgrade || Stage.CampType == TentType.TemporaryLevelUp;
+            campTent.sprite = Resources.Load<Sprite>(cageEvent ? "Events/PrisonerCage" : workshop ? "Events/UpgradeStation" : "Events/CampTent");
             campTent.sortingOrder = cageEvent ? 40 : -10;
-            campTent.transform.localScale = Vector3.one * (cageEvent ? 2.3f / campTent.sprite.bounds.size.y : .7f);
-            campSign.gameObject.SetActive(!cageEvent);
+            campTent.transform.localScale = Vector3.one * (cageEvent ? 2.3f / campTent.sprite.bounds.size.y : (workshop ? 9.6f : 10f) / campTent.sprite.bounds.size.x);
             if (cagePrisoner == null)
                 cagePrisoner = CreateCampSprite("Captive cat crew", campTent.transform, null, 39);
             var member = Stage.RescueMember;

@@ -15,7 +15,7 @@ namespace MegaTanks
 
         const float AdvanceSeconds = 1f;
         const int BattlesPerShop = 5;
-        float waveBreak, advanceRemaining, eventRemaining;
+        float waveBreak, eventRemaining;
         System.Random eventRandom;
         StageEvent campEvent;
         CrewDefinition rescueMember;
@@ -31,7 +31,7 @@ namespace MegaTanks
         // Presentation only: alternating battle/camp stops, without changing encounter timing.
         public float HudPosition => (Current?.round ?? 0) * 2f +
             (Mode == StageMode.ApproachingEvent ? game.CampApproachProgress :
-             Mode == StageMode.Advancing ? 1f + Mathf.Clamp01(1f - advanceRemaining / AdvanceSeconds) :
+             Mode == StageMode.Advancing ? 1f + game.CampDepartureProgress :
              Mode == StageMode.Reward || Mode == StageMode.Shop || Mode == StageMode.Event || Mode == StageMode.ResolvingEvent ? 1f : 0f);
         public int EncounterWave { get; private set; }
         public int EncounterWaves => Current != null && Current.EncounterType == StageNodeType.HardBattle ? 3 : 1;
@@ -225,7 +225,7 @@ namespace MegaTanks
         void BeginAdvance()
         {
             Current.completed = true;
-            advanceRemaining = AdvanceSeconds;
+            game.BeginCampDeparture(AdvanceSeconds);
             Mode = StageMode.Advancing;
         }
 
@@ -245,11 +245,7 @@ namespace MegaTanks
             }
             if (Mode != StageMode.Advancing) return;
 
-            float elapsed = Mathf.Min(advanceRemaining, deltaTime);
-            advanceRemaining -= elapsed;
-            game.AdvanceBetweenBattles(elapsed);
-            game.FadeCamp(advanceRemaining / AdvanceSeconds);
-            if (advanceRemaining <= 0)
+            if (game.AdvanceBetweenBattles(deltaTime))
             {
                 game.HideCamp();
                 Enter(Route.rounds[Current.round + 1][0]);

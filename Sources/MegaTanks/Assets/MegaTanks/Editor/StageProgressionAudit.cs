@@ -108,8 +108,8 @@ namespace MegaTanks.Editor
                 {
                     if (departureTime > 0)
                     {
-                        Require(Time.time - departureTime >= .99f && Mathf.Abs(game.Artwork.transform.position.x - departureX - game.TankAdvanceSpeed) < .01f,
-                            "A resolved camp must be followed by one second of travel at normal speed.");
+                        Require(game.Artwork.transform.position.x - departureX > game.TankAdvanceSpeed && GameObject.Find("Field Camp Tent")==null,
+                            "A resolved camp must be driven past quickly before the next battle starts.");
                         Require(Mathf.Abs(CameraOffset(game) - battleCameraOffset) < .001f, "The next battle must preserve the pan offset.");
                         departureTime = 0;
                     }
@@ -172,17 +172,9 @@ namespace MegaTanks.Editor
                 .Where(renderer => renderer.enabled && renderer.sprite != null && renderer.color.a > 0).Max(renderer => renderer.bounds.max.x);
             float gap = tent.GetComponent<SpriteRenderer>().bounds.min.x - front;
             Require(gap > 0 && gap < .75f, "The tank must stop just short of the tent.");
-            var icon = tent.transform.Find("Camp Road Sign/Camp Sign Icon").GetComponent<SpriteRenderer>();
-            var skin = game.UI.RouteSkin;
-            var expected = game.Stage.CampType switch
-            {
-                TentType.Repair => skin.repair,
-                TentType.Resupply => skin.supply,
-                TentType.Vendor => skin.shop,
-                _ => skin.backArrow
-            };
-            Require(icon.sprite == expected && icon.transform.position.x < tent.transform.position.x,
-                "The matching sign must stand before the tent.");
+            bool workshop=game.Stage.CampType==TentType.Upgrade||game.Stage.CampType==TentType.TemporaryLevelUp;
+            Require(tent.GetComponent<SpriteRenderer>().sprite==Resources.Load<Sprite>(workshop?"Events/UpgradeStation":"Events/CampTent"),"The event must use the Thai-edit tent/workshop artwork.");
+            Require(tent.transform.Find("Camp Road Sign")==null,"The old roadside sign is removed.");
         }
 
         static void CheckOffers(BattleGame game)

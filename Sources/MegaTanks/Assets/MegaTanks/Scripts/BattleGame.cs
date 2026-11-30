@@ -848,8 +848,11 @@ namespace MegaTanks
 
         const float CampViewportClearance = .25f;
         const float CampStopClearance = .35f;
-        SpriteRenderer campTent, campSign, campSignIcon;
-        float campApproachStartX, campStopX;
+        SpriteRenderer campTent;
+        GameObject campMedicalEmblem;
+        float campApproachStartX, campStopX, campDepartureDistance, campDepartureSpeed;
+        float CampDistanceToClear => campTent == null || !campTent.gameObject.activeSelf ? 0 : Mathf.Max(0, campTent.bounds.max.x - battleCamera.ViewportToWorldPoint(new Vector3(0, .5f, 0)).x + CampViewportClearance);
+        public float CampDepartureProgress => campDepartureDistance > 0 ? Mathf.Clamp01(1 - CampDistanceToClear / campDepartureDistance) : 1;
         public float CampApproachProgress => campTent != null && campTent.gameObject.activeSelf
             ? Mathf.InverseLerp(campApproachStartX, campStopX, Artwork.transform.position.x) : 0f;
 
@@ -859,9 +862,6 @@ namespace MegaTanks
             {
                 campTent = CreateCampSprite("Field Camp Tent", scenery, Resources.Load<Sprite>("Events/CampTent"), -10);
                 campTent.transform.localScale = Vector3.one * .7f;
-                campSign = CreateCampSprite("Camp Road Sign", campTent.transform, Resources.Load<Sprite>("Events/CampRoadSign"), 100);
-                campSign.transform.localScale = Vector3.one * (2.65f / (campSign.sprite.bounds.size.x * campTent.transform.lossyScale.x));
-                campSignIcon = CreateCampSprite("Camp Sign Icon", campSign.transform, null, 101);
             }
 
             ConfigureRescueCage();
@@ -876,9 +876,9 @@ namespace MegaTanks
             campStopX = campApproachStartX + tentLeft - tankFront - CampStopClearance;
             Vector3 tentSize = campTent.sprite.bounds.size * campTent.transform.lossyScale.x;
             float tentX = tentLeft + tentSize.x * .5f;
-            campTent.transform.position = new Vector3(tentX, cageEvent ? GroundHeight : GroundHeight + tentSize.y * .4f - .2f, 0);
-            if (!cageEvent) PositionCampSign(tentX);
-            FadeCamp(0);
+            campTent.transform.position = new Vector3(tentX, cageEvent ? GroundHeight : GroundHeight + tentSize.y * .46f, 0);
+            ConfigureCampMedicalEmblem();
+            FadeCamp(1);
             campTent.gameObject.SetActive(true);
         }
 
@@ -891,24 +891,21 @@ namespace MegaTanks
             return renderer;
         }
 
-        void PositionCampSign(float tentX)
+        void ConfigureCampMedicalEmblem()
         {
-            var skin = UI.RouteSkin;
-            campSignIcon.sprite = Stage.CampType switch
+            if(campMedicalEmblem==null)
             {
-                TentType.Repair => skin.repair,
-                TentType.Resupply => skin.supply,
-                TentType.Vendor => skin.IconFor(StageNodeType.Shop),
-                _ => skin.backArrow
-            };
-            campSignIcon.transform.localRotation = Quaternion.Euler(0, 0, Stage.CampType == TentType.Upgrade ? -90f : 0f);
-            Vector2 iconSize = campSignIcon.sprite.bounds.size;
-            float iconScale = .62f / (Mathf.Max(iconSize.x, iconSize.y) * campSign.transform.lossyScale.x);
-            campSignIcon.transform.localScale = Vector3.one * iconScale;
-            Vector2 signSize = campSign.sprite.bounds.size;
-            campSignIcon.transform.localPosition = new Vector3(-.14f * signSize.x, .155f * signSize.y, 0);
-            float signHeight = signSize.y * campSign.transform.lossyScale.y;
-            campSign.transform.position = new Vector3(tentX - 5.4f, GroundHeight + signHeight * .44f - .2f, 0);
+                campMedicalEmblem=new GameObject("Medical Emblem");campMedicalEmblem.transform.SetParent(campTent.transform,false);
+                ShapeFactory.Create("Border",campMedicalEmblem.transform,Vector2.zero,Vector2.one*.68f,new Color(.169f,.161f,.2f),order:-9);
+                ShapeFactory.Create("Plate",campMedicalEmblem.transform,Vector2.zero,Vector2.one*.64f,new Color(1,.965f,.867f),order:-8);
+                var red=new Color(.914f,.388f,.322f);
+                ShapeFactory.Create("Cross Vertical",campMedicalEmblem.transform,Vector2.zero,new Vector2(.16f,.44f),red,order:-7);
+                ShapeFactory.Create("Cross Horizontal",campMedicalEmblem.transform,Vector2.zero,new Vector2(.44f,.16f),red,order:-7);
+            }
+            campMedicalEmblem.SetActive(Stage.CampType==TentType.Repair);
+            float scale=campTent.transform.lossyScale.x;
+            campMedicalEmblem.transform.localScale=Vector3.one/scale;
+            campMedicalEmblem.transform.position=new Vector3(campTent.transform.position.x,GroundHeight+3.0875f,0);
         }
 
         internal bool ApproachCamp(float seconds)
@@ -920,8 +917,7 @@ namespace MegaTanks
             float timeToStop = distance / speed;
             bool arrived = seconds >= timeToStop;
             MoveTankForward(arrived ? distance : speed * seconds, Mathf.Min(seconds, timeToStop));
-            float progress = arrived ? 1f : Mathf.InverseLerp(campApproachStartX, campStopX, Artwork.transform.position.x);
-            FadeCamp(Mathf.Clamp01(progress * 5f));
+            FadeCamp(1);
             return arrived;
         }
 
@@ -929,7 +925,6 @@ namespace MegaTanks
         {
             if (campTent == null) return;
             campTent.color = new Color(1, 1, 1, opacity * (cageEvent ? cageOpacity : 1));
-            campSign.color = campSignIcon.color = new Color(1, 1, 1, opacity);
             if (cagePrisoner != null) cagePrisoner.color = new Color(1, 1, 1, opacity);
         }
 
@@ -938,7 +933,18 @@ namespace MegaTanks
             if (campTent != null) campTent.gameObject.SetActive(false);
         }
 
-        internal void AdvanceBetweenBattles(float seconds) => MoveTankForward(Mathf.Max(0, TankAdvanceSpeed) * seconds, seconds);
+        internal void BeginCampDeparture(float targetSeconds)
+        {
+            campDepartureDistance = CampDistanceToClear;
+            // Clear the complete landmark and transparent canvas in about one second, even with zero combat speed.
+            campDepartureSpeed = Mathf.Max(4 * Mathf.Max(0, TankAdvanceSpeed), campDepartureDistance / Mathf.Max(.1f, targetSeconds));
+        }
+        internal bool AdvanceBetweenBattles(float seconds)
+        {
+            float remaining = CampDistanceToClear;
+            MoveTankForward(Mathf.Min(remaining, campDepartureSpeed * seconds), seconds);
+            return CampDistanceToClear <= .001f;
+        }
 
         void MoveTankForward(float distance, float seconds)
         {

@@ -157,7 +157,7 @@ namespace MegaTanks.Editor
                 var captive=GameObject.Find("Captive cat crew").GetComponent<SpriteRenderer>();
                 var cage=captive.transform.parent.GetComponent<SpriteRenderer>();
                 Require(cage.sprite==Resources.Load<Sprite>("Events/PrisonerCage")&&captive.sprite!=null,"Rescue uses supplied cage and selected cat artwork.");
-                Require(cage.sortingOrder>captive.sortingOrder&&!cage.transform.Find("Camp Road Sign").gameObject.activeSelf,"Cat must be behind the cage bars, without a camp sign.");
+                Require(cage.sortingOrder>captive.sortingOrder&&cage.transform.Find("Camp Road Sign")==null,"Cat must be behind the cage bars, without a camp sign.");
                 Require(Mathf.Abs(captive.bounds.size.y-1.15f)<.01f,"Captive matches seated player crew size.");
                 var position=game.Artwork.transform.position;game.SetPaused(true);Step(game,1);game.SetPaused(false);
                 Require(game.Artwork.transform.position==position&&captive.gameObject.activeSelf,"Pause freezes the approach without releasing the captive.");
