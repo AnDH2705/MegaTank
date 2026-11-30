@@ -31,13 +31,35 @@ Bảng `balance.unlocks` có sẵn từ bản web gốc (monsters, skills, town,
 
 Kiểm tra: `catalog.json` hợp lệ; biên dịch thử bằng csc của .NET SDK không có lỗi cú pháp và không có lỗi nào ở các tên mới (không có thư viện Unity nên không biên dịch trọn được). Chưa chạy trong Unity.
 
-## Đề xuất hiển thị (chờ duyệt)
+## Đợt 2–4 – hiển thị khóa, popup, chấm đỏ (commit )
 
-Bốn ảnh mockup trong `C:\Users\trieu\Desktop\xem trc\UI-moi`, tên bắt đầu bằng `v12-de-xuat-`: màn chính, Doanh trại, Thành mèo khi còn khóa, và popup "Tính năng mới". Ảnh dựng ngoài Unity trên nền các ảnh xem trước cũ.
+Mockup khóa và popup đã được duyệt (bốn ảnh  trong ). Chấm đỏ thêm theo yêu cầu trong phiên; ảnh xem trước , .
+
+- [FeatureBadges.cs](../Assets/CatTanks/Scripts/FeatureBadges.cs):  gọi ngay sau khi vẽ một nút. Tính năng còn khóa thì phủ mờ, vẽ ổ khóa và nhãn mốc; đã mở thì vẽ chấm đỏ nếu có việc. Các ảnh này không bắt chạm, nên nút bên dưới vẫn nhận chạm và chốt chặn hiện toast.
+- Lối vào có khóa: thanh đáy (Thành mèo, Đấu trường, Nhiệm vụ), Bách khoa, Thử thách, rương AFK, cột mục Doanh trại, tab Đội lưu, ba thẻ nhà ở Thành mèo.  không còn mốc viết cứng.
+- Popup "Tính năng mới" ( trong FeatureUnlocks.cs) tự bật khi về màn chính mà còn tính năng mở rồi nhưng chưa báo. ĐI NGAY đưa tới tính năng đó và coi như đã báo hết phần còn lại; XEM TIẾP / ĐỂ SAU báo lần lượt. Màn kết quả có dòng "MỞ KHÓA: …".
+- Hồ sơ thêm  (đã báo) và  (đã vào), không tăng . Save cũ để null; lần đầu chạy tự điền mọi tính năng đang mở, nên người chơi cũ không bị dồn popup và chấm đỏ.
+- Chấm đỏ:
+
+| Vị trí | Hiện khi |
+| --- | --- |
+| Rương AFK | Treo đủ 30 phút (mốc 60 giây của nút NHẬN sẽ làm chấm gần như luôn sáng) |
+| Nhiệm vụ | Có nhiệm vụ nhận được hoặc rương ngày mở được |
+| Gọi đồng đội | Còn ít nhất 1 vé |
+| Đấu trường | Hôm nay chưa đánh trận nào (đấu trường không giới hạn lượt) |
+| Thẻ mèo | Mèo đó đủ xu và kinh nghiệm để lên cấp, chưa chạm trần, không nằm trong ô cộng hưởng |
+| Kỹ năng | Còn ô trống và có kỹ năng đã mở chưa xếp |
+| Quái thú | Có lồng chưa mở hoặc mốc sưu tầm nhận được |
+| Tính năng vừa mở | Chưa vào lần nào |
+
+  Thanh đáy gom chấm của các mục con (Doanh trại, Thành mèo). Ảnh chấm đỏ là [RedDot.png](../Assets/CatTanks/Resources/Art/Interface/Cats/RedDot.png), vẽ bằng code.
+- Nhiệm vụ ngày: nhiệm vụ của tính năng còn khóa (ví dụ đấu trường trước ải 5) hiện nút "ẢI N" và không tính vào rương ngày, nếu không người chơi mới không mở được rương.
+
+Kiểm tra: biên dịch thử bằng csc không có lỗi cú pháp và không có lỗi nào ở các tên mới; vì thiếu thư viện Unity nên lỗi kiểu trong phần gọi API Unity không bắt được. Chưa chạy trong Unity.
 
 ## Việc còn lại
 
-- Đợt 2: vẽ khóa ở mọi lối vào theo mockup; bỏ mốc viết cứng trong `TownUI.cs`.
-- Đợt 3: `featuresSeen` trong hồ sơ, dòng mở khóa ở màn kết quả, popup "Tính năng mới".
-- Đợt 4: dấu "MỚI", ẩn nút "ĐI" của nhiệm vụ trỏ tới tính năng còn khóa, chỉnh mốc sau khi chơi thử.
-- Cần chạy trong Unity 2022.3.62f2: hồ sơ mới chỉ vào được Hành quân và Doanh trại (Mèo, Đội hình); các lượt `StudioUIValidation` / `MockupGameUIValidation`.
+- Chạy trong Unity 2022.3.62f2: hồ sơ mới chỉ vào được Hành quân và Doanh trại (Mèo, Đội hình); vượt ải 1 → 5 xem dòng mở khóa, popup, ĐI NGAY; hồ sơ cũ không bật popup; các lượt  / .
+- Xem trong game lớp phủ khóa có khớp mép nút không, nhãn mốc có đè chữ nút ở thanh đáy không.
+- Chỉnh mốc trong  sau khi chơi thử.
+- Chưa gộp vào , chưa push.
