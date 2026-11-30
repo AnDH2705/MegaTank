@@ -17,6 +17,7 @@ namespace CatTanks
         [SerializeField] bool useNativeWeaponVfx = true;
         [SerializeField] bool useWebWeaponVfx = true;
         public string page = "march", tab = "cats", modal = "", toast = "";
+        public const string FreshStartPref = "CatTanks.FreshStartEachPlay";
         public int selectedCat, selectedTurret, selectedPet, bookTab, selectedOpponent;
         float toastUntil, soundAt;
         bool resolved;
@@ -38,6 +39,11 @@ namespace CatTanks
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 144;
             db = Catalog.Load(); profile = Profile.Load(db); muted = PlayerPrefs.GetInt("CatTanks.Muted", 0) != 0;
+#if UNITY_EDITOR
+            // Trong Editor, mỗi lần Play bắt đầu bằng hồ sơ mới (bật/tắt ở menu CatTanks > Chơi lại từ đầu mỗi lần Play).
+            // Lượt kiểm thử tự động dùng hồ sơ riêng (TestSavePath) nên không bị đụng tới.
+            if (Profile.TestSavePath == null && UnityEditor.EditorPrefs.GetBool(FreshStartPref, true)) {profile = Profile.New(db); profile.Save();}
+#endif
             var cam = Camera.main;
             if (!cam) {var go = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)); go.tag = "MainCamera"; cam = go.GetComponent<Camera>();}
             cam.backgroundColor = Catalog.Color("#041828"); cam.clearFlags = CameraClearFlags.SolidColor; cam.farClipPlane = 3000;
@@ -59,7 +65,7 @@ namespace CatTanks
         }
         // Ở màn chính pháo đài đứng gần giữa (giới hạn phải của playerX) để không bị các nút hai bên che.
         const float HubFortressX = 550;
-        void RebuildHubScene() {view?.Dispose(); view = new BattleView(Camera.main, profile.selected); Preview();}
+        void RebuildHubScene() {view?.Dispose(); view = new BattleView(Camera.main, db.stages[Mathf.Clamp(profile.selected, 1, db.stages.Count) - 1].Art); Preview();}
         void Preview()
         {
             battle = new Battle(db, profile, profile.selected); battle.playerX = HubFortressX; battle.Step(.001f); view.Render(battle);
@@ -68,8 +74,8 @@ namespace CatTanks
         {
             titleScreen = false;
             modal = ""; paused = false; resolved = false; receipt = null; inBattle = true;
-            battle = new Battle(db, profile, arena ? Mathf.Min(20, Mathf.Max(1, profile.highestCleared)) : profile.selected, classic, arena, selectedOpponent); battle.onFire = PlayShot;
-            view.Dispose(); view = new BattleView(Camera.main, classic ? 1 : battle.stage.index, useNativeWeaponVfx, useWebWeaponVfx);
+            battle = new Battle(db, profile, arena ? Mathf.Min(db.stages.Count, Mathf.Max(1, profile.highestCleared)) : profile.selected, classic, arena, selectedOpponent); battle.onFire = PlayShot;
+            view.Dispose(); view = new BattleView(Camera.main, classic ? 1 : battle.stage.Art, useNativeWeaponVfx, useWebWeaponVfx);
             profile.Save(); view.Render(battle);
         }
         void Update()
@@ -152,12 +158,14 @@ namespace CatTanks
                 Text(x + 54, y + 2, 150, "+" + N(rewards[i].Value), subtitle, 30);
                 Text(x + 54, y + 30, 150, Currency(rewards[i].Key), small, 24);
             }
+            string unlockedLine = UnlockedSummary();
+            if (unlockedLine != null) Text(640, 546, 650, unlockedLine, subtitle, 36, richText: true, size: 24);
             if (Button(310, 594, 430, 86, battle.arena ? "VỀ ĐẤU TRƯỜNG" : "VỀ MÀN CHÍNH", normalSpriteKey: "blue")) ReturnFromBattle();
             Enlarge(24);
-            if (Button(770, 588, 520, 98, won && !battle.classic && !battle.arena && profile.selected < 20 ? "ẢI TIẾP THEO" : "THỬ LẠI", true, true))
+            if (Button(770, 588, 520, 98, won && !battle.classic && !battle.arena && profile.selected < db.stages.Count ? "ẢI TIẾP THEO" : "THỬ LẠI", true, true))
             {
                 bool classic = battle.classic, arena = battle.arena;
-                if (battle.state == BattleState.Won && !classic && !arena && profile.selected < 20) profile.selected++;
+                if (battle.state == BattleState.Won && !classic && !arena && profile.selected < db.stages.Count) profile.selected++;
                 StartBattle(classic, arena);
             }
             Enlarge(30);
@@ -178,7 +186,7 @@ namespace CatTanks
             SettingRow(256, "Âm thanh", "UI/music"); if (TogglePill(256, !muted)) ToggleSound();
             SettingRow(342, "Toàn màn hình", "Interface/Cats/InfoIcon"); if (TogglePill(342, Screen.fullScreen)) Screen.fullScreen = !Screen.fullScreen;
             SettingRow(428, "Giảm chuyển động", "Interface/Cats/Speed"); if (TogglePill(428, reduceMotion)) { reduceMotion = !reduceMotion; PlayerPrefs.SetInt("CatTanks.ReducedMotion", reduceMotion ? 1 : 0); PlayerPrefs.Save(); }
-            if (!inBattle && Button(470, 526, 320, 64, "Thử thách trăng · 6 đợt", normalSpriteKey: "blue")) StartBattle(true);
+            if (!inBattle && Button(470, 526, 320, 64, "Thử thách trăng · 6 đợt", normalSpriteKey: "blue") && FeatureGate("classic")) StartBattle(true);
             if (Button(inBattle ? 470 : 810, 526, inBattle ? 660 : 320, 64, "Xuất hồ sơ JSON")) {profile.Save(); string path = Path.Combine(Application.persistentDataPath, "cattanks-export-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".json"); File.WriteAllText(path, JsonConvert.SerializeObject(profile, Formatting.Indented)); Notify("Đã xuất: " + path);}
             Text(470, 598, 660, "Tiến trình tự lưu trên máy  ·  Esc hoặc chạm ra ngoài để đóng", small, 28, align: TextAnchor.UpperCenter);
             if (Button(470, 638, 660, 80, "LƯU & ĐÓNG", true, true)) {profile.Save(); modal = "";}

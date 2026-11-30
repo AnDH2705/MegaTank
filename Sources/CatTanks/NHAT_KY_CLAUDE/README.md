@@ -14,3 +14,5 @@ Mỗi phiên làm việc có một file, đặt tên theo mẫu `YYYY-MM-DD_<m�
 | 25/11/2026 | [2026-11-25_CHUAN_HOA_ANH.md](2026-11-25_CHUAN_HOA_ANH.md) | Quét và làm sạch ảnh nhân vật/đồ/vũ khí/quái: công cụ Tools/ArtClean, cắt lại 20 quái từ ảnh gốc (đã duyệt, đã áp) |
 | 25/11/2026 | [2026-11-25_TONG_KET_PHIEN.md](2026-11-25_TONG_KET_PHIEN.md) | Tổng kết phiên gameplay + bộ ảnh mới: cân bằng v1 (a52b0fb2), ảnh nhân vật mới/20 mèo/chim chiến (dc81cf37), trạng thái push, việc còn mở |
 | 26/11/2026 | [2026-11-26_MO_PHONG_MAN_CHOI.md](2026-11-26_MO_PHONG_MAN_CHOI.md) | Mô phỏng màn chiến đấu bằng code (không có Unity), chụp ảnh ải 1/3/4 vào Captures/SimBattle, quan sát quái dồn cụm |
+| 30/11/2026 | [2026-11-30_MO_KHOA_TINH_NANG.md](2026-11-30_MO_KHOA_TINH_NANG.md) | Mở dần tính năng theo số ải đã vượt: mốc mở, khóa ở mọi lối vào, popup tính năng mới, chấm đỏ (nhánh feat/mo-khoa-tinh-nang, chưa gộp) |
+| 30/11/2026 | [2026-11-30_RA_SOAT_TIEN_TRINH.md](2026-11-30_RA_SOAT_TIEN_TRINH.md) | Rà soát gameplay và tiến trình: kinh tế không theo kịp độ khó từ ải 10–13, lỗ hổng vòng chơi, phương án 4 đợt; công cụ Tools/BalanceSim/progress.js |

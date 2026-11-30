@@ -62,6 +62,7 @@ namespace CatTanks
                 Enlarge(25);
                 Text(x+14,y+10,80,"Lv "+c.level,subtitle,32);
                 Text(x+92,y+6,94,new string('★',rank),title,36,align:TextAnchor.UpperRight,size:22);
+                RedDot(x,y,196,CanLevelCat(c));
             }
             if(shown==0)Text(140,440,1036,"Chưa có mèo vai trò "+RoleName(rosterRole)+". Gọi thêm đồng đội ở Thành mèo.",label,40,align:TextAnchor.UpperCenter);
 
@@ -79,9 +80,11 @@ namespace CatTanks
             };
             for(int i=0;i<keys.Length;i++)
             {
-                if(IllustratedButton(1214,226+i*110,270,100,names[i]+"\n"+info[i],"Interface/Cats/Tab-"+keys[i])){tab=keys[i];scroll=Vector2.zero;}
+                string gate=keys[i]=="squad"?null:keys[i];
+                if(IllustratedButton(1214,226+i*110,270,100,names[i]+"\n"+(FeatureOpen(gate)?info[i]:FeatureLockText(gate)),"Interface/Cats/Tab-"+keys[i])){tab=keys[i];scroll=Vector2.zero;}
                 if(!dispatchOnly&&lastButton.layout)lastButton.layout.iconSize=74;
                 Enlarge(24);
+                FeatureBadge(1214,226+i*110,270,100,gate,keys[i]=="skills"?DotSkills:keys[i]=="monsters"?DotMonsters:keys[i]=="squad"&&FeatureNew("presets"),LockLabel.None);
             }
             BottomNav();
         }

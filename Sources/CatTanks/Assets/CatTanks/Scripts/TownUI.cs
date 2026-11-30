@@ -15,7 +15,6 @@ namespace CatTanks
 
         string TownViewKey()=>tab switch{"summon"=>TavernView,"shop"=>StoreView,"arena"=>PvpView,_=>TownHubView};
         string TownTitle=>tab switch{"summon"=>SummonTabLabel,"shop"=>"Tiếp tế","arena"=>"Đấu trường",_=>"Thành mèo"};
-        bool TownUnlocked(int stage)=>profile.highestCleared>=stage;
 
         const float TownArtworkX = 1600f / 1672f;
         const float TownArtworkY = 900f / 941f;
@@ -43,9 +42,9 @@ namespace CatTanks
             string[] names={SummonTabLabel,"Tiếp tế","Đấu trường"};
             string[] status=
             {
-                TownUnlocked(4)?$"{profile.Get("summonScroll")} vé · còn {10-profile.pityElite} lượt đến <color=#ffe45b>Elite</color>":"Mở sau ải 4",
-                TownUnlocked(3)?"Hàng làm mới mỗi ngày":"Mở sau ải 3",
-                TownUnlocked(5)?$"{profile.rating} điểm · {profile.Get("arenaToken")} huy hiệu":"Mở sau ải 5"
+                FeatureOpen("summon")?$"{profile.Get("summonScroll")} vé · còn {10-profile.pityElite} lượt đến <color=#ffe45b>Elite</color>":FeatureLockText("summon"),
+                FeatureOpen("shop")?"Hàng làm mới mỗi ngày":FeatureLockText("shop"),
+                FeatureOpen("arena")?$"{profile.rating} điểm · {profile.Get("arenaToken")} huy hiệu":FeatureLockText("arena")
             };
             for (int i = 0; i < TownCardBounds.Length; i++)
             {
@@ -59,6 +58,7 @@ namespace CatTanks
                     status[i], subtitle, 55 * TownArtworkY, richText: true, align: TextAnchor.MiddleCenter, size: 25);
                 Text((card.center.x - 129) * TownArtworkX, 688 * TownArtworkY, 258 * TownArtworkX,
                     names[i], subtitle, 61 * TownArtworkY, align: TextAnchor.MiddleCenter, size: 32);
+                TownCardBadge(card, tabs[i], i == 0 ? DotSummon : i == 2 && DotArena);
             }
             BottomNav(townArtwork: true);
         }
@@ -86,7 +86,7 @@ namespace CatTanks
         // ---- Gọi đồng đội: linh vật lớn ở giữa, bảo hiểm Elite, hai nút gọi ở đáy ----
         void TavernUI()
         {
-            bool unlocked=TownUnlocked(4);
+            bool unlocked=FeatureOpen("summon");
             Text(130,108,1100,"Một tín hiệu. Một đồng đội mới.",title,55);
             Text(130,166,1340,unlocked?"Bảo đảm mèo Elite sau 10 lượt. Bản sao giúp đồng đội thăng bậc.":"MỞ KHÓA SAU ẢI 4 • Nâng cấp ba mèo đầu tiên trong Doanh trại để tiến xa hơn.",label,36);
             Surface(230,214,1140,430,Color.white,catsFrame:"Roster");
@@ -132,7 +132,7 @@ namespace CatTanks
                 Art(x+14,y+14,76,76,RewardIcon(v.item)??"item-"+v.item);
                 Text(x+100,y+14,152,v.name,subtitle,52,size:24);
                 Text(x+100,y+72,152,$"Còn {v.limit-bought}/{v.limit}",small,26);
-                bool open=TownUnlocked(3);
+                bool open=FeatureOpen("shop");
                 bool canBuy=open&&bought<v.limit&&profile.Get(v.currency)>=v.price;
                 string caption=!open?"MỞ SAU ẢI 3":bought>=v.limit?"HẾT HÔM NAY":Cost((v.currency,v.price));
                 if(Button(x+14,y+132,236,54,caption,canBuy,true))
@@ -143,7 +143,7 @@ namespace CatTanks
         // ---- Đấu trường: hồ sơ bên trái, danh sách đối thủ bên phải ----
         void PvpUI()
         {
-            bool unlocked=TownUnlocked(5);
+            bool unlocked=FeatureOpen("arena");
             Surface(118,112,440,660,Color.white,catsFrame:"Detail");
             Art(198,136,280,240,MascotArt("mascot_commander"));
             Text(138,384,400,profile.name,title,56,align:TextAnchor.UpperCenter,size:36);
@@ -151,7 +151,7 @@ namespace CatTanks
             Surface(150,500,376,64,Color.white,catsFrame:"Ink");
             Art(166,508,48,48,"item-arenaToken");
             Text(224,516,290,$"{profile.Get("arenaToken")} huy hiệu",subtitle,36);
-            Text(150,582,376,unlocked?"Đối thủ mô phỏng dùng đội quái theo tiến độ, có AI kỹ năng. Điểm tính theo rating đối thủ. Tối đa 40 huy hiệu mỗi ngày.":"VƯỢT ẢI 5 ĐỂ MỞ KHÓA ĐẤU TRƯỜNG",small,170);
+            Text(150,582,376,unlocked?"Đối thủ mô phỏng dùng đội quái theo tiến độ, có AI kỹ năng. Điểm tính theo rating đối thủ. Tối đa 40 huy hiệu mỗi ngày; xu và bụi cho 5 trận thắng đầu.":"VƯỢT ẢI 5 ĐỂ MỞ KHÓA ĐẤU TRƯỜNG",small,170);
 
             Text(586,112,700,"Chọn đối thủ",title,55);
             for(int i=0;i<Opponent.All.Length;i++)
@@ -172,41 +172,51 @@ namespace CatTanks
         void QuestBoardUI()
         {
             profile.RefreshDay();
-            string[] ids={"idle","wins","upgrade","capture","pvp"};
+            string[] ids=QuestIds;
             string[] names={"Thu nhận chiến lợi phẩm AFK","Thắng 3 trận hành quân","Nâng cấp đồng đội hoặc pháo","Mở lồng hoặc bắt một quái","Tham gia một trận đấu trường"};
             string[] icons={"Chest_Gold","Battle","item-catXp","item-beastCage","Badge_Crown"};
-            bool complete=ids.All(profile.claimed.Contains),bonus=profile.claimed.Contains("bonus");
-            int done=ids.Count(profile.claimed.Contains);
+            // Nhiệm vụ của tính năng còn khóa không tính vào rương ngày.
+            var counted=ids.Where(QuestCounts).ToList();
+            bool complete=counted.All(profile.claimed.Contains),bonus=profile.claimed.Contains("bonus");
+            int done=counted.Count(profile.claimed.Contains),total=Mathf.Max(1,counted.Count);
 
             Surface(118,108,1364,128,Color.white,catsFrame:"Ink");
             Art(136,116,112,112,"item-afkChest");
             Text(266,118,500,"RƯƠNG NGÀY",title,48,size:34);
-            Text(266,164,620,"800 xu · 20 ngọc · 200 bụi · 1 vé · 10 thức ăn",small,26);
-            Bar(266,196,640,24,done/5f,gold);
-            Text(920,190,240,$"{done} / 5 NHIỆM VỤ",subtitle,36);
+            int chestCoins=StageScaled("coins",3,800),chestDust=StageScaled("spiritDust",3,200),questCoins=StageScaled("coins",.3f,40),questXp=StageScaled("catXp",.3f,10);
+            Text(266,164,620,$"{CompactNumber(chestCoins)} xu · 20 ngọc · {CompactNumber(chestDust)} bụi · 1 vé · 10 thức ăn",small,26);
+            Bar(266,196,640,24,done/(float)total,gold);
+            Text(920,190,240,$"{done} / {total} NHIỆM VỤ",subtitle,36);
             if(Button(1200,140,262,70,bonus?"ĐÃ NHẬN":complete?"MỞ RƯƠNG":"CHƯA ĐỦ",complete&&!bonus,complete&&!bonus))
-            {profile.claimed.Add("bonus");profile.Grant(new Dictionary<string,int>{{"coins",800},{"spiritDust",200},{"gem",20},{"summonScroll",1},{"monsterChow",10},{"accountXp",150}});Changed("Đã nhận rương ngày");}
+            {profile.claimed.Add("bonus");profile.Grant(new Dictionary<string,int>{{"coins",chestCoins},{"spiritDust",chestDust},{"gem",20},{"summonScroll",1},{"monsterChow",10},{"accountXp",150}});Changed("Đã nhận rương ngày");}
             Enlarge(24);
 
             for(int i=0;i<5;i++)
             {
                 float y=250+i*104;int need=i==1?3:1,n=profile.daily.TryGetValue(ids[i],out int v)?v:0;
-                bool claimed=profile.claimed.Contains(ids[i]),ready=n>=need&&!claimed;
+                bool claimed=profile.claimed.Contains(ids[i]),ready=n>=need&&!claimed,lockedQuest=!QuestCounts(ids[i]);
                 Surface(118,y,1364,96,Color.white,catsFrame:ready?"Roster":"Detail");
                 Art(138,y+13,70,70,icons[i]);
                 Text(226,y+10,640,names[i],subtitle,36);
                 Bar(226,y+56,420,20,Mathf.Min(n,need)/(float)need,cyan);
                 Text(660,y+52,100,$"{Mathf.Min(n,need)}/{need}",small,28);
-                Art(800,y+24,46,46,RewardIcon("coins"));Text(852,y+32,70,"40",subtitle,36);
-                Art(930,y+24,46,46,"item-catXp");Text(982,y+32,70,"10",subtitle,36);
-                if(Button(1220,y+18,242,60,claimed?"ĐÃ NHẬN":ready?"NHẬN":"ĐI",!claimed,ready,ready?"button":"blue"))
+                Art(800,y+24,46,46,RewardIcon("coins"));Text(852,y+32,70,CompactNumber(questCoins),subtitle,36);
+                Art(930,y+24,46,46,"item-catXp");Text(982,y+32,70,CompactNumber(questXp),subtitle,36);
+                if(Button(1220,y+18,242,60,claimed?"ĐÃ NHẬN":ready?"NHẬN":lockedQuest?"ẢI "+FeatureStage(QuestFeature(ids[i])):"ĐI",!claimed&&(ready||!lockedQuest),ready,ready?"button":"blue"))
                 {
-                    if(ready){profile.claimed.Add(ids[i]);profile.Add("coins",40);profile.Add("catXp",10);Changed("Đã nhận thưởng nhiệm vụ");}
+                    if(ready){profile.claimed.Add(ids[i]);profile.Add("coins",questCoins);profile.Add("catXp",questXp);Changed("Đã nhận thưởng nhiệm vụ");}
                     else GoToQuest(ids[i]);
                 }
                 Enlarge(24);
             }
             BottomNav();
+        }
+        // Thưởng nhiệm vụ và rương ngày tính theo thưởng vượt ải lần đầu của ải cao nhất đã qua, để không lỗi thời khi đi sâu.
+        int StageScaled(string key,float factor,int min)
+        {
+            var stage=db.stages[Mathf.Clamp(profile.highestCleared,1,db.stages.Count)-1];
+            int basis=stage.firstClearRewards.TryGetValue(key,out int v)?v:0;
+            return Mathf.Max(min,Mathf.RoundToInt(basis*factor/10f)*10);
         }
         // Nút ĐI đưa tới nơi làm nhiệm vụ.
         void GoToQuest(string id)

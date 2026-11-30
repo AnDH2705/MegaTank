@@ -63,7 +63,7 @@ namespace CatTanks.Editor
                 await Task.Delay(300);
                 Check(File.Exists(smoke)&&(string)JObject.Parse(File.ReadAllText(smoke))["verdict"]=="PASS","Existing 36 UI smoke checks pass on the new Canvas");
 
-                game.profile=Profile.New(game.db);game.profile.accountLevel=40;game.profile.highestCleared=20;
+                game.profile=Profile.New(game.db);game.profile.accountLevel=40;game.profile.highestCleared=game.db.stages.Count;
                 foreach(var item in new[]{"coins","catXp","spiritDust","forgeStone","monsterChow","soulEssence","relicStone"})game.profile.Add(item,100000);
                 game.profile.Add("summonScroll",20);game.profile.Add("gem",10000);game.profile.Add("skillCore",50);
                 await Page(game,"march");
@@ -76,11 +76,11 @@ namespace CatTanks.Editor
                     "Chapter map shows five stage nodes with artwork");
                 game.profile.highestCleared = 0;
                 await Show(game);
-                var stageTwo = stageCards.Single(l => l.icon.sprite.name == "stage-02");
+                var stageTwo = stageCards.Single(l => l.label && l.label.text == "02");
                 Check(stageTwo.badge.sprite == Resources.Load<Sprite>("Art/Interface/IconRefresh/Lock"), "Locked stage shows the refreshed lock badge");
                 ClickBinding(game, "button::360:440", false);
                 Check(game.profile.selected == 1, "Locked stage node cannot change the selection");
-                game.profile.highestCleared = 20;
+                game.profile.highestCleared = game.db.stages.Count;
                 await Show(game);
                 ClickBinding(game, "button::360:440");await Show(game);Click(game,"CHỌN ẢI NÀY");await Show(game);
                 Check(game.profile.selected == 2 && game.modal == "", "Stage node + CHỌN ẢI NÀY selects its stage");
@@ -118,7 +118,7 @@ namespace CatTanks.Editor
                 input.SetTextWithoutNotify("Mockup UI test");input.onEndEdit.Invoke("Mockup UI test");
                 Check(game.profile.name=="Mockup UI test"&&Profile.Load(game.db).name=="Mockup UI test","Name input persists to the isolated test profile");
                 await Page(game,"march");
-                string stageArt=$"stage-{game.profile.selected:00}";
+                string stageArt=$"stage-{game.db.stages[game.profile.selected-1].Art:00}";
                 Check(game.CanvasRoot.GetComponentsInChildren<Image>().Any(i=>i.sprite&&i.sprite.name==stageArt),"March shows the selected stage artwork");
                 Click(game,"XUẤT KÍCH");await Show(game);
                 Check(game.modal=="prebattle","Deploy action opens the prebattle prefab");

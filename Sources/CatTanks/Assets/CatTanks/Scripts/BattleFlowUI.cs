@@ -21,11 +21,15 @@ namespace CatTanks
             if(mapChapter<0||mapChapter>=chapters)mapChapter=Mathf.Clamp((profile.selected-1)/StagesPerChapter,0,chapters-1);
             if(mapPick<0||mapPick>=db.stages.Count)mapPick=profile.selected-1;
             PopupFrame(130,80,1340,760,"Bản đồ chiến dịch",true);
-            for(int c=0;c<chapters;c++)
+            // Nhiều chương: mỗi lần hiện 4 tab, ‹ › lật sang nhóm 4 chương kế.
+            int tabBase=mapChapter/4*4;
+            if(Button(166,128,40,52,"‹",tabBase>0,normalSpriteKey:"blue")){mapChapter=tabBase-4;mapPick=mapChapter*StagesPerChapter;}
+            for(int k=0;k<4&&tabBase+k<chapters;k++)
             {
-                bool open=c*StagesPerChapter<=profile.highestCleared;
-                if(TabButton(170+c*230,128,220,52,"CHƯƠNG "+(c+1),mapChapter==c,open?null:"Lock")){mapChapter=c;mapPick=c*StagesPerChapter;}
+                int c=tabBase+k;bool open=c*StagesPerChapter<=profile.highestCleared;
+                if(TabButton(214+k*206,128,196,52,"CHƯƠNG "+(c+1),mapChapter==c,open?null:"Lock")){mapChapter=c;mapPick=c*StagesPerChapter;}
             }
+            if(Button(1040,128,40,52,"›",tabBase+4<chapters,normalSpriteKey:"blue")){mapChapter=tabBase+4;mapPick=mapChapter*StagesPerChapter;}
             Text(1110,140,330,$"{profile.highestCleared} / {db.stages.Count} ải đã qua",small,30,align:TextAnchor.UpperRight);
 
             // Đường đi các ải trong chương: chấm nối giữa các nút, ải trùm lớn ở cuối.
