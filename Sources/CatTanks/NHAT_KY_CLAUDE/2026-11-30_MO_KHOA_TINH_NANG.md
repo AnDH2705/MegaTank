@@ -63,3 +63,12 @@ Thanh đáy gom chấm của các mục con (Doanh trại, Thành mèo). Ảnh c
 - Xem trong game lớp phủ khóa có khớp mép nút không, nhãn mốc có đè chữ nút ở thanh đáy không.
 - Chỉnh mốc trong `balance.unlocks` sau khi chơi thử.
 - Chưa gộp vào `main`, chưa push.
+
+## Chơi lại từ đầu mỗi lần Play trong Editor
+
+Theo yêu cầu: mỗi lần bấm Play trong Unity Editor, game bắt đầu bằng hồ sơ mới (chỉ số, tài nguyên và mở khóa như người chơi mới), để thử luồng mở dần tính năng.
+
+- `CatTanksGame.Awake` (chỉ trong `UNITY_EDITOR`): nếu tùy chọn đang bật thì thay hồ sơ vừa nạp bằng `Profile.New` và lưu luôn.
+- Bật/tắt ở menu **CatTanks > Chơi lại từ đầu mỗi lần Play** ([FreshStartMenu.cs](../Assets/CatTanks/Editor/FreshStartMenu.cs)); mặc định bật, lưu trong EditorPrefs của máy.
+- Hồ sơ đang có trong Editor bị ghi đè mỗi lần Play (bản trước đó chỉ còn ở file `.bak` cho tới lần Play kế tiếp). Muốn giữ tiến trình thì tắt tùy chọn trước.
+- Bản build và các lượt kiểm thử tự động dùng `-catTanksTestProfile` không bị ảnh hưởng.

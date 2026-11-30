@@ -17,6 +17,7 @@ namespace CatTanks
         [SerializeField] bool useNativeWeaponVfx = true;
         [SerializeField] bool useWebWeaponVfx = true;
         public string page = "march", tab = "cats", modal = "", toast = "";
+        public const string FreshStartPref = "CatTanks.FreshStartEachPlay";
         public int selectedCat, selectedTurret, selectedPet, bookTab, selectedOpponent;
         float toastUntil, soundAt;
         bool resolved;
@@ -38,6 +39,11 @@ namespace CatTanks
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 144;
             db = Catalog.Load(); profile = Profile.Load(db); muted = PlayerPrefs.GetInt("CatTanks.Muted", 0) != 0;
+#if UNITY_EDITOR
+            // Trong Editor, mỗi lần Play bắt đầu bằng hồ sơ mới (bật/tắt ở menu CatTanks > Chơi lại từ đầu mỗi lần Play).
+            // Lượt kiểm thử tự động dùng hồ sơ riêng (TestSavePath) nên không bị đụng tới.
+            if (Profile.TestSavePath == null && UnityEditor.EditorPrefs.GetBool(FreshStartPref, true)) {profile = Profile.New(db); profile.Save();}
+#endif
             var cam = Camera.main;
             if (!cam) {var go = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)); go.tag = "MainCamera"; cam = go.GetComponent<Camera>();}
             cam.backgroundColor = Catalog.Color("#041828"); cam.clearFlags = CameraClearFlags.SolidColor; cam.farClipPlane = 3000;
