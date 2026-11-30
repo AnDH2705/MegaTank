@@ -211,7 +211,7 @@ GameObject:
   - component: {fileID: 8160580182256755550}
   - component: {fileID: 1739948587163343259}
   m_Layer: 0
-  m_Name: FlyingEnemy1Vehicle
+  m_Name: FlyingEnemyPropeller1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -282,10 +282,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   stats:
     armor: 0
-    evasion: 20
+    evasion: 30
     criticalChanceReduction: 0
     criticalDamageReduction: 0
-    id: FlyingEnemy1
+    id: FlyingEnemyPropeller1
     kind: 1
     baseHealth: 30
     baseHealthGrow: 1.5
@@ -305,7 +305,7 @@ MonoBehaviour:
     artworkPrefab: {fileID: 8160580182256755550}
     commandoPrefab: {fileID: 0}
     melee: 0
-    artworkWidth: 2.4
+    artworkWidth: 2.2
     scale: 1
     weapon:
       reloadSpeed: 100
@@ -325,7 +325,7 @@ MonoBehaviour:
       criticalDamageGrow: 0
       reserveCapacity: 9
       reserveCapacityGrow: 0
-      range: 7.5
+      range: 8
       rangeGrow: 0
       salvoSize: 3
       salvoSizeGrow: 0

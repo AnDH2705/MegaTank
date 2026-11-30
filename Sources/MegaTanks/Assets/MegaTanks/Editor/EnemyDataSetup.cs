@@ -25,7 +25,7 @@ namespace MegaTanks.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.SaveScene(scene);
             AssetDatabase.SaveAssets();
-            Debug.Log("MEGATANKS_ENEMY_DATA_OK: FlyingEnemy1 and GroundEnemy1 data asset linked to scene.");
+            Debug.Log("MEGATANKS_ENEMY_DATA_OK: FlyingEnemyPropeller1 and GroundEnemy1 data asset linked to scene.");
         }
     }
 }

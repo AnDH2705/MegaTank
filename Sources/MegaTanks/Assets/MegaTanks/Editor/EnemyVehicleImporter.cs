@@ -23,7 +23,7 @@ namespace MegaTanks.Editor
             var database = AssetDatabase.LoadAssetAtPath<EnemyDataManager>(EnemyDataSetup.AssetPath);
             if (database == null) throw new InvalidOperationException("Enemy data manager is missing.");
             ImportVehicle("car", "GroundEnemy1", 2.2f, database);
-            ImportVehicle("plane", "FlyingEnemy1", 2.4f, database);
+            ImportVehicle("plane", "FlyingEnemyPropeller1", 2.4f, database, "FlyingEnemyPropeller1");
             EditorUtility.SetDirty(database);
             AssetDatabase.SaveAssets();
             Debug.Log("MEGATANKS_ENEMY_ART_OK: car/plane layered prefabs, custom pivots, 12-frame propeller, muzzle sockets and enemy definitions linked.");
@@ -48,7 +48,7 @@ namespace MegaTanks.Editor
             importer.SaveAndReimport();
         }
 
-        static void ImportVehicle(string folder, string id, float width, EnemyDataManager database)
+        static void ImportVehicle(string folder, string id, float width, EnemyDataManager database,string assetName=null)
         {
             var definition=database.Get(id).Copy();
             var manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(ArtRoot + folder + "/parts_manifest.json"));
@@ -65,7 +65,7 @@ namespace MegaTanks.Editor
                     frames[i] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 }
             }
-            var root = new GameObject(id + " Vehicle Art");
+            var root = new GameObject(assetName ?? id + " Vehicle Art");
             try
             {
                 SpriteRenderer propeller = null;
@@ -89,7 +89,7 @@ namespace MegaTanks.Editor
                 definition.artworkPrefab=root.GetComponent<EnemyVehicleArtwork>();
                 if(firstImport)definition.artworkWidth=width;
                 root.AddComponent<EnemyStatsProfile>().stats=definition;
-                string path = PrefabRoot + id + "Vehicle.prefab";
+                string path = PrefabRoot + (assetName ?? id + "Vehicle") + ".prefab";
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 var profile=AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<EnemyStatsProfile>();
                 var profiles=database.enemyPrefabs.Where(p=>p!=null&&p.stats.id!=id).ToList();profiles.Add(profile);database.enemyPrefabs=profiles.ToArray();

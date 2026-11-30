@@ -1,0 +1,12 @@
+Source: D:/SeagullGame/MegaTanks/MegaTank/Art/Asset/Enemies/Dog_MG_Helicopter_v1
+Original pilot runtime: D:/SeagullGame/MegaTanks/MegaTank/Art/Anim/dog pilot/spine_v1/runtime
+
+Imported supplied parts, metadata and assembly documentation without generating replacement artwork.
+Pilot uses the original Spine JSON/atlas/texture, default skin, sit_drive and sit_fire animations.
+Assembly follows metadata pivots, native layer dimensions, draw order and gun muzzle/socket positions.
+Nine mechanical sprite layers are active. The stopped main-rotor sprite is retained but the circular blur texture is used in flight.
+Main rotor rotates beneath a fixed 0.165-height projection to preserve its horizontal ellipse.
+Existing MG projectile, muzzle flash, impact and ordinary enemy defeat effects are reused.
+
+Assembly/import source: Assets/MegaTanks/Editor/HelicopterEnemySetup.cs
+Runtime animation/aiming: Assets/MegaTanks/Scripts/HelicopterArtwork.cs

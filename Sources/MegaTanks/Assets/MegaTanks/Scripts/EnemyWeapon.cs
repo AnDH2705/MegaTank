@@ -7,6 +7,7 @@ namespace MegaTanks
         EnemyEntity owner;
         EnemyWeaponStats stats;
         Transform barrel;
+        HelicopterArtwork helicopter;
         float cooldown;
         int remainingShots;
         public int ShotsFired { get; private set; }
@@ -21,6 +22,7 @@ namespace MegaTanks
         public void Configure(EnemyEntity enemy, EnemyWeaponStats data)
         {
             owner = enemy;
+            helicopter=owner.Artwork!=null?owner.Artwork.GetComponent<HelicopterArtwork>():null;
             stats = data.Copy();Ammo=MaxAmmo;ShotsFired=MeleeAttacks=remainingShots=0;cooldown=0;
             barrel = new GameObject("Enemy weapon").transform;
             barrel.SetParent(transform, false);
@@ -49,6 +51,7 @@ namespace MegaTanks
                 if (!Ballistics2D.TryIntercept(origin, aim, targetVelocity, stats.projectileSpeed,
                     stats.gravity, out Vector2 velocity)) return;
                 barrel.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
+                helicopter?.Aim(velocity);
             }
             if (cooldown > 0) return;
             if (remainingShots == 0) remainingShots = Mathf.Max(1, stats.salvoSize);
@@ -61,6 +64,7 @@ namespace MegaTanks
             shell.Initialize(muzzle, barrel.right, stats.projectileSpeed, stats.damage,
                 heavy ? new Color(1, .45f, .2f) : new Color(1, .3f, .4f), heavy, stats.range, stats.gravity, ProjectileTeam.Enemy, combatStats:stats);
             ShotsFired++;
+            helicopter?.Fire();
             if(owner.CommandoArtwork!=null){owner.CommandoArtwork.Face(aim.x-transform.position.x);owner.CommandoArtwork.Attack();}
             if(game.Vfx.Muzzle(owner.Artwork!=null?owner.Artwork.Muzzle:barrel,barrel.right,heavy)==null)
                 game.Flash(muzzle, new Color(1, .55f, .3f), heavy ? .3f : .15f);

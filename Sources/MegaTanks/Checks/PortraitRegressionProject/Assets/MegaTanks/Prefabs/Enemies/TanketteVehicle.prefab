@@ -464,7 +464,7 @@ MonoBehaviour:
     artworkPrefab: {fileID: 4280490156263278910}
     commandoPrefab: {fileID: 0}
     melee: 0
-    artworkWidth: 2.2
+    artworkWidth: 2.4
     scale: 1
     weapon:
       reloadSpeed: 100
@@ -475,7 +475,7 @@ MonoBehaviour:
       criticalDamage: 0
       damageType: 0
       type: 1
-      damage: 14
+      damage: 15
       damageGrow: 0.5
       damageBonusGrow: 0
       accuracyGrow: 1

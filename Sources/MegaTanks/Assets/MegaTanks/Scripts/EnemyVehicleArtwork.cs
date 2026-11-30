@@ -10,6 +10,7 @@ namespace MegaTanks
         [SerializeField] Sprite[] propellerFrames;
         [SerializeField] bool groundVehicle;
         SpriteRenderer[] renderers;
+        Color[] restColors;
         EnemyEntity owner;
         float propellerTime;
         bool flashing;
@@ -30,6 +31,7 @@ namespace MegaTanks
         {
             owner = enemy;
             renderers = GetComponentsInChildren<SpriteRenderer>();
+            restColors=System.Array.ConvertAll(renderers,renderer=>renderer.color);
             float scale = Mathf.Max(.1f, width) / WorldBounds().size.x;
             transform.localScale = new Vector3(enemy.ApproachDirection*scale, scale, scale);
             Bounds bounds = WorldBounds();
@@ -48,13 +50,14 @@ namespace MegaTanks
                 bounds = WorldBounds();
             }
             OwnerLocalBounds = new Bounds(enemy.transform.InverseTransformPoint(bounds.center), bounds.size);
+            GetComponent<HelicopterArtwork>()?.Attach(enemy);
         }
 
         public void SetHitFlash(bool value)
         {
             if (flashing == value) return;
             flashing = value;
-            foreach (var renderer in renderers) renderer.color = value ? new Color(1, .45f, .45f) : Color.white;
+            for(int i=0;i<renderers.Length;i++)renderers[i].color=value?new Color(1,.45f,.45f,restColors[i].a):restColors[i];
         }
 
         void Update()

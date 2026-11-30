@@ -47,7 +47,7 @@ namespace MegaTanks.Editor
                         sourceBefore=JsonUtility.ToJson(definition);carBefore=JsonUtility.ToJson(original);
                         Require(game.EnemyDatabase.Get(EnemyKind.Ground).id=="GroundEnemy1","Adding the tankette must preserve the default car.");
                         Require(game.EnemyDatabase.Definitions.Count(d=>d.id==TanketteSetup.EnemyId)==1,"Tankette identity must be unique.");
-                        Near(definition.ScaledArtworkWidth,original.ScaledArtworkWidth,"Tankette must use the car's size");Near(definition.armor,3,"Tankette light armor");
+                        Require(definition.ScaledArtworkWidth>original.ScaledArtworkWidth,"Tankette needs a wider hull to match its smaller illustrated pilot to the car's pilot");Near(definition.armor,3,"Tankette light armor");
                         Require(definition.armor<6&&definition.baseSpeed<original.baseSpeed,"Tankette must have penetrable light armor and move slightly slower.");
                         Near(definition.baseHealth,original.baseHealth,"Tankette preserves the car's base HP");
                         Require(definition.weapon.type==EnemyWeaponType.Cannon&&definition.weapon.salvoSize==1,"Tankette must use a single-shot cannon.");
@@ -69,7 +69,8 @@ namespace MegaTanks.Editor
                         float x=game.TankAimPoint.x;
                         car=game.SpawnEnemy("GroundEnemy1",new Vector2(x+20,BattleGame.GroundHeight));tankette=game.SpawnEnemy(TanketteSetup.EnemyId,new Vector2(x+25,BattleGame.GroundHeight));
                         car.enabled=car.Weapon.enabled=tankette.enabled=tankette.Weapon.enabled=false;
-                        Near(car.GetComponent<Collider2D>().bounds.size.x,tankette.GetComponent<Collider2D>().bounds.size.x,"Actual grounded vehicle sizes must match");
+                        Near(car.GetComponent<Collider2D>().bounds.size.x,car.Data.ScaledArtworkWidth,"Car collider must fit its pilot-matched artwork width");
+                        Near(tankette.GetComponent<Collider2D>().bounds.size.x,tankette.Data.ScaledArtworkWidth,"Tankette collider must fit its pilot-matched artwork width");
                         Near(tankette.GetComponent<Collider2D>().bounds.min.y,BattleGame.GroundHeight,"Tankette track must rest on ground");
                         Require(tankette.Artwork.transform.localScale.x<0&&tankette.Artwork.Muzzle.position.x<tankette.transform.position.x,"Tankette gun/art must face the approaching player.");
                         wheels=tankette.Artwork.GetComponentsInChildren<SpriteRenderer>().Where(r=>r.name.StartsWith("Tankette road wheel")).Select(r=>r.transform).ToArray();

@@ -17,10 +17,10 @@ MonoBehaviour:
   artworkPrefab: {fileID: 5669496337232274860, guid: 899865886f9c61e4fad1444be6996cb2, type: 3}
   armorSlots: 2
   stats:
-    armor: 0
+    armor: 2
     evasion: 0
     criticalChanceReduction: 0
     criticalDamageReduction: 0
-    maxHull: 200
-    advanceSpeed: 0.25
+    maxHull: 300
+    advanceSpeed: 0.5
     scale: 0.75
