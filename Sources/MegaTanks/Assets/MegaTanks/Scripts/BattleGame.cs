@@ -850,7 +850,8 @@ namespace MegaTanks
         const float CampStopClearance = .35f;
         SpriteRenderer campTent;
         GameObject campMedicalEmblem;
-        float campApproachStartX, campStopX, campDepartureDistance, campDepartureSpeed;
+        float campApproachStartX, campStopX, campDepartureDistance;
+        float CampTravelSpeed => TankAdvanceSpeed > 0 ? 4f * TankAdvanceSpeed : 1f;
         float CampDistanceToClear => campTent == null || !campTent.gameObject.activeSelf ? 0 : Mathf.Max(0, campTent.bounds.max.x - battleCamera.ViewportToWorldPoint(new Vector3(0, .5f, 0)).x + CampViewportClearance);
         public float CampDepartureProgress => campDepartureDistance > 0 ? Mathf.Clamp01(1 - CampDistanceToClear / campDepartureDistance) : 1;
         public float CampApproachProgress => campTent != null && campTent.gameObject.activeSelf
@@ -912,7 +913,7 @@ namespace MegaTanks
         {
             if (campTent == null || !campTent.gameObject.activeSelf) ShowCamp();
             // A tank configured with zero combat speed must still reach the event.
-            float speed = TankAdvanceSpeed > 0 ? 4f * TankAdvanceSpeed : 1f;
+            float speed = CampTravelSpeed;
             float distance = Mathf.Max(0, campStopX - Artwork.transform.position.x);
             float timeToStop = distance / speed;
             bool arrived = seconds >= timeToStop;
@@ -933,16 +934,14 @@ namespace MegaTanks
             if (campTent != null) campTent.gameObject.SetActive(false);
         }
 
-        internal void BeginCampDeparture(float targetSeconds)
+        internal void BeginCampDeparture()
         {
             campDepartureDistance = CampDistanceToClear;
-            // Clear the complete landmark and transparent canvas in about one second, even with zero combat speed.
-            campDepartureSpeed = Mathf.Max(4 * Mathf.Max(0, TankAdvanceSpeed), campDepartureDistance / Mathf.Max(.1f, targetSeconds));
         }
         internal bool AdvanceBetweenBattles(float seconds)
         {
             float remaining = CampDistanceToClear;
-            MoveTankForward(Mathf.Min(remaining, campDepartureSpeed * seconds), seconds);
+            MoveTankForward(Mathf.Min(remaining, CampTravelSpeed * seconds), seconds);
             return CampDistanceToClear <= .001f;
         }
 

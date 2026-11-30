@@ -22,7 +22,7 @@ namespace MegaTanks.Editor
         static void Entered(PlayModeStateChange state)
         {
             if(state!=PlayModeStateChange.EnteredPlayMode)return;EditorApplication.playModeStateChanged-=Entered;int result=0;
-            try{Check(BattleGame.Instance);Require(!errors,"No runtime errors");File.WriteAllText(Path.Combine(output,"validation.txt"),"PASS: Thai-edit tent/workshop sprites, repair emblem, no roadside boards, real reward choices, opaque departure, offscreen-before-hide, camera tracking, pause, zero combat speed, wide and resized camera, all six event types. Saves restored.");}
+            try{Check(BattleGame.Instance);Require(!errors,"No runtime errors");File.WriteAllText(Path.Combine(output,"validation.txt"),"PASS: Thai-edit tent/workshop sprites, repair emblem, no roadside boards, real reward choices, matching approach/departure speed, opaque departure, offscreen-before-hide, camera tracking, pause, zero combat speed, wide and resized camera, all six event types. Saves restored.");}
             catch(Exception e){File.AppendAllText(Path.Combine(output,"errors.txt"),e+"\n");File.WriteAllText(Path.Combine(output,"validation.txt"),"FAIL: see errors.txt");Debug.LogException(e);result=1;}
             finally{Application.logMessageReceived-=Log;saves?.Dispose();EditorSettings.enterPlayModeOptionsEnabled=optionsEnabled;EditorSettings.enterPlayModeOptions=options;Time.timeScale=1;if(Application.isBatchMode)EditorApplication.Exit(result);else EditorApplication.isPlaying=false;}
         }
@@ -49,11 +49,12 @@ namespace MegaTanks.Editor
                 Require(game.Stage.Mode==StageMode.Advancing,"Completed event begins departure: "+types[i]);
                 float x=game.Artwork.transform.position.x,offset=game.TankCamera.transform.position.x-x;var tentPosition=tent.transform.position;
                 game.SetPaused(true);Step(game,.5f);Require(game.Artwork.transform.position.x==x&&tent.gameObject.activeSelf,"Pause freezes departure");game.SetPaused(false);
+                float expectedSpeed=game.TankAdvanceSpeed>0?4f*game.TankAdvanceSpeed:1f;
                 Step(game,.35f);Require(game.Artwork.transform.position.x>x,"Tank advances even with zero combat speed");Require(tent.transform.position==tentPosition,"Landmark stays fixed in the world");Require(Mathf.Abs(game.TankCamera.transform.position.x-game.Artwork.transform.position.x-offset)<.001f,"Camera follows tank");
-                if(types[i]!=TentType.RescueCrew){Require(tent.gameObject.activeSelf&&tent.color.a==1,"Visible tent stays fully opaque during departure");Require(game.Artwork.transform.position.x-x>game.TankAdvanceSpeed*.35f,"Departure is faster than combat movement");}
+                if(types[i]!=TentType.RescueCrew){Require(tent.gameObject.activeSelf&&tent.color.a==1,"Visible tent stays fully opaque during departure");Require(Mathf.Abs(game.Artwork.transform.position.x-x-expectedSpeed*.35f)<.001f,"Departure matches approach speed");}
                 if(types[i]==TentType.Repair)Shot(game,"Repair-Departure");
                 if(types[i]==TentType.Resupply)game.TankCamera.aspect=2.8f;
-                int frames=0;while(game.Stage.Mode==StageMode.Advancing&&frames++<150)Step(game,.02f);
+                int frames=0;while(game.Stage.Mode==StageMode.Advancing&&frames++<5000)Step(game,.02f);
                 Require(game.Stage.Mode==StageMode.Combat&&game.Stage.CurrentRoundNumber==i+2,"Next battle begins after departure");
                 Require(!tent.gameObject.activeSelf&&tent.bounds.max.x<game.TankCamera.ViewportToWorldPoint(new Vector3(0,.5f,0)).x,"Tent is hidden only after clearing the left viewport");
                 Require(game.Stage.HudPosition==(i+1)*2f,"Timeline reaches the next battle");

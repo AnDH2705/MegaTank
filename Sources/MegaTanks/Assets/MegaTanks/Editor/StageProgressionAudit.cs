@@ -47,7 +47,7 @@ namespace MegaTanks.Editor
                     game.Stage.Route.rounds[1][0].type = StageNodeType.HardBattle;
                     Require(game.Stage.Route.rounds.All(round => round.Count == 1)
                         && game.Stage.CurrentRoundNumber == 1 && game.Wave == 1, "The stage must begin as a single battle sequence.");
-                    deadline = EditorApplication.timeSinceStartup + 90;
+                    deadline = EditorApplication.timeSinceStartup + 240;
                     EditorApplication.update += Check;
                 }
                 catch (Exception exception) { Debug.LogException(exception); Finish(1); }
@@ -85,7 +85,7 @@ namespace MegaTanks.Editor
             if (game.Rewards.Mode == IntermissionMode.Reward) game.Rewards.ChooseReward(0);
             if (game.Rewards.Mode == IntermissionMode.Shop) game.Rewards.LeaveShop();
             Require(game.Stage.Mode == StageMode.Advancing, "The resolved camp must start travel.");
-            AdvanceStage(game, 1f);
+            AdvanceStage(game, float.MaxValue);
             Require(game.Stage.Current == next, "Travel must reach the next battle.");
             DisableWeapons(game);
         }
@@ -109,7 +109,7 @@ namespace MegaTanks.Editor
                     if (departureTime > 0)
                     {
                         Require(game.Artwork.transform.position.x - departureX > game.TankAdvanceSpeed && GameObject.Find("Field Camp Tent")==null,
-                            "A resolved camp must be driven past quickly before the next battle starts.");
+                            "A resolved camp must be driven past at approach speed before the next battle starts.");
                         Require(Mathf.Abs(CameraOffset(game) - battleCameraOffset) < .001f, "The next battle must preserve the pan offset.");
                         departureTime = 0;
                     }

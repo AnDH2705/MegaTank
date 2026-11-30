@@ -13,7 +13,6 @@ namespace MegaTanks
         CardCatalog catalog;
         BattleGame game;
 
-        const float AdvanceSeconds = 1f;
         const int BattlesPerShop = 5;
         float waveBreak, eventRemaining;
         System.Random eventRandom;
@@ -225,7 +224,7 @@ namespace MegaTanks
         void BeginAdvance()
         {
             Current.completed = true;
-            game.BeginCampDeparture(AdvanceSeconds);
+            game.BeginCampDeparture();
             Mode = StageMode.Advancing;
         }
 

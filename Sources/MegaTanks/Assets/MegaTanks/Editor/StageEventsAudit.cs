@@ -189,8 +189,8 @@ namespace MegaTanks.Editor
         {
             Step(game, 2f);
             Require(game.Stage.Mode == StageMode.Advancing, "The completed event starts travel.");
-            Step(game, 1f);
-            Require(game.Stage.Mode == StageMode.Combat, "Travel leads to the next battle.");
+            for(int i=0;i<400&&game.Stage.Mode==StageMode.Advancing;i++)Step(game,.25f);
+            Require(game.Stage.Mode == StageMode.Combat, "Travel leads to the next battle after the scenery clears.");
         }
 
         static void Step(BattleGame game, float seconds) => Advance.Invoke(game.Stage, new object[] { seconds });
