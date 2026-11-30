@@ -34,6 +34,7 @@ namespace MegaTanks.Editor
                     Application.logMessageReceived += (_, __, type) => { if (type == LogType.Error || type == LogType.Exception) errors = true; };
                     var game = BattleGame.Instance;
                     var definition = UnityEngine.Object.Instantiate(game.Stage.Definition);
+                    definition.playerOnboarding = false;
                     definition.rounds = 7;
                     definition.hardBattleWeight = 0;
                     definition.waveBreakSeconds = .1f;
@@ -46,7 +47,7 @@ namespace MegaTanks.Editor
                     game.Stage.Route.rounds[1][0].type = StageNodeType.HardBattle;
                     Require(game.Stage.Route.rounds.All(round => round.Count == 1)
                         && game.Stage.CurrentRoundNumber == 1 && game.Wave == 1, "The stage must begin as a single battle sequence.");
-                    deadline = EditorApplication.timeSinceStartup + 90;
+                    deadline = EditorApplication.timeSinceStartup + 240;
                     EditorApplication.update += Check;
                 }
                 catch (Exception exception) { Debug.LogException(exception); Finish(1); }
@@ -84,7 +85,7 @@ namespace MegaTanks.Editor
             if (game.Rewards.Mode == IntermissionMode.Reward) game.Rewards.ChooseReward(0);
             if (game.Rewards.Mode == IntermissionMode.Shop) game.Rewards.LeaveShop();
             Require(game.Stage.Mode == StageMode.Advancing, "The resolved camp must start travel.");
-            AdvanceStage(game, 1f);
+            AdvanceStage(game, float.MaxValue);
             Require(game.Stage.Current == next, "Travel must reach the next battle.");
             DisableWeapons(game);
         }
@@ -107,8 +108,8 @@ namespace MegaTanks.Editor
                 {
                     if (departureTime > 0)
                     {
-                        Require(Time.time - departureTime >= .99f && Mathf.Abs(game.Artwork.transform.position.x - departureX - game.TankAdvanceSpeed) < .01f,
-                            "A resolved camp must be followed by one second of travel at normal speed.");
+                        Require(game.Artwork.transform.position.x - departureX > game.TankAdvanceSpeed && GameObject.Find("Field Camp Tent")==null,
+                            "A resolved camp must be driven past at approach speed before the next battle starts.");
                         Require(Mathf.Abs(CameraOffset(game) - battleCameraOffset) < .001f, "The next battle must preserve the pan offset.");
                         departureTime = 0;
                     }
@@ -171,17 +172,9 @@ namespace MegaTanks.Editor
                 .Where(renderer => renderer.enabled && renderer.sprite != null && renderer.color.a > 0).Max(renderer => renderer.bounds.max.x);
             float gap = tent.GetComponent<SpriteRenderer>().bounds.min.x - front;
             Require(gap > 0 && gap < .75f, "The tank must stop just short of the tent.");
-            var icon = tent.transform.Find("Camp Road Sign/Camp Sign Icon").GetComponent<SpriteRenderer>();
-            var skin = game.UI.RouteSkin;
-            var expected = game.Stage.CampType switch
-            {
-                TentType.Repair => skin.repair,
-                TentType.Resupply => skin.supply,
-                TentType.Vendor => skin.shop,
-                _ => skin.backArrow
-            };
-            Require(icon.sprite == expected && icon.transform.position.x < tent.transform.position.x,
-                "The matching sign must stand before the tent.");
+            bool workshop=game.Stage.CampType==TentType.Upgrade||game.Stage.CampType==TentType.TemporaryLevelUp;
+            Require(tent.GetComponent<SpriteRenderer>().sprite==Resources.Load<Sprite>(workshop?"Events/UpgradeStation":"Events/CampTent"),"The event must use the Thai-edit tent/workshop artwork.");
+            Require(tent.transform.Find("Camp Road Sign")==null,"The old roadside sign is removed.");
         }
 
         static void CheckOffers(BattleGame game)

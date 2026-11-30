@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   stageName: Stage 1
   stageNumber: 1
+  playerOnboarding: 1
   stageDifficulty: 0
   backgroundId: 
   spawnableEnemies:
@@ -69,6 +70,16 @@ MonoBehaviour:
   repairWeight: 12
   randomWeight: 11
   shopWeight: 10
+  eventMode: 1
+  fixedEvents:
+  - type: 5
+    crew: {fileID: 0}
+  - type: 4
+    crew: {fileID: 11400000, guid: 5c05d5d29f13c5b47a90e3251774ff4b, type: 2}
+  - type: 5
+    crew: {fileID: 0}
+  - type: 4
+    crew: {fileID: 11400000, guid: 35ef72e115b8b24449d3a1f44950e498, type: 2}
   waveBreakSeconds: 1.25
   randomizeSeed: 1
   seed: 10427

@@ -8,7 +8,7 @@ namespace MegaTanks.Editor
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-            foreach(string field in new[]{"id","displayName","role","description","portrait"})EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
+            foreach(string field in new[]{"id","displayName","role","requiresRescue","description","portrait"})EditorGUILayout.PropertyField(serializedObject.FindProperty(field));
             var role=(CrewRole)serializedObject.FindProperty("role").enumValueIndex;
             EditorGUILayout.LabelField("Associated slot",CrewDefinition.AssociatedSlot(role));
             EditorGUILayout.HelpBox("Each stat = Value + Gain × (Level − 1). Weapon bonuses use percentage points; HP and speed are added directly. Stars retain +10% per star after level gains. Integrated base reload time uses only its level gain.",MessageType.Info);

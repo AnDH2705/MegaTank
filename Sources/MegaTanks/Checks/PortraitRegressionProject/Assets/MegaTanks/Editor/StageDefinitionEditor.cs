@@ -18,8 +18,10 @@ namespace MegaTanks.Editor
             DrawDefaultInspector();var stage=(StageDefinition)target;
             if (stage.spawnableEnemies == null || !stage.spawnableEnemies.Any(profile => profile != null))
                 EditorGUILayout.HelpBox("Assign enemy prefab profiles to Spawnable Enemies to populate this stage's regular waves.", MessageType.Warning);
-            EditorGUILayout.HelpBox("Rounds counts battles through the final boss. Hard battles contain three waves. The vendor tent appears every five battles and before the boss.",MessageType.Info);
+            EditorGUILayout.HelpBox("Rounds counts battles through the final boss. Hard battles contain three waves. The default vendor stops are every five battles and before the boss. Fixed events can replace any stop.",MessageType.Info);
             EditorGUILayout.HelpBox("Regular enemy difficulty = Stage Difficulty + round (1-based). New stages default to (Stage Number − 1) × 10. Boss power uses only its template and the levels/stars configured on this stage.",MessageType.Info);
+            if (stage.eventMode == StageEventMode.Fixed && stage.fixedEvents?.Length > Mathf.Max(3, stage.rounds) - 1)
+                EditorGUILayout.HelpBox("Only one camp event can run per battle before the final boss. Extra entries are unused.", MessageType.Warning);
             var boss = stage.boss;
             if (boss?.template == null)
                 EditorGUILayout.HelpBox("Select a Boss Template for this stage's final battle.", MessageType.Warning);

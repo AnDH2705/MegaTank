@@ -26,6 +26,7 @@ namespace MegaTanks
         RenderTexture portrait;
         Camera portraitCamera;
         GameObject portraitTank;
+        TankDefinition portraitDefinition;
         Vector2 lastSize;
         Rect lastSafe;
         public string Popup=>popup;
@@ -106,9 +107,11 @@ namespace MegaTanks
             if(value=="Equipment")DrawEquipment();
             else if(value=="Crew"){crewStation=-1;crewSelected=null;crewFilter=0;DrawCrew();}
             else { Click(v,"Dismiss Backdrop",ClosePopup);if(value=="Settings")SyncSettings(); }
+            if(value=="Crew"||value=="Equipment")AnimateFrontend(v);
         }
         public void ClosePopup()
         {
+            ResetFrontendMotion();
             popup="";if(layout==null)return;
             foreach(var s in new[]{UIScreen.Equipment,UIScreen.Settings,UIScreen.Crew,UIScreen.Tech,UIScreen.LeaveRun})View(s).gameObject.SetActive(false);
         }
@@ -150,11 +153,21 @@ namespace MegaTanks
             portraitCamera.clearFlags=CameraClearFlags.SolidColor;portraitCamera.backgroundColor=Color.clear;portraitCamera.targetTexture=portrait;portraitCamera.orthographicSize=5.8f;
             RebuildPortrait();portraitCamera.enabled=false;
         }
-        void RebuildPortrait()
+        public void PreviewEquipmentTank(TankDefinition definition)
+        {if(portraitDefinition!=definition)RebuildPortrait(definition);}
+        public Texture2D CaptureEquipmentTank(TankDefinition definition)
+        {
+            if(portrait==null)return null;PreviewEquipmentTank(definition);
+            var previous=RenderTexture.active;try{RenderTexture.active=portrait;var image=new Texture2D(portrait.width,portrait.height,TextureFormat.RGBA32,false);image.ReadPixels(new Rect(0,0,portrait.width,portrait.height),0,0);image.Apply();return image;}finally{RenderTexture.active=previous;}
+        }
+        void RebuildPortrait(TankDefinition preview=null)
         {
             if(portrait==null||portraitCamera==null)return;
             if(portraitTank!=null){portraitTank.SetActive(false);Destroy(portraitTank);}
-            portraitTank=Instantiate(game.Artwork.gameObject);portraitTank.name="UI Tank Portrait";portraitTank.transform.position=new Vector3(0,1000,0);portraitTank.transform.localScale=Vector3.one;
+            portraitDefinition=preview??game.TankProfile;
+            portraitTank=Instantiate(portraitDefinition.artworkPrefab!=null?portraitDefinition.artworkPrefab.gameObject:game.Artwork.gameObject);portraitTank.name="UI Tank Portrait";portraitTank.transform.position=new Vector3(0,1000,0);portraitTank.transform.localScale=Vector3.one;
+            portraitTank.GetComponent<TankArtwork>().EquipMachineGunVisual(game.Equipment.MachineGun);
+            portraitTank.GetComponent<TankArtwork>().EquipMortarVisual(game.Equipment.MissilePack);
             portraitTank.GetComponent<TankArtwork>().ResetVisual();foreach(var b in portraitTank.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
             // Prepare hidden weapon parts too, so swapping equipment preserves portrait visibility.
             foreach(var t in portraitTank.GetComponentsInChildren<Transform>(true))t.gameObject.layer=30;
@@ -171,6 +184,7 @@ namespace MegaTanks
         public void RefreshEquipmentArtwork()
         {
             game.RefreshEquipmentArtwork();
+            if(portraitDefinition!=game.TankProfile)RebuildPortrait();
             if(portraitTank==null)return;
             portraitTank.GetComponent<TankArtwork>().EquipMachineGunVisual(game.Equipment.MachineGun);
             portraitTank.GetComponent<TankArtwork>().EquipMortarVisual(game.Equipment.MissilePack);

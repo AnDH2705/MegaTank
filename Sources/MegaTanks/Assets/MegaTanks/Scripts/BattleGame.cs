@@ -6,7 +6,7 @@ namespace MegaTanks
     public enum TankStance { Defensive, Aggressive }
 
     [DefaultExecutionOrder(-100)]
-    public sealed class BattleGame : MonoBehaviour
+    public sealed partial class BattleGame : MonoBehaviour
     {
         public static BattleGame Instance { get; private set; }
         [Header("Player configuration")]
@@ -96,7 +96,7 @@ namespace MegaTanks
         public TankArtwork Artwork { get; private set; }
         public AutoTurret MachineGun { get; private set; }
         public AutoTurret MainGun { get; private set; }
-        public bool Running => deployed && !paused && Hull > 0 && (Rewards == null || !Rewards.IsOpen)
+        public bool Running => deployed && !paused && !OnboardingDialogueOpen && Hull > 0 && (Rewards == null || !Rewards.IsOpen)
             && (Stage == null || Stage.Mode == StageMode.Combat);
         float BaseHull => tankStats.maxHull;
         public float StartingMaxHull => BaseHull;
@@ -144,7 +144,7 @@ namespace MegaTanks
             BuildScene();
             Equipment = new PlayerEquipment(startingLoadout, frontendCatalog);
             Equipment.ConfigureTank(tankDefinition);
-            Crew = new PlayerCrew(frontendCatalog!=null?frontendCatalog.crew:null);
+            Crew = new PlayerCrew(frontendCatalog?.crew, assignStarterGunner: true);
             RefreshEquipmentArtwork();
             Wallet = new PlayerWallet();
             Progression = new PlayerProgression(frontendCatalog, Wallet);
@@ -156,7 +156,7 @@ namespace MegaTanks
             CreateCrewUnit(CrewRole.WeaponSpecialist);
             CreateCrewUnit(CrewRole.Driver);
             RefreshTankLoadoutStats();
-            StageRewards = new StageCompletionRewards(Wallet);
+            StageRewards = new StageCompletionRewards(Wallet, crew: Crew, progression: Progression);
             UI = CanvasGameUI.Create(this);
         }
 
@@ -171,7 +171,7 @@ namespace MegaTanks
 
         internal CrewDefinition CommandoStatsSource()
         {
-            var equipped = Crew.Get(CrewRole.Commando);
+            var equipped = ActiveCrew(CrewRole.Commando);
             if (equipped != null) return equipped;
             var members = Frontend?.crew?.members;
             return members == null ? null : System.Array.Find(members, member => member != null && member.role == CrewRole.Commando);
@@ -179,6 +179,7 @@ namespace MegaTanks
 
         internal bool CanDeployCrew(CrewRole role)
         {
+            if (!IsWeaponSlotOpen(role)) return false;
             switch (role)
             {
                 case CrewRole.Gunner: return MainGun.Ammo <= 0;
@@ -212,7 +213,7 @@ namespace MegaTanks
             if (armor != null) armor.ApplyTo(result, Progression != null ? Progression.ArmorHP(armor) : armor.hp);
             if(secondArmor!=null&&tankDefinition.ArmorSlots>1&&secondArmor!=armor)
                 secondArmor.ApplyTo(result,Progression!=null?Progression.ArmorHP(secondArmor):secondArmor.hp);
-            var driver=Crew?.Get(CrewRole.Driver);
+            var driver=ActiveCrew(CrewRole.Driver);
             if(driver!=null)driver.ApplyHull(result,Progression!=null?Progression.Get(driver).Level:1,Progression!=null?Progression.Get(driver).Stars:0);
             return result;
         }
@@ -231,9 +232,7 @@ namespace MegaTanks
         public void RefreshEquipmentArtwork()
         {
             RefreshTankLoadoutStats();
-            Artwork.EquipMachineGunVisual(Equipment.MachineGun);
-            MachineGun.BindArtwork(Artwork.MachineGun);
-            Artwork.EquipMortarVisual(Equipment.MissilePack);
+            UpdateWeaponSlotArtwork();
         }
 
         void BuildScene()
@@ -315,6 +314,99 @@ namespace MegaTanks
             turret.BindArtwork(visual);
             return turret;
         }
+        int temporaryLevels;
+        readonly Dictionary<CrewRole, CrewDefinition> rescuedCrew = new Dictionary<CrewRole, CrewDefinition>();
+        CommandoUnit rescueActor;
+        bool rescueBoards;
+
+        int StartingTankLevel => OnboardingActive ? 1 : Mathf.Max(Mathf.Max(1, tankDefinition.startingLevel), StageRewards?.AccountProgress.Level ?? 1);
+        public int TankLevel => StartingTankLevel + temporaryLevels;
+        public bool IsWeaponSlotOpen(CrewRole role) => tankDefinition.IsWeaponSlotOpen(role, TankLevel);
+        bool StartsLocked(CrewRole role) => !tankDefinition.IsWeaponSlotOpen(role, StartingTankLevel);
+        internal CrewDefinition ActiveCrew(CrewRole role) =>
+            rescuedCrew.TryGetValue(role, out var member) ? member : OnboardingActive ? null : Crew?.Get(role);
+
+        public bool IsWeaponManned(CrewRole role)
+        {
+            if (!IsWeaponSlotOpen(role) || ActiveCrew(role) == null) return false;
+            foreach (var unit in alliedCrew)
+                if (unit.Role == role) return unit.CanManStation;
+            return false;
+        }
+
+        internal CrewDefinition PickRescueCrew(System.Random random)
+        {
+            var options = System.Array.FindAll(Frontend?.crew?.members ?? System.Array.Empty<CrewDefinition>(), Crew.IsCatalogMember);
+            return options.Length == 0 ? null : options[random.Next(options.Length)];
+        }
+
+        internal string BeginCrewRescue(CrewDefinition member)
+        {
+            if (!Crew.IsCatalogMember(member)) return "NO CREW FOUND AT CAMP";
+
+            var role = member.role;
+            rescueBoards = IsWeaponSlotOpen(role) && ActiveCrew(role) == null;
+            StageRewards.RecordRescue(member, !rescueBoards);
+            if (rescueBoards)
+            {
+                rescuedCrew[role] = member;
+                rescueActor = alliedCrew.Find(unit => unit.Role == role);
+            }
+            else
+            {
+                rescueActor = new GameObject("Rescued " + member.displayName).AddComponent<CommandoUnit>();
+                rescueActor.transform.SetParent(transform, false);
+                rescueActor.Configure(this, role);
+            }
+            rescueActor.BeginRescue(member, ReleaseCagePrisoner());
+            return member.displayName.ToUpperInvariant() + (rescueBoards ? " IS BOARDING" : " WILL JOIN STAGE REWARDS");
+        }
+
+        internal bool AdvanceCrewRescue(float deltaTime)
+        {
+            AdvanceCageRelease(deltaTime);
+            if (rescueActor == null) return true;
+            if (!rescueActor.AdvanceRescue(deltaTime, rescueBoards)) return false;
+            if (rescueBoards)
+            {
+                var member = ActiveCrew(rescueActor.Role);
+                var state = Progression.Get(member);
+                switch (rescueActor.Role)
+                {
+                    case CrewRole.Gunner: MainGun.AddCrewBonuses(member, state); break;
+                    case CrewRole.SubGunner: MachineGun.AddCrewBonuses(member, state); break;
+                    case CrewRole.WeaponSpecialist: Mortar.AddCrewBonuses(member, state); break;
+                    case CrewRole.Driver:
+                        float previous = BaseHull;
+                        tankStats = EquippedTankStats();
+                        MaxHull += BaseHull - previous;
+                        Hull += BaseHull - previous;
+                        break;
+                }
+            }
+            else Destroy(rescueActor.gameObject);
+            rescueActor = null;
+            return true;
+        }
+
+        internal void ApplyTemporaryTankLevel()
+        {
+            if (TankLevel == int.MaxValue) return;
+            temporaryLevels++;
+            UpdateWeaponSlotArtwork();
+        }
+
+        void EndRunLoadout()
+        {
+            if (rescueActor != null && !rescueBoards) Destroy(rescueActor.gameObject);
+            rescueActor = null;
+            temporaryLevels = 0;
+            OnboardingActive = false;
+            DismissOnboardingDialogue();
+            rescuedCrew.Clear();
+            foreach (var unit in alliedCrew) unit.ResetForRun();
+        }
+
         public CrewDefinition WeaponCrew(EquipmentType type)=>Crew?.Get(type==EquipmentType.Cannon?CrewRole.Gunner:type==EquipmentType.MachineGun?CrewRole.SubGunner:CrewRole.WeaponSpecialist);
         public WeaponCombatStats PreviewWeaponStats(WeaponDefinition weapon)
         {
@@ -324,16 +416,36 @@ namespace MegaTanks
         }
         void ConfigurePlayerWeapons()
         {
-
-            MachineGun.Configure(Equipment!=null?Equipment.MachineGun:startingLoadout.machineGun,Progression,0,ReloadSpeedBonus,AccuracyBonus,Crew?.Get(CrewRole.SubGunner));
-            MainGun.Configure(Equipment!=null?Equipment.Cannon:startingLoadout.cannon,Progression,0,ReloadSpeedBonus,AccuracyBonus,Crew?.Get(CrewRole.Gunner));
-            Mortar.Configure(Artwork.Mortar,Equipment!=null?Equipment.Mortar:startingLoadout.mortar,Progression,0,ReloadSpeedBonus,AccuracyBonus,Crew?.Get(CrewRole.WeaponSpecialist));
-            if(Equipment?.MissilePack!=null)
-            {
-                Artwork.EquipMortarVisual(Equipment.MissilePack);
-                Mortar.ConfigureMissile(Artwork.MissilePack,Equipment.MissilePack,Progression,ReloadSpeedBonus,AccuracyBonus,Crew?.Get(CrewRole.WeaponSpecialist));
-            }
+            ConfigureMainGun(deployed && (OnboardingActive || StartsLocked(CrewRole.Gunner)) ? startingLoadout.cannon : Equipment.Cannon);
+            ConfigureSubGun(deployed && (OnboardingActive || StartsLocked(CrewRole.SubGunner)) ? startingLoadout.machineGun : Equipment.MachineGun);
+            bool defaultSpecial = deployed && StartsLocked(CrewRole.WeaponSpecialist);
+            ConfigureSpecialWeapon(defaultSpecial ? startingLoadout.mortar : Equipment.Mortar, defaultSpecial ? null : Equipment.MissilePack);
+            UpdateWeaponSlotArtwork();
         }
+
+        void ConfigureMainGun(GunDefinition gun) =>
+            MainGun.Configure(gun, Progression, 0, ReloadSpeedBonus, AccuracyBonus, ActiveCrew(CrewRole.Gunner));
+
+        void ConfigureSubGun(GunDefinition gun)
+        {
+            Artwork.EquipMachineGunVisual(gun);
+            MachineGun.BindArtwork(Artwork.MachineGun);
+            MachineGun.Configure(gun, Progression, 0, ReloadSpeedBonus, AccuracyBonus, ActiveCrew(CrewRole.SubGunner));
+        }
+
+        void ConfigureSpecialWeapon(MortarDefinition mortar, GunDefinition missile)
+        {
+            var member = ActiveCrew(CrewRole.WeaponSpecialist);
+            Artwork.EquipMortarVisual(missile);
+            Mortar.Configure(Artwork.Mortar, mortar, Progression, 0, ReloadSpeedBonus, AccuracyBonus, member);
+            if (missile != null)
+                Mortar.ConfigureMissile(Artwork.MissilePack, missile, Progression, ReloadSpeedBonus, AccuracyBonus, member);
+        }
+
+        void UpdateWeaponSlotArtwork() => Artwork.ShowWeaponSlots(
+            !deployed || IsWeaponSlotOpen(CrewRole.Gunner),
+            !deployed || IsWeaponSlotOpen(CrewRole.SubGunner),
+            !deployed || IsWeaponSlotOpen(CrewRole.WeaponSpecialist));
 
         void FitCamera()
         {
@@ -351,7 +463,9 @@ namespace MegaTanks
         {
             Vfx.Clear();
             RunId++;
-            foreach (var unit in alliedCrew) unit.ResetForRun();
+            deployed = false;
+            EndRunLoadout();
+            PrepareOnboarding();
             Time.timeScale = 1;
             foreach (EnemyEntity enemy in enemies) if (enemy != null) Destroy(enemy.gameObject);
             enemies.Clear();
@@ -363,7 +477,7 @@ namespace MegaTanks
             tankStats = EquippedTankStats();
             Artwork.transform.localScale = Vector3.one * tankScale;
             tankStartPosition = tankSpawnPosition;
-            RefreshEquipmentArtwork();
+            deployed = true;
             ConfigurePlayerWeapons();
             Artwork.ResetVisual();
             Artwork.transform.position = tankStartPosition;
@@ -377,7 +491,6 @@ namespace MegaTanks
             Score = Wave = 0;
             EnemiesDefeated = 0;
             paused = false;
-            deployed = true;
             Stage.BeginRun();
         }
 
@@ -417,6 +530,7 @@ namespace MegaTanks
         void SpawnWave()
         {
             Wave++;
+            if (OnboardingActive) { SpawnOnboardingWave(); return; }
             if (Stage.Current != null && Stage.Current.type == StageNodeType.Boss)
             {
                 SpawnBoss();
@@ -522,8 +636,9 @@ namespace MegaTanks
         public void ReturnHome()
         {
             deployed = false; paused = false; Time.timeScale = 1;
-            foreach (var unit in alliedCrew) unit.ResetForRun();
+            EndRunLoadout();
             ClearEncounterTransient(); Rewards.ResetRun(); Stage.EndRun();
+            RefreshTankLoadoutStats();
             foreach(var enemy in enemies) if(enemy!=null) Destroy(enemy.gameObject);
             enemies.Clear();
             tankVelocity = Vector2.zero;
@@ -691,7 +806,7 @@ namespace MegaTanks
 
         public void SetPaused(bool value)
         {
-            if (!deployed || Hull <= 0 || Rewards.IsOpen || (Stage.Mode != StageMode.Combat && Stage.Mode != StageMode.WaveBreak)) return;
+            if (!deployed || Hull <= 0 || Rewards.IsOpen || (Stage.Mode != StageMode.Combat && Stage.Mode != StageMode.WaveBreak && Stage.Mode != StageMode.ApproachingEvent && Stage.Mode != StageMode.ResolvingEvent && Stage.Mode != StageMode.Advancing)) return;
             paused = value;
             Time.timeScale = value ? 0 : 1;
         }
@@ -733,8 +848,12 @@ namespace MegaTanks
 
         const float CampViewportClearance = .25f;
         const float CampStopClearance = .35f;
-        SpriteRenderer campTent, campSign, campSignIcon;
-        float campApproachStartX, campStopX;
+        SpriteRenderer campTent;
+        GameObject campMedicalEmblem;
+        float campApproachStartX, campStopX, campDepartureDistance;
+        float CampTravelSpeed => TankAdvanceSpeed > 0 ? 4f * TankAdvanceSpeed : 1f;
+        float CampDistanceToClear => campTent == null || !campTent.gameObject.activeSelf ? 0 : Mathf.Max(0, campTent.bounds.max.x - battleCamera.ViewportToWorldPoint(new Vector3(0, .5f, 0)).x + CampViewportClearance);
+        public float CampDepartureProgress => campDepartureDistance > 0 ? Mathf.Clamp01(1 - CampDistanceToClear / campDepartureDistance) : 1;
         public float CampApproachProgress => campTent != null && campTent.gameObject.activeSelf
             ? Mathf.InverseLerp(campApproachStartX, campStopX, Artwork.transform.position.x) : 0f;
 
@@ -744,10 +863,9 @@ namespace MegaTanks
             {
                 campTent = CreateCampSprite("Field Camp Tent", scenery, Resources.Load<Sprite>("Events/CampTent"), -10);
                 campTent.transform.localScale = Vector3.one * .7f;
-                campSign = CreateCampSprite("Camp Road Sign", campTent.transform, Resources.Load<Sprite>("Events/CampRoadSign"), 100);
-                campSign.transform.localScale = Vector3.one * (2.65f / (campSign.sprite.bounds.size.x * campTent.transform.lossyScale.x));
-                campSignIcon = CreateCampSprite("Camp Sign Icon", campSign.transform, null, 101);
             }
+
+            ConfigureRescueCage();
 
             campApproachStartX = Artwork.transform.position.x;
             float tankFront = campApproachStartX;
@@ -759,9 +877,9 @@ namespace MegaTanks
             campStopX = campApproachStartX + tentLeft - tankFront - CampStopClearance;
             Vector3 tentSize = campTent.sprite.bounds.size * campTent.transform.lossyScale.x;
             float tentX = tentLeft + tentSize.x * .5f;
-            campTent.transform.position = new Vector3(tentX, GroundHeight + tentSize.y * .4f - .2f, 0);
-            PositionCampSign(tentX);
-            FadeCamp(0);
+            campTent.transform.position = new Vector3(tentX, cageEvent ? GroundHeight : GroundHeight + tentSize.y * .46f, 0);
+            ConfigureCampMedicalEmblem();
+            FadeCamp(1);
             campTent.gameObject.SetActive(true);
         }
 
@@ -774,44 +892,41 @@ namespace MegaTanks
             return renderer;
         }
 
-        void PositionCampSign(float tentX)
+        void ConfigureCampMedicalEmblem()
         {
-            var skin = UI.RouteSkin;
-            campSignIcon.sprite = Stage.CampType switch
+            if(campMedicalEmblem==null)
             {
-                TentType.Repair => skin.repair,
-                TentType.Resupply => skin.supply,
-                TentType.Vendor => skin.IconFor(StageNodeType.Shop),
-                _ => skin.backArrow
-            };
-            campSignIcon.transform.localRotation = Quaternion.Euler(0, 0, Stage.CampType == TentType.Upgrade ? -90f : 0f);
-            Vector2 iconSize = campSignIcon.sprite.bounds.size;
-            float iconScale = .62f / (Mathf.Max(iconSize.x, iconSize.y) * campSign.transform.lossyScale.x);
-            campSignIcon.transform.localScale = Vector3.one * iconScale;
-            Vector2 signSize = campSign.sprite.bounds.size;
-            campSignIcon.transform.localPosition = new Vector3(-.14f * signSize.x, .155f * signSize.y, 0);
-            float signHeight = signSize.y * campSign.transform.lossyScale.y;
-            campSign.transform.position = new Vector3(tentX - 5.4f, GroundHeight + signHeight * .44f - .2f, 0);
+                campMedicalEmblem=new GameObject("Medical Emblem");campMedicalEmblem.transform.SetParent(campTent.transform,false);
+                ShapeFactory.Create("Border",campMedicalEmblem.transform,Vector2.zero,Vector2.one*.68f,new Color(.169f,.161f,.2f),order:-9);
+                ShapeFactory.Create("Plate",campMedicalEmblem.transform,Vector2.zero,Vector2.one*.64f,new Color(1,.965f,.867f),order:-8);
+                var red=new Color(.914f,.388f,.322f);
+                ShapeFactory.Create("Cross Vertical",campMedicalEmblem.transform,Vector2.zero,new Vector2(.16f,.44f),red,order:-7);
+                ShapeFactory.Create("Cross Horizontal",campMedicalEmblem.transform,Vector2.zero,new Vector2(.44f,.16f),red,order:-7);
+            }
+            campMedicalEmblem.SetActive(Stage.CampType==TentType.Repair);
+            float scale=campTent.transform.lossyScale.x;
+            campMedicalEmblem.transform.localScale=Vector3.one/scale;
+            campMedicalEmblem.transform.position=new Vector3(campTent.transform.position.x,GroundHeight+3.0875f,0);
         }
 
         internal bool ApproachCamp(float seconds)
         {
             if (campTent == null || !campTent.gameObject.activeSelf) ShowCamp();
             // A tank configured with zero combat speed must still reach the event.
-            float speed = TankAdvanceSpeed > 0 ? 4f * TankAdvanceSpeed : 1f;
+            float speed = CampTravelSpeed;
             float distance = Mathf.Max(0, campStopX - Artwork.transform.position.x);
             float timeToStop = distance / speed;
             bool arrived = seconds >= timeToStop;
             MoveTankForward(arrived ? distance : speed * seconds, Mathf.Min(seconds, timeToStop));
-            float progress = arrived ? 1f : Mathf.InverseLerp(campApproachStartX, campStopX, Artwork.transform.position.x);
-            FadeCamp(Mathf.Clamp01(progress * 5f));
+            FadeCamp(1);
             return arrived;
         }
 
         internal void FadeCamp(float opacity)
         {
-            if (campTent == null || campTent.color.a == opacity) return;
-            campTent.color = campSign.color = campSignIcon.color = new Color(1, 1, 1, opacity);
+            if (campTent == null) return;
+            campTent.color = new Color(1, 1, 1, opacity * (cageEvent ? cageOpacity : 1));
+            if (cagePrisoner != null) cagePrisoner.color = new Color(1, 1, 1, opacity);
         }
 
         internal void HideCamp()
@@ -819,7 +934,16 @@ namespace MegaTanks
             if (campTent != null) campTent.gameObject.SetActive(false);
         }
 
-        internal void AdvanceBetweenBattles(float seconds) => MoveTankForward(Mathf.Max(0, TankAdvanceSpeed) * seconds, seconds);
+        internal void BeginCampDeparture()
+        {
+            campDepartureDistance = CampDistanceToClear;
+        }
+        internal bool AdvanceBetweenBattles(float seconds)
+        {
+            float remaining = CampDistanceToClear;
+            MoveTankForward(Mathf.Min(remaining, CampTravelSpeed * seconds), seconds);
+            return CampDistanceToClear <= .001f;
+        }
 
         void MoveTankForward(float distance, float seconds)
         {
@@ -832,8 +956,9 @@ namespace MegaTanks
 
         void Update()
         {
+            TickOnboarding(Time.deltaTime);
             TankTravelThisFrame = 0;
-            if (Stage.Mode == StageMode.ApproachingEvent || Stage.Mode == StageMode.Advancing) Stage.Advance(Time.deltaTime);
+            if (Stage.Mode == StageMode.ApproachingEvent || Stage.Mode == StageMode.Advancing || Stage.Mode == StageMode.ResolvingEvent) Stage.Advance(Time.deltaTime);
             else AdvanceTank();
             FitCamera();
             if (!paused && !Rewards.IsOpen)

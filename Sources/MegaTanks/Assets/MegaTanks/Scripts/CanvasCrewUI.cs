@@ -12,6 +12,8 @@ namespace MegaTanks
         public int CrewInventoryVisibleCount{get;private set;}
         void DrawCrew()
         {
+            var native=View(UIScreen.Crew).GetComponent<CrewHtmlScreen>();
+            if(native!=null){native.Show(game);CrewInventoryVisibleCount=native.VisibleCount;return;}
             var v=View(UIScreen.Crew);var roster=game.Frontend?.crew;var assigned=game.Crew;
             int targetStation=crewStation>=0?crewStation:crewSelected!=null?(int)crewSelected.role:-1;
             v.Get<RawImage>("Tank Preview/Tank Avatar").texture=portrait;
@@ -39,7 +41,7 @@ namespace MegaTanks
             Text(v,"Sort Direction/Label",crewDescending?"NAME: Z–A":"NAME: A–Z");Click(v,"Sort Direction",()=>{crewDescending=!crewDescending;DrawCrew();});
             var content=v.Get<ScrollRect>("Inventory").content;
             foreach(Transform child in content){child.gameObject.SetActive(false);Destroy(child.gameObject);}
-            var list=(roster?.members??Array.Empty<CrewDefinition>()).Where(m=>m!=null&&(crewStation<0||assigned.CanEquip(m,crewStation))&&(crewFilter==0||(crewFilter==1?!assigned.IsEquipped(m):assigned.IsEquipped(m)))).OrderBy(m=>m.displayName).ToArray();
+            var list=(roster?.members??Array.Empty<CrewDefinition>()).Where(m=>assigned.IsAvailable(m)&&(crewStation<0||assigned.CanEquip(m,crewStation))&&(crewFilter==0||(crewFilter==1?!assigned.IsEquipped(m):assigned.IsEquipped(m)))).OrderBy(m=>m.displayName).ToArray();
             if(crewDescending)Array.Reverse(list);CrewInventoryVisibleCount=list.Length;
             foreach(var member in list)
             {

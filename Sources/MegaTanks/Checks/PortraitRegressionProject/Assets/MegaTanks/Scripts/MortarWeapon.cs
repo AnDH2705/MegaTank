@@ -80,11 +80,21 @@ namespace MegaTanks
             return true;
         }
 
+        internal void AddCrewBonuses(CrewDefinition member, ProgressionState state)
+        {
+            if (IsMissile)
+            {
+                MissileLauncher.AddCrewBonuses(member, state);
+                stats = JsonUtility.FromJson<MortarStats>(JsonUtility.ToJson(MissileLauncher.Stats));
+            }
+            else member.ApplyWeapon(stats, state.Level, state.Stars);
+        }
+
         void Update()
         {
-            if(IsMissile){MissileLauncher.TickWeapon();return;}
             var game = BattleGame.Instance;
-            if (!game.Running) return;
+            if (game == null || !game.Running || (this == game.Mortar && !game.IsWeaponManned(CrewRole.WeaponSpecialist))) return;
+            if (IsMissile) { MissileLauncher.TickWeapon(); return; }
             cooldown = Mathf.Max(0, cooldown - Time.deltaTime);
             if (cooldown > 0 || Ammo <= 0) return;
             Vector2 origin = artwork.Muzzle.position;

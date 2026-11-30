@@ -5,17 +5,21 @@ using UnityEngine;
 
 namespace MegaTanks
 {
-    public enum StageMode { Inactive, Combat, WaveBreak, Reward, Map, Reveal, Service, Victory, Shop, ApproachingEvent, Event, Advancing }
-    public enum TentType { Upgrade, Repair, Resupply, Vendor }
+    public enum StageMode { Inactive, Combat, WaveBreak, Reward, Map, Reveal, Service, Victory, Shop, ApproachingEvent, Event, Advancing, ResolvingEvent }
+    public enum TentType { Upgrade, Repair, Resupply, Vendor, RescueCrew, TemporaryLevelUp }
     public sealed class StageProgression : MonoBehaviour
     {
         StageDefinition definition;
         CardCatalog catalog;
         BattleGame game;
 
-        const float AdvanceSeconds = 1f;
         const int BattlesPerShop = 5;
-        float waveBreak, advanceRemaining;
+        float waveBreak, eventRemaining;
+        System.Random eventRandom;
+        StageEvent campEvent;
+        CrewDefinition rescueMember;
+        internal CrewDefinition RescueMember => rescueMember;
+        public string EventMessage { get; private set; }
         public StageDefinition Definition => definition;
         public StageRoute Route { get; private set; }
         public StageNode Current { get; private set; }
@@ -26,8 +30,8 @@ namespace MegaTanks
         // Presentation only: alternating battle/camp stops, without changing encounter timing.
         public float HudPosition => (Current?.round ?? 0) * 2f +
             (Mode == StageMode.ApproachingEvent ? game.CampApproachProgress :
-             Mode == StageMode.Advancing ? 1f + Mathf.Clamp01(1f - advanceRemaining / AdvanceSeconds) :
-             Mode == StageMode.Reward || Mode == StageMode.Shop || Mode == StageMode.Event ? 1f : 0f);
+             Mode == StageMode.Advancing ? 1f + game.CampDepartureProgress :
+             Mode == StageMode.Reward || Mode == StageMode.Shop || Mode == StageMode.Event || Mode == StageMode.ResolvingEvent ? 1f : 0f);
         public int EncounterWave { get; private set; }
         public int EncounterWaves => Current != null && Current.EncounterType == StageNodeType.HardBattle ? 3 : 1;
         public CardDefinition FreeServiceCard { get; private set; }
@@ -47,6 +51,19 @@ namespace MegaTanks
             game.HideCamp();
             int seed = definition.randomizeSeed ? UnityEngine.Random.Range(0, int.MaxValue) : definition.seed;
             Route = StageRoute.GenerateBattleSequence(definition, seed);
+            if (game.OnboardingActive)
+            {
+                if (Route.rounds.Count > 4) Route.rounds.RemoveRange(4, Route.rounds.Count - 4);
+                for (int i = 0; i < 4; i++)
+                {
+                    var node = Route.rounds[i][0];
+                    node.type = StageNodeType.Battle;
+                    node.next.Clear();
+                    if (i < 3) node.next.Add(Route.rounds[i + 1][0].id);
+                }
+            }
+            eventRandom = new System.Random(seed ^ 0x52A1);
+            EventMessage = null;
             Current = null; FreeServiceCard = PaidServiceCard = null;
             Enter(Route.rounds[0][0]);
         }
@@ -121,26 +138,71 @@ namespace MegaTanks
             {
                 waveBreak = Mathf.Max(.1f, definition.waveBreakSeconds); Mode = StageMode.WaveBreak;
             }
-            else if (Current.EncounterType == StageNodeType.Boss)
+            else if (Current.EncounterType == StageNodeType.Boss || (game.OnboardingActive && Current.round == 3))
             {
                 Current.completed = true; Mode = StageMode.Victory;
-                game.StageRewards.CompleteRun();
+                game.StageRewards.CompleteRun(game.CompleteOnboarding);
             }
             else
             {
-                bool beforeBoss = Route.rounds[Current.round + 1][0].type == StageNodeType.Boss;
-                CampType = beforeBoss || CurrentRoundNumber % BattlesPerShop == 0
-                    ? TentType.Vendor : (TentType)UnityEngine.Random.Range(0, (int)TentType.Vendor);
+                campEvent = SelectCampEvent(Current.round);
+                CampType = campEvent.type;
+                rescueMember = CampType == TentType.RescueCrew ? campEvent.crew ?? game.PickRescueCrew(eventRandom) : null;
                 Mode = StageMode.ApproachingEvent;
             }
         }
+        StageEvent FixedCampAt(int round) => definition.eventMode == StageEventMode.Fixed && definition.fixedEvents != null
+            && round >= 0 && round < definition.fixedEvents.Length ? definition.fixedEvents[round] : null;
+
+        internal bool IsScheduledVendor(int round) => FixedCampAt(round)?.type == TentType.Vendor
+            || (FixedCampAt(round) == null && (Route.rounds[round + 1][0].type == StageNodeType.Boss || (round + 1) % BattlesPerShop == 0));
+
+        StageEvent SelectCampEvent(int round)
+        {
+            if (game.OnboardingActive)
+                return round == 0 ? new StageEvent { type = TentType.Upgrade }
+                    : round == 1 ? new StageEvent { type = TentType.TemporaryLevelUp }
+                    : new StageEvent { type = TentType.RescueCrew, crew = game.OnboardingMember(CrewRole.SubGunner) };
+            var fixedCamp = FixedCampAt(round);
+            if (fixedCamp != null) return fixedCamp;
+            if (IsScheduledVendor(round)) return new StageEvent { type = TentType.Vendor };
+            if (definition.eventMode == StageEventMode.Random)
+            {
+                var options = definition.randomEvents?.Where(option => option != null).ToArray();
+                if (options?.Length > 0) return options[eventRandom.Next(options.Length)];
+            }
+            return new StageEvent { type = (TentType)eventRandom.Next((int)TentType.Vendor) };
+        }
+
+        public string CampName => CampType switch
+        {
+            TentType.RescueCrew => "CREW RESCUE",
+            TentType.TemporaryLevelUp => "TANK LEVEL UP",
+            _ => CampType.ToString().ToUpperInvariant() + " TENT"
+        };
+
         void EnterCamp()
         {
             switch (CampType)
             {
+                case TentType.RescueCrew:
+                    Mode = StageMode.ResolvingEvent;
+                    var member = rescueMember;
+                    EventMessage = game.BeginCrewRescue(member);
+                    eventRemaining = 1.25f;
+                    break;
+                case TentType.TemporaryLevelUp:
+                    Mode = StageMode.ResolvingEvent;
+                    game.ApplyTemporaryTankLevel();
+                    EventMessage = "TANK LEVEL " + game.TankLevel + " FOR THIS STAGE";
+                    eventRemaining = 1.25f;
+                    if (game.OnboardingActive)
+                        game.ShowOnboardingDialogue(CrewRole.Driver, "The MG will help against flyers! But we need a crew member to man it.");
+                    break;
                 case TentType.Upgrade:
                     Mode = StageMode.Reward;
-                    game.Rewards.OpenBattleReward(game.Wave);
+                    if (game.OnboardingActive) game.Rewards.OpenOnboardingUpgrade(game.Wave);
+                    else game.Rewards.OpenBattleReward(game.Wave);
                     break;
                 case TentType.Vendor:
                     Mode = StageMode.Shop;
@@ -156,14 +218,25 @@ namespace MegaTanks
         public void OnRewardChosen()
         {
             if (Mode != StageMode.Reward && Mode != StageMode.Shop && Mode != StageMode.Event) return;
+            BeginAdvance();
+        }
+
+        void BeginAdvance()
+        {
             Current.completed = true;
-            advanceRemaining = AdvanceSeconds;
+            game.BeginCampDeparture();
             Mode = StageMode.Advancing;
         }
 
         internal void Advance(float deltaTime)
         {
-            if (deltaTime <= 0) return;
+            if (deltaTime <= 0 || game.Paused || game.OnboardingDialogueOpen) return;
+            if (Mode == StageMode.ResolvingEvent)
+            {
+                eventRemaining -= deltaTime;
+                if (game.AdvanceCrewRescue(deltaTime) && eventRemaining <= 0) BeginAdvance();
+                return;
+            }
             if (Mode == StageMode.ApproachingEvent)
             {
                 if (game.ApproachCamp(deltaTime)) EnterCamp();
@@ -171,11 +244,7 @@ namespace MegaTanks
             }
             if (Mode != StageMode.Advancing) return;
 
-            float elapsed = Mathf.Min(advanceRemaining, deltaTime);
-            advanceRemaining -= elapsed;
-            game.AdvanceBetweenBattles(elapsed);
-            game.FadeCamp(advanceRemaining / AdvanceSeconds);
-            if (advanceRemaining <= 0)
+            if (game.AdvanceBetweenBattles(deltaTime))
             {
                 game.HideCamp();
                 Enter(Route.rounds[Current.round + 1][0]);

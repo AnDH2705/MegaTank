@@ -7,8 +7,8 @@ namespace MegaTanks.Editor
 {
     public static class TanketteSetup
     {
-        public const string EnemyId="Tankette";
-        public const string PrefabPath="Assets/MegaTanks/Prefabs/Enemies/TanketteVehicle.prefab";
+        public const string EnemyId="GroundEnemyTankette";
+        public const string PrefabPath="Assets/MegaTanks/Prefabs/Enemies/GroundEnemyTankette.prefab";
         public const string ArtRoot="Assets/MegaTanks/Art/EnemyVehicles/tankette/";
         const float Ppu=600;
         static Vector2 Point(float x,float y)=>new Vector2(x-768,512-y)/Ppu;
@@ -34,7 +34,7 @@ namespace MegaTanks.Editor
         {
             AssetDatabase.Refresh();var body=Import("BodyCannon.png",Vector2.one*.5f);var wheel=Import("RoadWheel.png",new Vector2(199f/401,1-205f/399));
             var database=AssetDatabase.LoadAssetAtPath<EnemyDataManager>(EnemyDataSetup.AssetPath);
-            var car=database.Get("GroundEnemy1");var profile=AssetDatabase.LoadAssetAtPath<EnemyStatsProfile>(PrefabPath);
+            var car=database.Get("GroundEnemyMGCar");var profile=AssetDatabase.LoadAssetAtPath<EnemyStatsProfile>(PrefabPath);
             if(profile==null)
             {
                 var root=new GameObject("Tankette Vehicle Art");
@@ -73,14 +73,14 @@ namespace MegaTanks.Editor
                 finally{PrefabUtility.UnloadPrefabContents(root);}
                 profile=AssetDatabase.LoadAssetAtPath<EnemyStatsProfile>(PrefabPath);
             }
-            // Append without changing the default GroundEnemy1 or resetting tuned profiles.
+            // Append without changing the default GroundEnemyMGCar or resetting tuned profiles.
             database.enemyPrefabs=(database.enemyPrefabs??Array.Empty<EnemyStatsProfile>()).Concat(new[]{profile}).Distinct().ToArray();
             EditorUtility.SetDirty(database);int stages=0;
             foreach(string guid in AssetDatabase.FindAssets("t:StageDefinition",new[]{"Assets/MegaTanks/Data/Stages"}))
             {
                 var stage=AssetDatabase.LoadAssetAtPath<StageDefinition>(AssetDatabase.GUIDToAssetPath(guid));
                 var roster=stage.spawnableEnemies??Array.Empty<EnemyStatsProfile>();
-                if(!roster.Any(p=>p!=null&&p.stats.id=="GroundEnemy1")||roster.Contains(profile))continue;
+                if(!roster.Any(p=>p!=null&&p.stats.id=="GroundEnemyMGCar")||roster.Contains(profile))continue;
                 stage.spawnableEnemies=roster.Concat(new[]{profile}).ToArray();EditorUtility.SetDirty(stage);stages++;
             }
             AssetDatabase.SaveAssets();Debug.Log("TANKETTE_SETUP_OK: original car size/style, four rotating reused wheels, 3 armor, separate prefab stats and "+stages+" stage rosters updated.");

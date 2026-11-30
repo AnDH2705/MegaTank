@@ -45,6 +45,13 @@ namespace MegaTanks
                 || card.effect == CardEffect.Scraps).Select(card => card.id).ToArray();
             OpenReward(wave, catalog.RollUniqueCards(3, excluded));
         }
+        internal void OpenOnboardingUpgrade(int wave)
+        {
+            if (IsOpen) return;
+            var cannon = catalog.cards.First(card => card.effect == CardEffect.CannonDamage && card.rarity == CardRarity.Normal);
+            OpenReward(wave, new[] { cannon });
+        }
+
         internal void OpenServiceReward(int wave, CardEffect effect)
         {
             if (IsOpen || wave < 1) return;
