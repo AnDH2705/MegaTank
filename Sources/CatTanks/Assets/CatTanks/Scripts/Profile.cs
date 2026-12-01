@@ -59,6 +59,9 @@ namespace CatTanks
         public List<string> claimed = new List<string>();
         // Mở dần tính năng: tính năng đã báo popup / đã vào. Để null ở save cũ, CatTanksGame tự điền lần đầu.
         public List<string> featuresSeen, featuresVisited;
+        // Hướng dẫn tân thủ: bước đang tới (CatTanksGame.Guide) và đã xong / bỏ qua hay chưa.
+        public int tutorialStep;
+        public bool tutorialDone;
         [JsonIgnore] public static string TestSavePath;
         [JsonIgnore] public static string SavePath
         {

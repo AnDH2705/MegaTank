@@ -60,6 +60,7 @@ namespace CatTanks
                 if(IllustratedButton(x,y,196,244,def.name,c.id,content:StudioButtonLayout.Content.Tile,selected:selectedCat==i)){selectedCat=i;tab="cat";}
                 if(!dispatchOnly&&selectedCat!=i)StudioNineSlice.Apply(lastButton.image,CatsFrame(rank>=3?"Violet":rank==2?"Blue":"Ink"),18);
                 Enlarge(25);
+                if(CanLevelCat(c))GuideButton("cat",true);
                 Text(x+14,y+10,80,"Lv "+c.level,subtitle,32);
                 Text(x+92,y+6,94,new string('★',rank),title,36,align:TextAnchor.UpperRight,size:22);
                 RedDot(x,y,196,CanLevelCat(c));
@@ -163,6 +164,7 @@ namespace CatTanks
                 if(profile.LevelCat(cat,db))Changed("Mèo đã lên cấp");else Notify("Thiếu tài nguyên hoặc đã đạt giới hạn cấp");
             }
             Enlarge(38);
+            GuideButton("levelup");
         }
 
         string GearName(Gear g)=>g.id.StartsWith("gun")?db.Weapon(g.id).name:g.id=="gear-helm"?"Mũ giáp":g.id=="gear-chest"?"Áo giáp":"Giày hành quân";
