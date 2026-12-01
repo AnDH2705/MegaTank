@@ -160,7 +160,7 @@ namespace CatTanks
             {
                 float x=118+i*460;var p=profile.presets[i];
                 Surface(x,222,444,660,Color.white,catsFrame:p==null?"Detail":"Roster");
-                Art(x+20,240,64,64,"Book_1_Purple");
+                Art(x+20,240,64,64,"Interface/Cats/Tab-presets");
                 Text(x+96,244,330,"ĐỘI "+(i+1),title,48,size:36);
                 Text(x+96,284,330,p==null?"Chưa lưu":"Sẵn sàng",subtitle,32);
                 // Xem nhanh: mèo vận hành và bộ binh của đội đã lưu.
@@ -184,7 +184,7 @@ namespace CatTanks
         void SkillDeckUI()
         {
             SectionBackdrop();
-            Art(52, 91, 64, 66, "Book_1_Purple");
+            Art(52, 91, 64, 66, "Interface/Cats/Tab-skills");
             Text(124, 98, 824, "Kỹ năng chiến thuật", title, 54, size: 46);
             Art(1010, 102, 39, 39, "Interface/Cats/InfoIcon");
             Text(1058, 108, 486, "Lõi kỹ năng nhận ở ải trùm · phím 1–4 trong trận", small, 38, size: 21);

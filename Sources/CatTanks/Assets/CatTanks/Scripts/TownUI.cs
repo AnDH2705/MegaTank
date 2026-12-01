@@ -174,7 +174,7 @@ namespace CatTanks
             profile.RefreshDay();
             string[] ids=QuestIds;
             string[] names={"Thu nhận chiến lợi phẩm AFK","Thắng 3 trận hành quân","Nâng cấp đồng đội hoặc pháo","Mở lồng hoặc bắt một quái","Tham gia một trận đấu trường"};
-            string[] icons={"Chest_Gold","Battle","item-catXp","item-beastCage","Badge_Crown"};
+            string[] icons={"item-afkChest","Battle","item-catXp","item-beastCage","item-arenaToken"};
             // Nhiệm vụ của tính năng còn khóa không tính vào rương ngày.
             var counted=ids.Where(QuestCounts).ToList();
             bool complete=counted.All(profile.claimed.Contains),bonus=profile.claimed.Contains("bonus");

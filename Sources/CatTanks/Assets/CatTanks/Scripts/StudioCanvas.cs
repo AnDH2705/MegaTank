@@ -523,12 +523,7 @@ namespace CatTanks
         }
         string RefreshedIcon(string key)
         {
-            // The approved v5 and v6 screens retain their original sprites, including shared chrome.
-            if (renderViewKey is RosterView or CatView or TownHubView or TavernView or StoreView or PvpView or QuestView
-                || (renderViewKey is ChromeView or TownCatChromeView) &&
-                    (page is "town" or "quests" || page == "barracks" && (tab is "cats" or "cat")))
-                return null;
-
+            // Từ 01/12/2026 mọi màn dùng chung bộ IconRefresh (trước đó các màn v5, v6 giữ icon cũ).
             return key switch
             {
                 "Interface/Cats/Heart" or "icon_heart" => "Heart",
@@ -566,10 +561,9 @@ namespace CatTanks
                 "Interface/Cats/CoinIcon" => "CoinShiny",
                 "Interface/Cats/GemIcon" => "GemShiny",
                 "Interface/Cats/TicketIcon" => "TicketShiny",
-                "item-coins" or "Money_Coin" or "icon_coin" => "Coin",
-                "item-gem" or "Gem_Diamond_Purple" or "icon_gem" => "Gem",
-                "Ticket_Gold" or "icon_ticket" => "Ticket",
-                "item-summonScroll" => "SummonScroll",
+                "item-coins" or "Money_Coin" or "icon_coin" => "CoinShiny",
+                "item-gem" or "Gem_Diamond_Purple" or "icon_gem" => "GemShiny",
+                "Ticket_Gold" or "icon_ticket" or "item-summonScroll" => "TicketShiny",
                 "item-catXp" => "CatXp",
                 "icon_cat_xp" => "CatXpAlt",
                 "item-spiritDust" or "icon_dust" => "Dust",
