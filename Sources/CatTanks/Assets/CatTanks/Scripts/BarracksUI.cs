@@ -199,14 +199,14 @@ namespace CatTanks
             foreach(var g in profile.gear.Where(v=>GearSlot(v)==slot&&v!=current))
             {
                 var owner=profile.cats.Find(c=>c!=cat&&c.gear.ContainsValue(g.uid));
-                options.Add($"{GearName(g)} · {g.stars}★"+(owner!=null?" · của "+db.Cat(owner.id).name:""));icons.Add(GearAsset(g));
+                options.Add($"{GearName(g)} · {g.rarity} · {g.stars}★"+(owner!=null?" · của "+db.Cat(owner.id).name:""));icons.Add(GearAsset(g));
                 actions.Add(()=>
                 {
                     foreach(var c in profile.cats)foreach(var key in c.gear.Where(v=>v.Value==g.uid).Select(v=>v.Key).ToArray())c.gear.Remove(key);
                     cat.gear[slot]=g.uid;Changed("Đã trang bị");
                 });
             }
-            if(options.Count==0){Notify("Chưa có "+caption.ToLower()+". Vượt ải 2–4 và 6–7 để nhận trang bị.");return;}
+            if(options.Count==0){Notify("Chưa có "+caption.ToLower()+". Trang bị nhận lần đầu vượt ải "+string.Join(", ",db.stages.Where(s=>!string.IsNullOrEmpty(s.gearReward)).Select(s=>s.index))+".");return;}
             Pick(caption+" · "+db.Cat(cat.id).name,options,at=>actions[at](),icons);
         }
         void ArtifactSlotButton(float x,float y,OwnedCat cat)

@@ -104,7 +104,7 @@ namespace CatTanks.Editor
             var assertions = new List<string>();
             void Check(bool condition, string name) {if (!condition) throw new Exception("FAILED: " + name); assertions.Add(name);}
             var db = Catalog.Load();
-            Check(db.weapons.Count == 40 && db.monsters.Count == 20 && db.cats.Count == 20 && db.stages.Count == 300 && db.cats.All(c => db.weapons.Any(w => w.id == c.gun)), "Catalogs: 40 weapons, 20 monsters, 20 cats (each with a real gun), 20 stages");
+            Check(db.weapons.Count == 40 && db.monsters.Count == 20 && db.cats.Count == 20 && db.stages.Count == 300 && db.cats.All(c => db.weapons.Any(w => w.id == c.gun)), "Catalogs: 40 weapons, 20 monsters, 20 cats (each with a real gun), 300 stages");
             foreach (var w in db.weapons) Check(Resources.Load<Texture2D>("Art/" + w.asset) != null, "Weapon art: " + w.id);
             foreach (var m in db.monsters) Check(Resources.Load<Texture2D>("Art/" + m.asset) != null, "Monster art: " + m.asset);
             var p = Profile.New(db); Check(p.cats.Count == 3 && p.FloorCount == 1 && p.Get("coins") == 2000, "Starter profile and wallet");
@@ -120,10 +120,10 @@ namespace CatTanks.Editor
             Check(idle["coins"] == p.Idle(Profile.Now)["coins"], "Offline income caps at 12 hours");
             p.lastIdle = Profile.Now + 1000; Check(p.Idle(Profile.Now)["coins"] == 0, "Clock rollback cannot create negative income");
             string json = JsonConvert.SerializeObject(p); var copy = JsonConvert.DeserializeObject<Profile>(json); Check(copy.cats[0].id == "cat-0" && copy.wallet.Count == p.wallet.Count, "Profile serialization round trip");
-            var battle = new Battle(db, p); Check(battle.units.Count == 6 && battle.energy == 200 && battle.maxHp == 12800, "Campaign loadout starter values");
+            var battle = new Battle(db, p); Check(battle.units.Count == 6 && battle.energy == Mathf.Round(600 * db.B("loadoutEnergy.startFrac")) && battle.maxHp == 12800, "Campaign loadout starter values");
             float energy = battle.energy; Check(battle.UseSkill("heal") && battle.energy == energy - 80, "Skill energy cost");
             Check(!battle.UseSkill("heal"), "Skill cooldown rejects duplicate activation");
-            var wolf = battle.Spawn("beast-0", 800); Check(Mathf.Abs(wolf.maxHp - 234) < .1f, "Stage-1 enemy health multiplier");
+            var wolf = battle.Spawn("beast-0", 800); Check(Mathf.Abs(wolf.maxHp - db.Monster("beast-0").hp * db.stages[0].waves[0].enemyHpMult) < .1f, "Stage-1 enemy health multiplier");
             var shell = db.Weapon("turret-0").Copy(); shell.damage = 10000; battle.MakeBullet(wolf.position, 0, shell, wolf); battle.Step(.01f);
             Check(wolf.dead && battle.kills == 1, "Projectile swept collision and kill rewards");
             var classic = new Battle(db, p, 1, true); Check(classic.units.Count == 19 && classic.hp == 48000 && classic.skills.Count == 6, "Classic loadout and six skills");

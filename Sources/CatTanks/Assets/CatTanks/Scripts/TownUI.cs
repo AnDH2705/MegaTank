@@ -88,7 +88,7 @@ namespace CatTanks
         {
             bool unlocked=FeatureOpen("summon");
             Text(130,108,1100,"Một tín hiệu. Một đồng đội mới.",title,55);
-            Text(130,166,1340,unlocked?"Bảo đảm mèo Elite sau 10 lượt. Bản sao giúp đồng đội thăng bậc.":"MỞ KHÓA SAU ẢI 4 • Nâng cấp ba mèo đầu tiên trong Doanh trại để tiến xa hơn.",label,36);
+            Text(130,166,1340,unlocked?"Bảo đảm mèo Elite sau 10 lượt. Bản sao giúp đồng đội thăng bậc.":FeatureLockText("summon").ToUpper()+" • Nâng cấp ba mèo đầu tiên trong Doanh trại để tiến xa hơn.",label,36);
             Surface(230,214,1140,430,Color.white,catsFrame:"Roster");
             Art(290,300,300,300,"cat-2");
             Art(600,236,400,390,"cat-0");
@@ -134,7 +134,7 @@ namespace CatTanks
                 Text(x+100,y+72,152,$"Còn {v.limit-bought}/{v.limit}",small,26);
                 bool open=FeatureOpen("shop");
                 bool canBuy=open&&bought<v.limit&&profile.Get(v.currency)>=v.price;
-                string caption=!open?"MỞ SAU ẢI 3":bought>=v.limit?"HẾT HÔM NAY":Cost((v.currency,v.price));
+                string caption=!open?FeatureLockText("shop").ToUpper():bought>=v.limit?"HẾT HÔM NAY":Cost((v.currency,v.price));
                 if(Button(x+14,y+132,236,54,caption,canBuy,true))
                     if(Pay((v.currency,v.price))){profile.Add(v.item,v.amount);profile.bought[key]=bought+1;Changed("Đã nhận "+v.name);}
             }
@@ -151,7 +151,7 @@ namespace CatTanks
             Surface(150,500,376,64,Color.white,catsFrame:"Ink");
             Art(166,508,48,48,"item-arenaToken");
             Text(224,516,290,$"{profile.Get("arenaToken")} huy hiệu",subtitle,36);
-            Text(150,582,376,unlocked?"Đối thủ mô phỏng dùng đội quái theo tiến độ, có AI kỹ năng. Điểm tính theo rating đối thủ. Tối đa 40 huy hiệu mỗi ngày; xu và bụi cho 5 trận thắng đầu.":"VƯỢT ẢI 5 ĐỂ MỞ KHÓA ĐẤU TRƯỜNG",small,170);
+            Text(150,582,376,unlocked?"Đối thủ mô phỏng dùng đội quái theo tiến độ, có AI kỹ năng. Điểm tính theo rating đối thủ. Tối đa 40 huy hiệu mỗi ngày; xu và bụi cho 5 trận thắng đầu.":"VƯỢT ẢI "+FeatureStage("arena")+" ĐỂ MỞ KHÓA ĐẤU TRƯỜNG",small,170);
 
             Text(586,112,700,"Chọn đối thủ",title,55);
             for(int i=0;i<Opponent.All.Length;i++)

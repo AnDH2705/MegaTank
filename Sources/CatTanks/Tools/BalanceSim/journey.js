@@ -22,7 +22,7 @@ const f0 = x => Math.round(x).toLocaleString("en-US"), lp = (s, n) => String(s).
 
 function play(seed, log) {
   let rs = seed * 7919 + 13; const rand = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-  const p = { w: Object.assign({}, B.startingWallet), cats: [], tur: TURRETS.map(id => ({ id, level: 1, stars: 0 })), hp: 1, acc: 1, xp: 0, hc: 0, skills: {}, pityE: 0, short: {} };
+  const p = { w: Object.assign({}, B.startingWallet), cats: [], tur: TURRETS.map(id => ({ id, level: 1, stars: 0 })), hp: 1, acc: 1, xp: 0, hc: 0, skills: {}, pityE: 0, short: {}, carry: {} };
   const add = (k, n) => { p.w[k] = (p.w[k] || 0) + n; }, has = c => Object.keys(c).every(k => (p.w[k] || 0) >= c[k]);
   const pay = c => { if (!has(c)) { for (const k in c) if ((p.w[k] || 0) < c[k]) p.short[k] = (p.short[k] || 0) + 1; return false; } for (const k in c) p.w[k] -= c[k]; return true; };
   const gain = id => { const c = p.cats.find(c => c.id === id); if (c) c.copies++; else p.cats.push({ id, level: 1, tier: D.C[id].rarity === "ELITE" ? "VETERAN" : "RECRUIT", copies: 0 }); };
@@ -91,7 +91,9 @@ function play(seed, log) {
   const idle = hours => {
     if (!open("afk")) return; const m = p.hc === 0 ? .5 : 1, top = Math.max(1, Math.min(p.hc, N)), from = Math.max(1, top - 4);
     for (const k of ["coins", "catXp", "spiritDust"]) { let sum = 0; for (let i = from; i <= top; i++) sum += D.stages[i - 1].firstClearRewards[k] || 0; add(k, Math.floor(sum / (top - from + 1) * B.idle.stageRewardsPerHour * m * hours)); }
-    add("forgeStone", Math.floor((.4 + .01 * p.hc) * hours * m)); add("summonScroll", Math.floor((1 + Math.floor(p.hc / 50)) * hours / 12 * m));
+    // Phần lẻ được giữ sang lần nhận sau (Profile.idleCarry).
+    const carry = (k, v) => { v += p.carry[k] || 0; p.carry[k] = v - Math.floor(v); add(k, Math.floor(v)); };
+    carry("forgeStone", (.4 + .01 * p.hc) * hours * m); carry("summonScroll", (1 + Math.floor(p.hc / 50)) * hours / 12 * m);
   };
   const scaled = (k, f, min) => Math.max(min, Math.round((D.stages[Math.max(1, Math.min(p.hc, N)) - 1].firstClearRewards[k] || 0) * f / 10) * 10);
 

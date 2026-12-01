@@ -54,6 +54,7 @@ namespace CatTanks
         public Preset[] presets = new Preset[3];
         public Dictionary<string, int> skillLevels = new Dictionary<string, int>(), clears = new Dictionary<string, int>(), daily = new Dictionary<string, int>(), bought = new Dictionary<string, int>();
         public Dictionary<string, int> cagePity = new Dictionary<string, int>();
+        public Dictionary<string, float> idleCarry = new Dictionary<string, float>();
         public List<int> collectionClaimed = new List<int>();
         public string[] nexus = new string[8];
         public List<string> claimed = new List<string>();
@@ -77,7 +78,9 @@ namespace CatTanks
         [JsonIgnore] public int FloorCount => Mathf.Min(5, 1 + accountLevel / 20);
         [JsonIgnore] public int SquadCount => 2 + (accountLevel >= 8 ? 1 : 0) + (accountLevel >= 15 ? 1 : 0) + (accountLevel >= 25 ? 1 : 0);
         [JsonIgnore] public int PetCount => pets.Count == 0 ? 0 : 1 + (pets.Count >= 5 || accountLevel >= 10 ? 1 : 0) + (pets.Count >= 10 || accountLevel >= 25 ? 1 : 0);
-        [JsonIgnore] public int NexusSlots => 3 + new[] {4, 6, 8, 10, 13}.Count(i => highestCleared >= i);
+        // Mốc mở thêm ô nằm ở balance.nexus.slotUnlocks (số ải đã vượt).
+        [JsonIgnore] public int NexusSlots => Mathf.Min(nexus.Length, 3 + NexusUnlockStages().Count(i => highestCleared >= i));
+        public static int[] NexusUnlockStages() => Catalog.Load().balance["nexus"]["slotUnlocks"].Select(v => (int)v["clear"]).ToArray();
         [JsonIgnore] public float MaxHp => Mathf.Floor(12000 * Mathf.Pow(1.08f, hpLevel - 1) + 800 * FloorCount);
         public int Get(string key) => wallet.TryGetValue(key, out int n) ? n : 0;
         public void Add(string key, int n) { wallet[key] = Mathf.Clamp(Get(key) + n, 0, 999999999); }
@@ -173,22 +176,34 @@ namespace CatTanks
         }
         // Mỗi giờ treo máy = idle.stageRewardsPerHour lần thưởng vượt ải lần đầu, lấy trung bình 5 ải cao nhất đã qua
         // (một chương, gồm cả ải trùm) để thu nhập treo máy lớn dần đều theo tiến độ.
-        public Dictionary<string, int> Idle(long now)
+        // Phần lẻ (dưới 1 đơn vị) của lần nhận trước được giữ trong idleCarry, để người nhận thường xuyên
+        // không mất các món tích chậm như vé gọi mèo (1 vé / 12 giờ), đá rèn, lồng thú.
+        Dictionary<string, float> IdleRaw(long now)
         {
             var db = Catalog.Load();
             float minutes = Mathf.Clamp(now - lastIdle, 0, 43200) / 60f, m = highestCleared == 0 ? .5f : 1;
             int top = Mathf.Clamp(highestCleared, 1, db.stages.Count), from = Mathf.Max(1, top - 4);
             float perMinute = db.B("idle.stageRewardsPerHour") / 60f * m / (top - from + 1);
             float Share(string key) { float sum = 0; for (int i = from; i <= top; i++) sum += db.stages[i - 1].firstClearRewards.TryGetValue(key, out int v) ? v : 0; return sum * perMinute * minutes; }
-            return new Dictionary<string, int> {
-                ["coins"] = Mathf.FloorToInt(Share("coins")),
-                ["spiritDust"] = Mathf.FloorToInt(Share("spiritDust")),
-                ["catXp"] = Mathf.FloorToInt(Share("catXp")),
-                ["forgeStone"] = Mathf.FloorToInt((.4f + .01f * highestCleared) * minutes / 60 * m),
-                ["summonScroll"] = Mathf.FloorToInt((1 + highestCleared / 50) * minutes / 720 * m),
-                ["monsterChow"] = Mathf.FloorToInt(.1f * minutes * m),
-                ["beastCage"] = Mathf.FloorToInt(highestCleared / 20 * minutes / 720 * m)
+            var raw = new Dictionary<string, float> {
+                ["coins"] = Share("coins"),
+                ["spiritDust"] = Share("spiritDust"),
+                ["catXp"] = Share("catXp"),
+                ["forgeStone"] = (.4f + .01f * highestCleared) * minutes / 60 * m,
+                ["summonScroll"] = (1 + highestCleared / 50) * minutes / 720 * m,
+                ["monsterChow"] = .1f * minutes * m,
+                ["beastCage"] = highestCleared / 20 * minutes / 720 * m
             };
+            if (idleCarry != null) foreach (var c in idleCarry) if (raw.ContainsKey(c.Key)) raw[c.Key] += Mathf.Clamp01(c.Value);
+            return raw;
+        }
+        public Dictionary<string, int> Idle(long now) => IdleRaw(now).ToDictionary(r => r.Key, r => Mathf.FloorToInt(r.Value));
+        // Nhận thưởng treo máy: cộng phần nguyên, giữ phần lẻ cho lần sau, đặt lại đồng hồ.
+        public Dictionary<string, int> ClaimIdle(long now)
+        {
+            var raw = IdleRaw(now); var reward = raw.ToDictionary(r => r.Key, r => Mathf.FloorToInt(r.Value));
+            idleCarry = raw.ToDictionary(r => r.Key, r => r.Value - Mathf.Floor(r.Value));
+            Grant(reward); lastIdle = Math.Max(lastIdle, now); return reward;
         }
         public void Grant(Dictionary<string, int> reward)
         {
