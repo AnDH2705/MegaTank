@@ -20,3 +20,4 @@ Mỗi phiên làm việc có một file, đặt tên theo mẫu `YYYY-MM-DD_<m�
 | 01/12/2026 | [2026-12-01_HUONG_DAN_TAN_THU.md](2026-12-01_HUONG_DAN_TAN_THU.md) | Hướng dẫn tân thủ: mèo trợ lý dẫn 14 bước phiên đầu (xuất kích, trận đầu, nâng cấp mèo, rương AFK), câu hướng dẫn khi lần đầu vào tính năng mới (đã gộp vào main 01/12) |
 | 01/12/2026 | [2026-12-01_CHUP_MAN_CHOI.md](2026-12-01_CHUP_MAN_CHOI.md) | Chụp lại màn chiến đấu ải 1/12/50/150/300 (không có Unity); HUD vẽ bằng khung, thanh, icon và font thật của game |
 | 01/12/2026 | [2026-12-01_GIAO_VIEC_CODEX_HUD.md](2026-12-01_GIAO_VIEC_CODEX_HUD.md) | Bản giao việc cho Codex làm bộ ảnh HUD màn chiến đấu (7 khung, 8 icon), kết quả kiểm và cách nối ảnh vào code |
+| 01/12/2026 | [2026-12-01_THONG_SO.md](2026-12-01_THONG_SO.md) | Hiện thông số và chênh lệch ở các bảng chọn (trang bị, di vật, chim chiến, quái đồng hành, mèo cộng hưởng, dải Đội hình) — đợt 1; đã gộp vào main 01/12 cùng HUD trận gọn |

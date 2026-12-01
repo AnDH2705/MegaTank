@@ -158,12 +158,18 @@ namespace CatTanks
             foreach (var id in cat.gear.Values)
             {
                 var g = gear.Find(v => v.uid == id); if (g == null) continue;
-                float mult = db.B("gear.rarityMult." + g.rarity) * (1 + .12f * g.stars);
-                string key = g.id.StartsWith("gun") ? "atk" : g.id == "gear-helm" ? "maxHp" : g.id == "gear-chest" ? "def" : "speed";
-                s[key] += (key == "atk" ? 20 : key == "maxHp" ? 80 : key == "def" ? 12 : 8) * mult;
+                s[GearStatKey(g)] += GearStatValue(g, db);
             }
             if (d.specialty == role) { float bonus = 1 + db.B("cats.specialtyBonus"); s["atk"] *= bonus; s["maxHp"] *= bonus; }
             return s.ToDictionary(k => k.Key, k => Mathf.Floor(k.Value));
+        }
+        // Chỉ số mà một món trang bị cộng cho mèo. UI dùng chung hai hàm này để số hiển thị khớp với số tính trong trận.
+        public static string GearStatKey(Gear g) => g.id.StartsWith("gun") ? "atk" : g.id == "gear-helm" ? "maxHp" : g.id == "gear-chest" ? "def" : "speed";
+        public static float GearStatValue(Gear g, Catalog db, int extraStars = 0)
+        {
+            float mult = db.B("gear.rarityMult." + g.rarity) * (1 + .12f * (g.stars + extraStars));
+            string key = GearStatKey(g);
+            return (key == "atk" ? 20 : key == "maxHp" ? 80 : key == "def" ? 12 : 8) * mult;
         }
         // Lực chiến chỉ tính đội đang ra trận (mèo vận hành ở tầng đã mở và bộ binh ở ô đã mở), để so được với mức đề nghị của ải.
         public float Power(Catalog db)

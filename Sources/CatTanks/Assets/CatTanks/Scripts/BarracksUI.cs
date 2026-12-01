@@ -189,19 +189,32 @@ namespace CatTanks
         }
         void PickGear(OwnedCat cat,string slot,string caption,Gear current)
         {
-            var options=new List<string>();var actions=new List<Action>();var icons=new List<string>();
+            var options=new List<string>();var actions=new List<Action>();var icons=new List<string>();var infos=new List<PickInfo>();
+            // Mỗi loại trang bị cộng một chỉ số; vũ khí còn thay luôn súng của mèo khi ra trận.
+            bool weapon=slot=="weapon";
+            string statIcon=slot=="weapon"?StatAtk:slot=="helm"?StatHp:slot=="chest"?StatDef:StatSpeed,statName=slot=="weapon"?"ATK":slot=="helm"?"HP":slot=="chest"?"DEF":"Tốc độ";
+            float worn=current!=null?Profile.GearStatValue(current,db):0;
+            string GunLine(Gear g){var w=db.Weapon(g.id);return $"{WeaponShot(w)} · {w.rate:0.##}s";}
+            string header=current==null?null:$"ĐANG DÙNG   {GearName(current)} {current.stars}★      {statName} +{N(worn)}"+(weapon?"      Súng: "+GunLine(current):"");
             if(current!=null)
             {
                 int coin=200*(current.stars+1),stone=5+current.stars*5;
-                options.Add(current.stars<5?$"Rèn · {coin} xu / {stone} đá":"Đã rèn tối đa 5★");icons.Add("item-forgeStone");
+                options.Add(current.stars<5?$"Rèn lên {current.stars+1}★":"Đã rèn tối đa 5★");icons.Add("item-forgeStone");
+                float forged=Profile.GearStatValue(current,db,1);
+                infos.Add(current.stars<5?new PickInfo{foot=$"{coin} xu · {stone} đá rèn"}.Row(statIcon,"+"+N(forged),forged-worn):new PickInfo().Row(statIcon,"+"+N(worn)));
                 actions.Add(()=>{if(current.stars<5&&Pay(("coins",coin),("forgeStone",stone))){current.stars++;profile.Track("upgrade");Changed("Đã rèn trang bị");}});
                 options.Add("Tháo "+GearName(current));icons.Add(GearAsset(current));
+                infos.Add(new PickInfo{foot=weapon?"Mèo dùng lại súng gốc":null}.Row(statIcon,"+0",-worn));
                 actions.Add(()=>{cat.gear.Remove(slot);Changed("Đã tháo trang bị");});
             }
             foreach(var g in profile.gear.Where(v=>GearSlot(v)==slot&&v!=current))
             {
                 var owner=profile.cats.Find(c=>c!=cat&&c.gear.ContainsValue(g.uid));
-                options.Add($"{GearName(g)} · {g.rarity} · {g.stars}★"+(owner!=null?" · của "+db.Cat(owner.id).name:""));icons.Add(GearAsset(g));
+                options.Add($"{GearName(g)} {g.stars}★");icons.Add(GearAsset(g));
+                float value=Profile.GearStatValue(g,db);
+                var info=new PickInfo{foot=owner!=null?"của "+db.Cat(owner.id).name:null}.Row(statIcon,"+"+N(value),value-worn);
+                if(weapon){var w=db.Weapon(g.id);info.Row(StatPower,GunLine(g));string traits=WeaponTraits(w);if(traits!="")info.Row(StatInfo,traits);}
+                infos.Add(info);
                 actions.Add(()=>
                 {
                     foreach(var c in profile.cats)foreach(var key in c.gear.Where(v=>v.Value==g.uid).Select(v=>v.Key).ToArray())c.gear.Remove(key);
@@ -209,7 +222,7 @@ namespace CatTanks
                 });
             }
             if(options.Count==0){Notify("Chưa có "+caption.ToLower()+". Trang bị nhận lần đầu vượt ải "+string.Join(", ",db.stages.Where(s=>!string.IsNullOrEmpty(s.gearReward)).Select(s=>s.index))+".");return;}
-            Pick(caption+" · "+db.Cat(cat.id).name,options,at=>actions[at](),icons);
+            Pick(caption+" · "+db.Cat(cat.id).name,options,at=>actions[at](),icons,infos,header);
         }
         void ArtifactSlotButton(float x,float y,OwnedCat cat)
         {
@@ -218,11 +231,20 @@ namespace CatTanks
             {
                 if(profile.artifacts.Count==0){Notify("Chưa có cổ vật.");return;}
                 var choices=new[]{""}.Concat(profile.artifacts.Select(a=>a.id)).ToArray();
+                // Cổ vật cộng HP và ATK; chênh lệch tính so với cổ vật mèo này đang đeo.
+                int wornHp=artifact?.maxHp??0,wornAtk=artifact?.atk??0;
+                var infos=choices.Select(id=>
+                {
+                    var a=profile.artifacts.Find(v=>v.id==id);int hp=a?.maxHp??0,atk=a?.atk??0;
+                    var owner=a==null?null:profile.cats.Find(c=>c!=cat&&c.artifact==id);
+                    return new PickInfo{current=a!=null&&a==artifact,foot=owner!=null?"của "+db.Cat(owner.id).name:null}
+                        .Row(StatHp,"+"+N(hp),hp-wornHp).Row(StatAtk,"+"+N(atk),atk-wornAtk);
+                });
                 Pick("Chọn cổ vật",choices.Select(id=>string.IsNullOrEmpty(id)?"Gỡ cổ vật":profile.artifacts.First(a=>a.id==id).name),at=>
                 {
                     string next=choices[at];foreach(var c in profile.cats)if(c.artifact==next)c.artifact="";
                     cat.artifact=next;Changed("Đã cập nhật cổ vật");
-                },choices.Select(id=>"item-artifact"));
+                },choices.Select(id=>"item-artifact"),infos,artifact==null?null:$"ĐANG ĐEO   {artifact.name}      HP +{N(wornHp)}      ATK +{N(wornAtk)}");
             }
         }
     }

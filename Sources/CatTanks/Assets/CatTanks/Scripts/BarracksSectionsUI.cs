@@ -82,6 +82,8 @@ namespace CatTanks
                     if(IllustratedButton(134+i*134,694,124,180,"Cấp "+t.level,t.id,content:StudioButtonLayout.Content.Tile,selected:TeamSlotValue()==t.id))SetTeamSlot(t.id);
                     Enlarge(17);
                     if(floor>=0)Text(134+i*134,700,124,"Tầng "+(floor+1),small,26,align:TextAnchor.UpperCenter);
+                    // Sát thương mỗi giây của pháo ở cấp và sao hiện tại (chưa tính mèo vận hành).
+                    StatPill(142+i*134,806,108,"<color=#ffe461>"+N(WeaponDps(db.Weapon(t.id),TurretMult(t)))+"</color> /giây");
                 }
             }
             else
@@ -101,6 +103,10 @@ namespace CatTanks
                     if(IllustratedButton(134+k*134,694,124,180,db.Cat(c.id).name,c.id,content:StudioButtonLayout.Content.Tile,selected:TeamSlotValue()==c.id))SetTeamSlot(c.id);
                     Enlarge(17);
                     if(place!=null)Text(134+k*134,700,124,place,small,26,align:TextAnchor.UpperCenter);
+                    // Cấp và lực chiến của từng mèo; mèo đúng sở trường với ô đang chọn được đánh dấu.
+                    bool suited=db.Cat(c.id).specialty==(teamSlot.StartsWith("op-",StringComparison.Ordinal)?"operator":"infantry");
+                    if(suited)Text(134+k*134,780,124,"<color=#7dff8a>Hợp ô này</color>",hudMeta,24,richText:true,align:TextAnchor.MiddleCenter);
+                    StatPill(142+k*134,806,108,$"Lv {c.level} · <color=#ffe461>{N(CatPower(c))}</color>");
                 }
             }
         }
@@ -324,9 +330,24 @@ namespace CatTanks
                 {
                     var options = new[] { "" }.Concat(profile.modules).ToArray();
                     int chosen = slot;
+                    // Chim chiến ăn theo cấp và sao của tháp pháo này (Battle.cs), nên số trên thẻ đã nhân hệ số đó.
+                    float mult = TurretMult(turret);
+                    var fitted = empty ? null : db.Weapon(id);
+                    float fittedDps = fitted == null ? 0 : WeaponDps(fitted, mult);
+                    var infos = options.Select(v =>
+                    {
+                        if (string.IsNullOrEmpty(v)) return new PickInfo().Row(StatPower, "0 /giây", -fittedDps);
+                        var w = db.Weapon(v);
+                        var info = new PickInfo { current = v == id, foot = WeaponTraits(w) };
+                        info.Row(StatAtk, WeaponShot(w, mult), fitted != null && fitted.count == w.count ? (w.damage - fitted.damage) * mult : (float?)null);
+                        info.Row(StatSpeed, $"{w.rate:0.##}s", fitted == null ? (float?)null : fitted.rate - w.rate, fitted == null || Mathf.Approximately(fitted.rate, w.rate) ? null : w.rate < fitted.rate ? "nhanh hơn" : "chậm hơn");
+                        info.Row(StatPower, N(WeaponDps(w, mult)) + " /giây", WeaponDps(w, mult) - fittedDps);
+                        return info;
+                    });
+                    string header = fitted == null ? null : $"ĐANG LẮP   {fitted.name}      {WeaponShot(fitted, mult)} sát thương      {fitted.rate:0.##} giây/phát      {N(fittedDps)} sát thương/giây";
                     Pick("Chọn chim " + (slot + 1), options.Select(v => string.IsNullOrEmpty(v) ? "Gỡ chim" : db.Weapon(v).name),
                         at => { EquipModule(turret, chosen, options[at]); Changed("Đã đổi chim"); },
-                        options.Select(v => string.IsNullOrEmpty(v) ? "Interface/Barracks/Plus" : v));
+                        options.Select(v => string.IsNullOrEmpty(v) ? "Interface/Barracks/Plus" : v), infos, header);
                 }
                 Text(x + 12, 657, 211, $"MODULE {slot + 1}", subtitle, 33, align: TextAnchor.UpperCenter, size: 23);
             }
@@ -383,7 +404,19 @@ namespace CatTanks
                 if(IllustratedButton(134+slot*296,246,282,82,caption,!open?"Lock":pet==null?"item-beastCage":pet.id,open,normalSpriteKey:"blue"))
                 {
                     var choices=new[]{""}.Concat(profile.pets.Select(p=>p.id).Where(id=>!profile.petSlots.Contains(id)||id==profile.petSlots[slot])).ToArray();int chosen=slot;
-                    Pick("Chọn quái đồng hành",choices.Select(v=>string.IsNullOrEmpty(v)?"Để trống":db.Monster(v).name),at=>{profile.petSlots[chosen]=choices[at];Changed("Đã đổi đồng hành");},choices.Select(v=>string.IsNullOrEmpty(v)?"item-beastCage":v));
+                    // Chỉ số thật khi ra trận (Profile.PetStats: cấp, sao, tiến hoá, IV, đặc tính); chênh lệch so với quái đang ở ô này.
+                    var worn=pet==null?null:profile.PetStats(pet,db);
+                    float Had(string key)=>worn==null?0:worn[key];
+                    var infos=choices.Select(v=>
+                    {
+                        var p=profile.pets.Find(q=>q.id==v);
+                        if(p==null)return new PickInfo().Row(StatHp,"0",-Had("maxHp")).Row(StatAtk,"0",-Had("atk"));
+                        var s=profile.PetStats(p,db);var gun=db.monsterBook.First(m=>(string)m["speciesId"]==p.id)["weapon"];
+                        return new PickInfo{current=p==pet,foot=$"Lv {p.level} · {(string)gun["name"]} · tầm {N((float)gun["range"])}"}
+                            .Row(StatHp,N(s["maxHp"]),s["maxHp"]-Had("maxHp")).Row(StatAtk,N(s["atk"]),s["atk"]-Had("atk")).Row(StatDef,N(s["def"]),s["def"]-Had("def"));
+                    });
+                    string header=pet==null?null:$"ĐANG ĐI CÙNG   {db.Monster(pet.id).name} Lv {pet.level}      HP {N(Had("maxHp"))}      ATK {N(Had("atk"))}      DEF {N(Had("def"))}";
+                    Pick("Chọn quái đồng hành",choices.Select(v=>string.IsNullOrEmpty(v)?"Để trống":db.Monster(v).name),at=>{profile.petSlots[chosen]=choices[at];Changed("Đã đổi đồng hành");},choices.Select(v=>string.IsNullOrEmpty(v)?"item-beastCage":v),infos,header);
                 }
                 Enlarge(19);
             }
@@ -492,9 +525,20 @@ namespace CatTanks
                         .Where(c => !anchors.Contains(c) && (!profile.nexus.Contains(c.id) || c.id == current))
                         .Select(c => c.id)).ToArray();
                     int chosen = i;
+                    // Cấp gốc của mèo và lực chiến hiện tại; chênh lệch lực chiến so với mèo đang ở ô này.
+                    var seated = empty ? null : profile.cats.Find(c => c.id == current);
+                    float seatedPower = seated == null ? 0 : CatPower(seated);
+                    var infos = options.Select(id =>
+                    {
+                        var c = profile.cats.Find(v => v.id == id);
+                        if (c == null) return new PickInfo().Row(StatPower, "0", -seatedPower);
+                        return new PickInfo { current = c == seated, foot = db.Cat(id).specialty == "operator" ? "Giỏi vận hành pháo" : "Giỏi bộ binh" }
+                            .Row("Interface/Cats/CatDetailStar", "Cấp " + c.level).Row(StatPower, N(CatPower(c)), CatPower(c) - seatedPower);
+                    });
                     Pick("Chọn mèo Cộng hưởng", options.Select(id => string.IsNullOrEmpty(id) ? "Để trống ô" : db.Cat(id).name),
                         at => { profile.nexus[chosen] = options[at]; Changed("Đã cập nhật Cộng hưởng"); },
-                        options.Select(id => string.IsNullOrEmpty(id) ? "item-soulEssence" : id));
+                        options.Select(id => string.IsNullOrEmpty(id) ? "item-soulEssence" : id), infos,
+                        seated == null ? null : $"ĐANG Ở Ô NÀY   {db.Cat(current).name}      Cấp {seated.level}      Lực chiến {N(seatedPower)}");
                 }
             }
             Art(96, 814, 31, 31, "Interface/Cats/InfoIcon");
