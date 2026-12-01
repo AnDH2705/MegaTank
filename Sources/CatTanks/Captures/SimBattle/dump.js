@@ -25,7 +25,7 @@ function snap() {
   return {
     stage, art: D.stages[stage - 1].art || stage, boss: !!D.stages[stage - 1].boss, level: LV, wave: b.wave, waves: b.waves.length, waveCount: b.waves[b.wave].count, coins: b.coins, stageName: D.stages[stage - 1].name, time: b.time, hp: b.hp, maxHp: b.maxHp, energy: b.energy,
     kills: b.kills, spawned: b.spawned, total: b.waves.reduce((s, w) => s + w.count, 0), playerX: b.playerX, targetId: b.targetId,
-    skills: b.skills.map(s => ({ id: s.id, name: s.name, cost: s.cost, cd: b.cooldowns[s.id] || 0 })),
+    skills: b.skills.map(s => ({ id: s.id, name: s.name, cost: s.cost, cd: b.cooldowns[s.id] || 0, total: s.cooldown })),
     units: b.units.filter(u => !u.dead).map(u => ({ role: u.role === "infantry" ? "inf" : u.role, index: u.index, x: u.position.x, y: u.position.y,
       angle: u.angle || 0, cat: (u.src.split(":")[1]) || null, weapon: u.weapon.asset, flip: !!u.weapon.flip, hp: u.hp, maxHp: u.maxHp, recoil: u.recoil || 0 })),
     enemies: b.enemies.filter(e => !e.dead).map(e => ({ id: e.id, asset: e.asset, name: e.def.name, size: e.def.size, boss: !!e.def.boss, flying: !!e.def.flying, x: e.position.x, y: e.position.y, hp: e.hp, maxHp: e.maxHp, age: e.age, phase: e.phase, slow: e.slow, burn: e.burn, poison: e.poison })),

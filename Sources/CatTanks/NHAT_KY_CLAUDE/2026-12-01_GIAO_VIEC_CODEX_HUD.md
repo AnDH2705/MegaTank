@@ -91,3 +91,11 @@ Mỗi PNG cần một file `.meta` đi kèm, nếu không Unity sẽ nhập sai 
 - Nút đang hồi bị nhân màu xám (`disabledColor`) nên khung đỏ thành đỏ sẫm; concept để nguyên màu khi đang hồi. Chờ người dùng quyết.
 - Nền trận trong concept sáng và rực hơn; chưa giao vì là 20 bộ nền.
 - Chưa chạy trong Unity.
+## Bổ sung: hồi chiêu hiện màu dần, quỹ đạo ong (theo quyết định của người dùng)
+
+Người dùng quyết ba điểm còn mở: nút đang hồi chiêu hiện màu dần theo thời gian hồi; không động vào nền trận; đổi quỹ đạo của quái bị hàng nút che (đẩy lên cao hoặc bay ngang).
+
+- **Hồi chiêu** (`StudioBattleHUD.cs`, `SkillShade`): nút kỹ năng không còn xám cả khối. Một lớp tối (Image kiểu Filled, dọc, gốc trên) phủ kín nút lúc vừa dùng rồi rút dần lên trên, nên màu nút hiện lại từ đáy theo `cd / skill.cooldown`. Thiếu năng lượng thì phủ kín. Số thứ tự, tên và thời gian hồi nằm trên lớp tối nên vẫn đọc được.
+- **Quỹ đạo ong** (`Battle.cs`, và bản port `Tools/BalanceSim/battle.js`): chỉ hành vi `bee` (Ong sát thủ) có đường bay xuống thấp hơn mặt đất (tâm 125–405, thân chạm tới y 31, tức sau hàng nút). Đổi thành lượn sóng phía trên mặt đất: tâm = 175 + 0,43 × cỡ + 150 ± 110, điểm thấp nhất của thân cao hơn mặt đất 40. Các quái bay khác (bướm, đại bàng sư tử) vốn đã bay cao; quái mặt đất đứng trên vạch 175, không bị nút che.
+- **Nền trận**: không đổi gì.
+- Kiểm nhịp bằng `journey.js` sau khi đổi quỹ đạo ong: xem kết quả ghi trong báo cáo phiên.

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace CatTanks
 {
@@ -41,11 +42,15 @@ namespace CatTanks
                 var skill=battle.skills[i];float x=slotX+i*(slotW+slotGap),cd=battle.Cooldown(skill.id);
                 bool available=cd<=0&&battle.energy>=skill.cost&&!paused&&modal=="";
                 if(Button(x,slotY,slotW,slotH,"",available))battle.UseSkill(skill.id);
-                // Mỗi nhóm kỹ năng một màu khung; chưa dùng được thì nút tự xám theo disabledColor. Thiếu ảnh mới thì giữ cách cũ (xanh ngọc khi dùng được).
+                // Mỗi nhóm kỹ năng một màu khung. Thiếu ảnh mới thì giữ cách cũ (xanh ngọc khi dùng được).
                 string frame=SkillFrame(skill.id);
                 if(BattleSprite(frame))BattleFrame(lastButton,frame);
                 else if(!dispatchOnly&&available)SetButtonSprite(lastButton,"cats-tab-selected");
+                // Nút kỹ năng không xám cả khối khi chưa bấm được; trạng thái thể hiện bằng lớp phủ hồi chiêu bên dưới.
+                if(!dispatchOnly){var tint=lastButton.button.colors;tint.disabledColor=Color.white;lastButton.button.colors=tint;}
                 Art(x+36,slotY+8,48,48,"skill-"+skill.id);
+                // Hồi chiêu: lớp tối phủ kín nút rồi rút dần lên trên, màu nút hiện lại từ đáy theo thời gian hồi. Thiếu năng lượng thì phủ kín.
+                SkillShade(x,slotY,slotW,slotH,frame,cd>0?(skill.cooldown>0?Mathf.Clamp01(cd/skill.cooldown):1):battle.energy<skill.cost?1:0);
                 if(BattleSprite("NumberBadge")){Art(x+2,slotY+2,30,30,"Interface/Battle/NumberBadge");Text(x+2,slotY+2,30,(i+1).ToString(),hudMeta,30,align:TextAnchor.MiddleCenter);}
                 else Text(x+8,slotY+6,24,(i+1).ToString(),hudMeta,24,align:TextAnchor.MiddleCenter);
                 Text(x+4,slotY+58,slotW-8,skill.name,hudText,26,align:TextAnchor.MiddleCenter);
@@ -96,6 +101,14 @@ namespace CatTanks
             if(!sprite){Panel(x,y,w,h,.97f);return;}
             if(dispatchOnly)return;
             var item=GetWidget("image",x,y,w,h);StudioNineSlice.Apply(item.image,sprite,18);item.image.color=Color.white;
+        }
+        void SkillShade(float x,float y,float w,float h,string frame,float amount)
+        {
+            if(dispatchOnly)return;
+            var item=GetWidget("image",x,y,w,h);var sprite=BattleSprite(frame);
+            item.image.sprite=sprite?sprite:CatsFrame("Violet");item.image.overrideSprite=null;item.image.preserveAspect=false;
+            item.image.type=Image.Type.Filled;item.image.fillMethod=Image.FillMethod.Vertical;item.image.fillOrigin=(int)Image.OriginVertical.Top;
+            item.image.fillAmount=amount;item.image.color=new Color(.04f,.03f,.10f,.66f);item.image.raycastTarget=false;item.image.enabled=amount>0;
         }
         static string SkillFrame(string id)=>id switch
         {

@@ -162,6 +162,12 @@ function box(name, x, y, w, h, tint) {
   g.globalCompositeOperation = "multiply"; g.drawImage(m, 0, 0);
   g = save; g.save(); g.globalAlpha = tint.alpha; g.drawImage(c, x, y); g.restore();
 }
+function shade(name, x, y, w, h, amount) {
+  if (amount <= 0) return; const im = frame(name); if (!im.naturalWidth) return;
+  const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); const cx = c.getContext("2d");
+  cx.drawImage(im, 0, 0, w, h); cx.globalCompositeOperation = "source-in"; cx.fillStyle = "rgb(10,8,26)"; cx.fillRect(0, 0, w, h);
+  g.save(); g.globalAlpha = .66; g.drawImage(c, 0, 0, c.width, c.height * amount, x, y, c.width, c.height * amount); g.restore();
+}
 function barPiece(p, x, y, w, h) { nine(CONTROLS, p.r[0], CONTROLS.naturalHeight - p.r[1] - p.r[3], p.r[2], p.r[3], p.b, x, y, w, h, 5); }
 function bar(x, y, w, h, v, fill) { barPiece(BAR.track, x, y, w, h); if (v > 0) barPiece(BAR[fill], x + 3, y + 3, Math.max(1, (w - 6) * Math.min(1, v)), h - 6); }
 // preserveAspect: vừa khít trong ô, canh giữa.
@@ -234,8 +240,10 @@ function hud() {
   const W = 120, H = 112, GAP = 13, Y = 748, slots = S.skills.length + 2, X0 = 800 - (slots * (W + GAP) - GAP) / 2;
   S.skills.forEach((s, i) => {
     const x = X0 + i * (W + GAP), ok = s.cd <= 0 && S.energy >= s.cost;
-    box(skillFrame(s.id), x, Y, W, H, ok ? null : { color: "rgb(128,138,166)", alpha: .75 });
+    box(skillFrame(s.id), x, Y, W, H);
     icon(art("skill-" + s.id), x + 36, Y + 8, 48, 48);
+    // SkillShade(): lớp tối kiểu Filled/Vertical/Top, phủ kín khi vừa dùng rồi rút dần lên trên; thiếu năng lượng thì phủ kín.
+    shade(skillFrame(s.id), x, Y, W, H, s.cd > 0 ? (s.total > 0 ? Math.min(1, s.cd / s.total) : 1) : S.energy < s.cost ? 1 : 0);
     icon(bicon("NumberBadge"), x + 2, Y + 2, 30, 30); text(x + 2, Y + 2, 30, 30, String(i + 1), 15, { align: 4 });
     text(x + 4, Y + 58, W - 8, 26, s.name, 16, { align: 4, strong: true });
     icon(bicon(s.cd > 0 ? "IconHourglass" : "IconEnergy"), x + 24, Y + 85, 20, 20);

@@ -156,7 +156,7 @@ class Battle {
     e.charging = (d.behavior === "charge" || d.behavior === "rhino") && e.age % 7 > 5.3;
     const leap = d.behavior === "leap" ? Math.max(0, Math.sin(e.age * 2.3)) * 95 : 0;
     let y = 175 + d.size * .43 + (d.flying ? 190 + Math.sin(e.age * 2 + e.phase) * 58 : leap);
-    if (d.behavior === "bee") y = 265 + Math.sin(e.age * 1.4 + e.phase) * 140;
+    if (d.behavior === "bee") y = 175 + d.size * .43 + 150 + Math.sin(e.age * 1.4 + e.phase) * 110; // khớp Battle.cs: ong không xuống dưới mặt đất
     let speed = d.speed * (e.charging ? 5 : 1) * (this.waves[this.wave].enemySpeedMult || 1);
     if (d.behavior === "tiger" && e.age % 5 > 3.8) speed *= 3.5;
     if (d.behavior === "wolf") for (const o of this.enemies) if (o !== e && !o.dead && dist(o.position, e.position) < 180) { speed *= 1.45; break; }
