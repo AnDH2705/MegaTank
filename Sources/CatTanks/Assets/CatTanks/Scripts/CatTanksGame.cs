@@ -43,6 +43,8 @@ namespace CatTanks
             // Trong Editor, mỗi lần Play bắt đầu bằng hồ sơ mới (bật/tắt ở menu CatTanks > Chơi lại từ đầu mỗi lần Play).
             // Lượt kiểm thử tự động dùng hồ sơ riêng (TestSavePath) nên không bị đụng tới.
             if (Profile.TestSavePath == null && UnityEditor.EditorPrefs.GetBool(FreshStartPref, true)) {profile = Profile.New(db); profile.Save();}
+            // Menu CatTanks > Bỏ qua hướng dẫn tân thủ khi Play: để thử game mà không phải đi lại hướng dẫn mỗi lần.
+            TutorialOff = UnityEditor.EditorPrefs.GetBool(SkipTutorialPref, false);
 #endif
             var cam = Camera.main;
             if (!cam) {var go = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)); go.tag = "MainCamera"; cam = go.GetComponent<Camera>();}
@@ -86,12 +88,15 @@ namespace CatTanks
         {
             if (UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject && UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject.GetComponent<UnityEngine.UI.InputField>() is UnityEngine.UI.InputField input && input.isFocused) return;
             if (Input.GetKeyDown(KeyCode.F)) Screen.fullScreen = !Screen.fullScreen;
-            if (Input.GetKeyDown(KeyCode.Escape)) {if (!string.IsNullOrEmpty(modal)) modal = ""; else if (inBattle && !resolved) paused = !paused; else if (!inBattle && page != "march") StepBack();}
+            // Lớp hướng dẫn tân thủ đang che màn hình thì phím tắt không được mở/đóng gì sau lưng nó.
+            bool guided = TutorialBlocksKeys;
+            if (guided) {}
+            else if (Input.GetKeyDown(KeyCode.Escape)) {if (!string.IsNullOrEmpty(modal)) modal = ""; else if (inBattle && !resolved) paused = !paused; else if (!inBattle && page != "march") StepBack();}
             else if (Input.GetKeyDown(KeyCode.B)) ToggleBook();
             if (!inBattle) {view.Resize(); return;}
             bool spaceForPause = Input.GetKeyDown(KeyCode.Space) && !(UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject);
-            if ((Input.GetKeyDown(KeyCode.P) || spaceForPause) && !resolved && modal == "") paused = !paused;
-            if (!paused && string.IsNullOrEmpty(modal) && battle.state == BattleState.Playing)
+            if (!guided && (Input.GetKeyDown(KeyCode.P) || spaceForPause) && !resolved && modal == "") paused = !paused;
+            if (!paused && string.IsNullOrEmpty(modal) && battle.state == BattleState.Playing && !TutorialHoldsBattle)
             {
                 battle.move = (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow) ? 1 : 0) - (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow) ? 1 : 0);
                 for (int i = 0; i < battle.skills.Count && i < 6; i++) if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1 + i))) battle.UseSkill(battle.skills[i].id);
@@ -162,6 +167,7 @@ namespace CatTanks
             if (unlockedLine != null) Text(640, 546, 650, unlockedLine, subtitle, 36, richText: true, size: 24);
             if (Button(310, 594, 430, 86, battle.arena ? "VỀ ĐẤU TRƯỜNG" : "VỀ MÀN CHÍNH", normalSpriteKey: "blue")) ReturnFromBattle();
             Enlarge(24);
+            GuideButton("result-home");
             if (Button(770, 588, 520, 98, won && !battle.classic && !battle.arena && profile.selected < db.stages.Count ? "ẢI TIẾP THEO" : "THỬ LẠI", true, true))
             {
                 bool classic = battle.classic, arena = battle.arena;

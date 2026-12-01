@@ -118,7 +118,8 @@ namespace CatTanks
         {
             EnsureCanvas();
             if(Time.unscaledTime>=nextUiRefresh||drawnContext!=UiContext||Screen.width!=lastScreenWidth||Screen.height!=lastScreenHeight||Screen.safeArea!=lastSafeArea)RefreshUi();
-            if(Input.GetKeyDown(KeyCode.Tab))MoveFocus(Input.GetKey(KeyCode.LeftShift)?-1:1);
+            AnimateGuide();
+            if(Input.GetKeyDown(KeyCode.Tab)&&!TutorialBlocksKeys)MoveFocus(Input.GetKey(KeyCode.LeftShift)?-1:1);
         }
         void MoveFocus(int direction)
         {
@@ -165,6 +166,8 @@ namespace CatTanks
             // Trang Rương AFK cũ giờ là popup trên màn chính.
             if(page=="chest"){page="march";modal=ChestModal;}
             GuardNavigation();
+            if(!dispatchOnly)guideTargets.Clear();
+            TutorialTick();
             string key=inBattle?"battle":page=="march"?HomeView:page=="barracks"?NormalizeBarracksTab():page=="town"?NormalizeTownTab():page=="quests"?QuestView:page;
             bool title=titleScreen&&!inBattle;
             SelectView(key,"screen");uiInputAllowed=modal==""&&!title&&(!inBattle||(!paused&&!resolved));
@@ -178,6 +181,8 @@ namespace CatTanks
             else if(inBattle&&resolved){BeginPopup("result");Result();}
             else if(inBattle&&paused){BeginPopup("pause");PausePopup();}
             if(title)TitleOverlay();
+            // Lớp hướng dẫn tân thủ nằm trên mọi màn và popup, chỉ dưới toast.
+            TutorialOverlay();
             if(Time.unscaledTime<toastUntil)
             {
                 SelectView("toast","notification");Surface(438,806,870,64,C("#183e53"));Icon(454,820,32,"Check");Text(500,822,780,toast,label,40);
@@ -248,6 +253,7 @@ namespace CatTanks
                 if(item.rect.GetSiblingIndex()!=index)item.rect.SetSiblingIndex(index);
                 siblingCursors[owner]=index+1;
             }
+            lastWidget=item;
             return item;
         }
         Widget Bind(StudioWidgetBinding binding)

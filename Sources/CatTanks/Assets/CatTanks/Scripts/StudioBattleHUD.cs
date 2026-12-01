@@ -15,7 +15,7 @@ namespace CatTanks
             Text(514,61,572,$"{Mathf.FloorToInt(battle.time/60):00}:{Mathf.FloorToInt(battle.time%60):00}   •   {battle.spawned}/{battle.waves[battle.wave].count} đã xuất hiện",small,25);
             if(IllustratedButton(1212,27,198,56,"BÁCH KHOA","Book_1_Purple",normalSpriteKey:"blue"))ToggleBook();
             if(IllustratedButton(1422,27,154,56,muted?"Âm: Tắt":"Âm: Bật","UI/music",normalSpriteKey:"blue"))ToggleSound();
-            Panel(24,106,496,65,.96f);Text(42,111,460,$"PHÁO ĐÀI   {N(battle.hp)} / {N(battle.maxHp)} HP",small,26);
+            Panel(24,106,496,65,.96f);GuideWidget("fort-hp");Text(42,111,460,$"PHÁO ĐÀI   {N(battle.hp)} / {N(battle.maxHp)} HP",small,26);
             Bar(42,142,460,15,battle.hp/battle.maxHp,C("#81e65a"));
             float hp=battle.enemies.Where(e=>!e.dead).Sum(e=>e.hp),max=battle.enemies.Where(e=>!e.dead).Sum(e=>e.maxHp);
             Panel(1080,106,496,65,.96f);Text(1098,111,460,battle.enemies.Count(e=>!e.dead)+" QUÁI ĐANG TIẾN ĐẾN",small,26);
@@ -28,6 +28,7 @@ namespace CatTanks
                 var skill=battle.skills[i];float x=330+i*145,cd=battle.Cooldown(skill.id);
                 bool available=cd<=0&&battle.energy>=skill.cost&&!paused&&modal=="";
                 if(Button(x,742,135,112,"",available))battle.UseSkill(skill.id);
+                GuideButton("skill-"+skill.id);
                 if(!dispatchOnly&&available)SetButtonSprite(lastButton,"cats-tab-selected");
                 Art(x+48,750,34,34,"skill-"+skill.id);Text(x+10,750,30,(i+1).ToString(),hudMeta);
                 Text(x+10,789,117,skill.name,hudText,38);

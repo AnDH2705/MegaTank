@@ -80,6 +80,8 @@ namespace CatTanks
         {
             if (LocksOff || string.IsNullOrEmpty(id) || !FeatureOpen(id) || VisitedFeatures.Contains(id)) return;
             VisitedFeatures.Add(id);
+            // Lần đầu vào: mèo trợ lý nói một câu cách dùng (Tutorial.cs).
+            if (!TutorialActive && FeatureGuides.ContainsKey(id)) featureGuideQueue.Enqueue(id);
         }
 
         // Mọi lối điều hướng đều gán thẳng page/tab/modal, nên chặn một lần ở đầu mỗi lượt vẽ.
@@ -103,7 +105,8 @@ namespace CatTanks
             VisitFeature(ModalFeature(modal));
             VisitFeature(PageFeature(page, tab));
             if (page == "town") VisitFeature("town");
-            if (modal == "" && UnseenFeatures().Any()) modal = UnlockModal;
+            // Đang hướng dẫn tân thủ thì hoãn popup "Tính năng mới" tới khi hướng dẫn xong.
+            if (modal == "" && !TutorialActive && UnseenFeatures().Any()) modal = UnlockModal;
         }
 
         // ---- Popup "Tính năng mới": hiện khi về màn chính sau trận vừa mở khóa ----
