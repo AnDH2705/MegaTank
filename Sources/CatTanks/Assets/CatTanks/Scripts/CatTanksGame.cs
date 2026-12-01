@@ -190,7 +190,7 @@ namespace CatTanks
             PopupFrame(430, 120, 740, 620, "Cài đặt", true);
             SettingRow(170, "Tên chỉ huy", "cat-0"); NameInput(740, 182, 374, 50);
             SettingRow(256, "Âm thanh", "UI/music"); if (TogglePill(256, !muted)) ToggleSound();
-            SettingRow(342, "Toàn màn hình", "Interface/Cats/InfoIcon"); if (TogglePill(342, Screen.fullScreen)) Screen.fullScreen = !Screen.fullScreen;
+            SettingRow(342, "Toàn màn hình", "Setting"); if (TogglePill(342, Screen.fullScreen)) Screen.fullScreen = !Screen.fullScreen;
             SettingRow(428, "Giảm chuyển động", "Interface/Cats/Speed"); if (TogglePill(428, reduceMotion)) { reduceMotion = !reduceMotion; PlayerPrefs.SetInt("CatTanks.ReducedMotion", reduceMotion ? 1 : 0); PlayerPrefs.Save(); }
             if (!inBattle && Button(470, 526, 320, 64, "Thử thách trăng · 6 đợt", normalSpriteKey: "blue") && FeatureGate("classic")) StartBattle(true);
             // Trong trận, Bách khoa mở từ đây (nút trên HUD đã bỏ); phím B vẫn dùng được.

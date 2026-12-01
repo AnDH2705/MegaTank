@@ -263,7 +263,7 @@ namespace CatTanks
         string MascotArt(string key)=>UiArt(key)?key:"cat-0";
         static string RewardIcon(string key)=>key switch
         {
-            "accountXp"=>"Badge_Crown",
+            "accountXp"=>"mascot_commander",
             "coins"=>"Interface/Cats/CoinIcon",
             "gem"=>"Interface/Cats/GemIcon",
             "summonScroll"=>"Interface/Cats/TicketIcon",

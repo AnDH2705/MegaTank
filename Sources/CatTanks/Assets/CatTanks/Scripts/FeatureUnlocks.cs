@@ -27,7 +27,7 @@ namespace CatTanks
             new Feature{id="quests",label="Nhiệm vụ",icon="Calendar_Check",blurb="Nhiệm vụ mỗi ngày và rương thưởng.",page="quests"},
             new Feature{id="town",label="Thành mèo",icon="Interface/Cats/Tab-fortress",blurb="Khu phố với cửa tiệm, quán gọi đồng đội và đấu trường.",page="town",tab="hub"},
             new Feature{id="shop",label="Tiếp tế",icon="item-coins",blurb="Cửa hàng làm mới mỗi ngày.",page="town",tab="shop"},
-            new Feature{id="fortress",label="Pháo đài",icon="Interface/Cats/Tab-fortress",blurb="Gia cố pháo đài, nâng pháo và lắp chim chiến.",page="barracks",tab="fortress"},
+            new Feature{id="fortress",label="Pháo đài",icon="Gear",blurb="Gia cố pháo đài, nâng pháo và lắp chim chiến.",page="barracks",tab="fortress"},
             new Feature{id="summon",label=SummonTabLabel,icon="item-summonScroll",blurb="Dùng vé để gọi thêm mèo về đội.",page="town",tab="summon"},
             new Feature{id="arena",label="Đấu trường",icon="item-arenaToken",blurb="Thách đấu đội khác để leo hạng.",page="town",tab="arena"},
             new Feature{id="nexus",label="Cộng hưởng",icon="Interface/Cats/Tab-nexus",blurb="Năm mèo neo kéo cấp cho cả đội.",page="barracks",tab="nexus"},
