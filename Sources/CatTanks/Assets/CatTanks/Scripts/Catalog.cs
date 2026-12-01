@@ -38,7 +38,8 @@ namespace CatTanks
     }
     [Serializable] public class Stage
     {
-        public string id, name, gearReward, moduleReward;
+        // gearRarity: độ hiếm của món trang bị thưởng lần đầu (không ghi thì COMMON).
+        public string id, name, gearReward, gearRarity, moduleReward;
         public int index, art;
         public bool boss;
         public float recommendedPower;
@@ -50,8 +51,10 @@ namespace CatTanks
     [Serializable] public class SkillDef
     {
         public string id, name, kind;
-        public int baseCost, cost, rockets;
-        public float baseCd, cooldown, duration, healVehicle, healPct, healUnitPct, slow, damage, rocketDamage, bossMult = 1, splash;
+        // scaleFrom: ải mà sát thương kỹ năng bắt đầu tăng theo HP quái (0 = không tăng).
+        public int baseCost, cost, rockets, scaleFrom;
+        // hpPct: HP mồi nhử theo phần trăm HP pháo đài. coinMult: hệ số xu khi Nam châm hút quả cầu.
+        public float baseCd, cooldown, duration, healVehicle, healPct, healUnitPct, slow, damage, rocketDamage, bossMult = 1, splash, hpPct, coinMult = 1;
         public JObject unlock;
         public SkillDef Copy() => (SkillDef)MemberwiseClone();
     }

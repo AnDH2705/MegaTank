@@ -153,9 +153,23 @@ namespace CatTanks
                     var copy = s.Copy(); int level = save.skillLevels.TryGetValue(id, out int n) ? n : 1;
                     copy.cost = Mathf.FloorToInt(copy.baseCost * Mathf.Max(.55f, 1 - .06f * (level - 1)));
                     copy.cooldown = Mathf.Max(5, copy.baseCd - .25f * (level - 1));
-                    copy.damage *= 1 + .1f * (level - 1); copy.healVehicle *= 1 + .1f * (level - 1); copy.healPct *= 1 + .1f * (level - 1); copy.rocketDamage *= 1 + .1f * (level - 1); skills.Add(copy);
+                    copy.damage *= 1 + .1f * (level - 1); copy.healVehicle *= 1 + .1f * (level - 1); copy.healPct *= 1 + .1f * (level - 1); copy.rocketDamage *= 1 + .1f * (level - 1); copy.hpPct *= 1 + .1f * (level - 1); skills.Add(copy);
                 }
             }
+        }
+        // Sát thương kỹ năng tăng cùng HP quái kể từ ải mở kỹ năng (scaleFrom), để kỹ năng mở muộn không lỗi thời.
+        float SkillScale(SkillDef s)
+        {
+            if (classic || s.scaleFrom <= 0 || s.scaleFrom > db.stages.Count) return 1;
+            return Mathf.Max(1, waves[wave].enemyHpMult / db.stages[s.scaleFrom - 1].waves[0].enemyHpMult);
+        }
+        // Xu mỗi quả cầu: cả ải rơi khoảng balance.loot.orbShareOfRepeatCoins lần thưởng xu lặp lại của ải đó.
+        int OrbCoins(bool boss)
+        {
+            var loot = db.balance["loot"]; if (loot == null) return boss ? 10 : 1;
+            stage.repeatRewards.TryGetValue("coins", out int repeat);
+            int each = Mathf.Max(1, Mathf.RoundToInt(repeat * (float)loot["orbShareOfRepeatCoins"] / Mathf.Max(1, waves.Sum(w => w.count))));
+            return boss ? each * (int)loot["bossOrbMult"] : each;
         }
         Actor AddUnit(string role, int index, string asset, Weapon w, float health)
         {
@@ -531,7 +545,7 @@ namespace CatTanks
             if (e.hp > 0) return;
             e.dead = true; e.deathTime = e.age; kills++;
             if (classic) coins += Mathf.RoundToInt(e.maxHp / 15);
-            else orbs.Add(new LootOrb {id = nextId++, coins = e.def.boss ? 10 : 1, position = new Vector2(e.position.x, 200)});
+            else orbs.Add(new LootOrb {id = nextId++, coins = OrbCoins(e.def.boss), position = new Vector2(e.position.x, 200)});
             energy = Mathf.Min(600, energy + (classic ? 6 : 12));
             float radius = e.def.size * (useWebEffects ? e.def.boss ? .9f : .6f : .35f);
             Effect("explosion", e.position, e.position, e.def.color, radius, .6f, visual: useWebEffects && e.def.boss ? "web-boss" : null);
@@ -570,7 +584,7 @@ namespace CatTanks
             if (energy < s.cost) {message = "Chưa đủ năng lượng"; return false;}
             energy -= s.cost; cooldowns[id] = s.cooldown; if (s.duration > 0) buffs[id] = s.duration;
             if (id == "heal") {hp = Mathf.Min(maxHp, hp + (classic ? 9000 : s.healPct > 0 ? maxHp * s.healPct : s.healVehicle)); buffs["poison"] = 0; foreach (var u in units) if (!u.dead) u.hp = Mathf.Min(u.maxHp, u.hp + u.maxHp * .4f);}
-            if (id == "freeze") foreach (var e in enemies.Where(e => !e.dead).ToArray()) {e.slow = 6; Damage(e, classic ? 120 : s.damage, "ice");Effect("impact",e.position,e.position,"#99efff",e.def.size*.4f,.65f,visual:useWebEffects?"web-freeze":"ice");}
+            if (id == "freeze") foreach (var e in enemies.Where(e => !e.dead).ToArray()) {e.slow = 6; Damage(e, classic ? 120 : s.damage * SkillScale(s), "ice");Effect("impact",e.position,e.position,"#99efff",e.def.size*.4f,.65f,visual:useWebEffects?"web-freeze":"ice");}
             if (id == "barrage")
             {
                 WebEffect("shake", Vector2.zero, size: 7);
@@ -586,13 +600,14 @@ namespace CatTanks
                 var target = enemies.Find(e => !e.dead && e.id == targetId) ?? enemies.Where(e => !e.dead).OrderByDescending(e => e.hp).FirstOrDefault();
                 if (target != null)
                 {
-                    if (id == "orbital") {Damage(target, s.damage * (target.def.boss ? s.bossMult : 1), "laser"); Effect("beam", new Vector2(target.position.x, 1000), target.position, "#87f7ff", 35, .5f);}
-                    else foreach (var e in enemies.Where(e => !e.dead && Vector2.Distance(e.position, target.position) < s.splash + e.def.size * .2f).ToArray()) Damage(e, s.damage, "bomb");
+                    if (id == "orbital") {Damage(target, s.damage * SkillScale(s) * (target.def.boss ? s.bossMult : 1), "laser"); Effect("beam", new Vector2(target.position.x, 1000), target.position, "#87f7ff", 35, .5f);}
+                    else foreach (var e in enemies.Where(e => !e.dead && Vector2.Distance(e.position, target.position) < s.splash + e.def.size * .2f).ToArray()) Damage(e, s.damage * SkillScale(s), "bomb");
                     Effect("impact",target.position,target.position,"#ffcf75",90,.65f,visual:"blast");
                 }
             }
-            if (id == "decoy") decoy = new Actor {position = new Vector2(playerX + 150, 220), hp = 800, maxHp = 800, age = time + s.duration};
-            if (id == "magnet") foreach (var orb in orbs) CollectOrb(orb);
+            if (id == "decoy") decoy = new Actor {position = new Vector2(playerX + 150, 220), hp = s.hpPct > 0 ? maxHp * s.hpPct : 800, maxHp = s.hpPct > 0 ? maxHp * s.hpPct : 800, age = time + s.duration};
+            // Nam châm hút mọi quả cầu đang rơi và nhân xu của chúng (coinMult), nên đáng bấm trước khi tới gần.
+            if (id == "magnet") foreach (var orb in orbs) {if (!orb.collected) orb.coins = Mathf.RoundToInt(orb.coins * Mathf.Max(1, s.coinMult)); CollectOrb(orb);}
             if(id!="freeze" && (!useWebEffects || (id != "barrage" && id != "shield" && id != "drone")))Effect("ring", new Vector2(playerX, 350), Vector2.zero, id == "heal" ? "#99ffc0" : "#69efff", 240, .7f, visual:id=="heal"?"heal":id=="shield"?"shield":"buff"); message = s.name; return true;
         }
         internal bool CaptureEnabled => !classic && !arena;
@@ -676,7 +691,7 @@ namespace CatTanks
                     reward["beastCage"] = (first ? 2 : 1) + (UnityEngine.Random.value < .15f ? 1 : 0); reward["monsterChow"] = 8 + kills / 5;
                     if (stage.boss && UnityEngine.Random.value < .08f) reward["moonCage"] = 1;
                     if (first && stage.moduleReward != null && !profile.modules.Contains(stage.moduleReward)) profile.modules.Add(stage.moduleReward);
-                    if (first && stage.gearReward != null) profile.gear.Add(new Gear {id = stage.gearReward});
+                    if (first && stage.gearReward != null) profile.gear.Add(new Gear {id = stage.gearReward, rarity = string.IsNullOrEmpty(stage.gearRarity) ? "COMMON" : stage.gearRarity});
                     if (first && stage.boss) profile.artifacts.Add(new Artifact {id = "artifact-" + stage.index, name = "Huy hiệu Trăng " + stage.index, maxHp = 8 * stage.index, atk = Mathf.Max(1, stage.index / 5)});
                     profile.Track("wins");
                 }

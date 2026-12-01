@@ -6,7 +6,7 @@
       "rate": 1.6,
       "damage": 100,
       "color": "#ffc34b",
-      "description": "Đạn pháo nổ, bỏ qua một phần giáp.",
+      "description": "Đạn pháo nổ, gây sát thương lan quanh điểm chạm.",
       "speed": 780,
       "range": 1000,
       "splash": 110,
@@ -143,7 +143,7 @@
       "rate": 2.6,
       "damage": 85,
       "color": "#ffde7b",
-      "description": "Điều khiển hai drone bắn đạn dẫn đường.",
+      "description": "Điều khiển ba drone bắn đạn dẫn đường.",
       "speed": 550,
       "range": 1050,
       "count": 3,
@@ -173,7 +173,7 @@
       "rate": 0.17,
       "damage": 13,
       "color": "#ffe5a3",
-      "description": "Bắn liên thanh, ưu tiên quái bay.",
+      "description": "Bắn liên thanh, mạnh hơn khi bắn quái bay.",
       "speed": 780,
       "range": 900,
       "id": "gun-1",
@@ -232,7 +232,7 @@
       "rate": 1.2,
       "damage": 75,
       "color": "#61ebff",
-      "description": "Quả cầu plasma nổ, xuyên giáp.",
+      "description": "Quả cầu plasma nổ lan trong vùng nhỏ.",
       "speed": 510,
       "range": 950,
       "splash": 75,
@@ -293,7 +293,7 @@
       "rate": 1.3,
       "damage": 70,
       "color": "#79ecff",
-      "description": "Drone cá nhân bay lên và khóa quái bay.",
+      "description": "Drone cá nhân bắn đạn dẫn đường, mạnh với quái bay.",
       "speed": 570,
       "range": 950,
       "id": "gun-9",
@@ -1609,6 +1609,7 @@
         "accountXp": 8
       },
       "gearReward": "gun-1",
+      "gearRarity": "COMMON",
       "moduleReward": "pack-0"
     },
     {
@@ -1773,6 +1774,7 @@
         "accountXp": 10
       },
       "gearReward": "gear-helm",
+      "gearRarity": "COMMON",
       "moduleReward": "pack-1"
     },
     {
@@ -1826,7 +1828,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 120,
@@ -1944,6 +1947,7 @@
         "accountXp": 11
       },
       "gearReward": "gear-chest",
+      "gearRarity": "COMMON",
       "moduleReward": "pack-2"
     },
     {
@@ -2281,6 +2285,7 @@
         "accountXp": 13
       },
       "gearReward": "gear-boots",
+      "gearRarity": "COMMON",
       "moduleReward": "pack-6"
     },
     {
@@ -2390,7 +2395,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 250,
@@ -2455,6 +2461,7 @@
         "accountXp": 14
       },
       "gearReward": "gun-4",
+      "gearRarity": "COMMON",
       "moduleReward": "pack-19"
     },
     {
@@ -2956,7 +2963,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 540,
@@ -3132,7 +3140,10 @@
         "catXp": 30,
         "spiritDust": 30,
         "accountXp": 19
-      }
+      },
+      "gearReward": "gear-helm",
+      "gearRarity": "COMMON",
+      "moduleReward": "pack-3"
     },
     {
       "id": "stage-34",
@@ -3530,7 +3541,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 700,
@@ -3706,7 +3718,9 @@
         "catXp": 40,
         "spiritDust": 40,
         "accountXp": 23
-      }
+      },
+      "gearReward": "gear-chest",
+      "gearRarity": "COMMON"
     },
     {
       "id": "stage-44",
@@ -4109,7 +4123,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 1000,
@@ -4174,7 +4189,8 @@
         "catXp": 50,
         "spiritDust": 50,
         "accountXp": 26
-      }
+      },
+      "moduleReward": "pack-5"
     },
     {
       "id": "stage-52",
@@ -4288,7 +4304,9 @@
         "catXp": 50,
         "spiritDust": 50,
         "accountXp": 27
-      }
+      },
+      "gearReward": "gear-boots",
+      "gearRarity": "COMMON"
     },
     {
       "id": "stage-54",
@@ -4693,7 +4711,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 1600,
@@ -4875,7 +4894,9 @@
         "catXp": 60,
         "spiritDust": 90,
         "accountXp": 31
-      }
+      },
+      "gearReward": "gun-2",
+      "gearRarity": "RARE"
     },
     {
       "id": "stage-64",
@@ -5230,7 +5251,8 @@
         "catXp": 70,
         "spiritDust": 90,
         "accountXp": 33
-      }
+      },
+      "moduleReward": "pack-7"
     },
     {
       "id": "stage-70",
@@ -5287,7 +5309,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 1750,
@@ -5469,7 +5492,9 @@
         "catXp": 80,
         "spiritDust": 90,
         "accountXp": 35
-      }
+      },
+      "gearReward": "gear-helm",
+      "gearRarity": "RARE"
     },
     {
       "id": "stage-74",
@@ -5886,7 +5911,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 2000,
@@ -6071,7 +6097,9 @@
         "catXp": 90,
         "spiritDust": 90,
         "accountXp": 38
-      }
+      },
+      "gearReward": "gear-chest",
+      "gearRarity": "RARE"
     },
     {
       "id": "stage-84",
@@ -6314,7 +6342,8 @@
         "catXp": 90,
         "spiritDust": 90,
         "accountXp": 40
-      }
+      },
+      "moduleReward": "pack-8"
     },
     {
       "id": "stage-88",
@@ -6490,7 +6519,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 2950,
@@ -6678,7 +6708,9 @@
         "catXp": 100,
         "spiritDust": 190,
         "accountXp": 42
-      }
+      },
+      "gearReward": "gear-boots",
+      "gearRarity": "RARE"
     },
     {
       "id": "stage-94",
@@ -7104,7 +7136,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 3550,
@@ -7292,7 +7325,9 @@
         "catXp": 110,
         "spiritDust": 190,
         "accountXp": 46
-      }
+      },
+      "gearReward": "gun-5",
+      "gearRarity": "RARE"
     },
     {
       "id": "stage-104",
@@ -7352,7 +7387,8 @@
         "catXp": 110,
         "spiritDust": 190,
         "accountXp": 47
-      }
+      },
+      "moduleReward": "pack-9"
     },
     {
       "id": "stage-105",
@@ -7723,7 +7759,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 3600,
@@ -7914,7 +7951,9 @@
         "catXp": 130,
         "spiritDust": 190,
         "accountXp": 50
-      }
+      },
+      "gearReward": "gear-helm",
+      "gearRarity": "RARE"
     },
     {
       "id": "stage-114",
@@ -8347,7 +8386,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 4000,
@@ -8479,7 +8519,8 @@
         "catXp": 140,
         "spiritDust": 190,
         "accountXp": 54
-      }
+      },
+      "moduleReward": "pack-10"
     },
     {
       "id": "stage-123",
@@ -8541,7 +8582,9 @@
         "catXp": 140,
         "spiritDust": 190,
         "accountXp": 54
-      }
+      },
+      "gearReward": "gear-chest",
+      "gearRarity": "ELITE"
     },
     {
       "id": "stage-124",
@@ -8981,7 +9024,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 5950,
@@ -9175,7 +9219,9 @@
         "catXp": 160,
         "spiritDust": 340,
         "accountXp": 58
-      }
+      },
+      "gearReward": "gear-boots",
+      "gearRarity": "ELITE"
     },
     {
       "id": "stage-134",
@@ -9620,7 +9666,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 5950,
@@ -9691,7 +9738,8 @@
         "catXp": 170,
         "spiritDust": 340,
         "accountXp": 61
-      }
+      },
+      "moduleReward": "pack-14"
     },
     {
       "id": "stage-142",
@@ -9817,7 +9865,9 @@
         "catXp": 170,
         "spiritDust": 340,
         "accountXp": 62
-      }
+      },
+      "gearReward": "gun-8",
+      "gearRarity": "ELITE"
     },
     {
       "id": "stage-144",
@@ -10264,7 +10314,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 5950,
@@ -10464,7 +10515,9 @@
         "catXp": 190,
         "spiritDust": 340,
         "accountXp": 66
-      }
+      },
+      "gearReward": "gear-helm",
+      "gearRarity": "ELITE"
     },
     {
       "id": "stage-154",
@@ -10855,7 +10908,8 @@
         "catXp": 190,
         "spiritDust": 340,
         "accountXp": 68
-      }
+      },
+      "moduleReward": "pack-15"
     },
     {
       "id": "stage-160",
@@ -10918,7 +10972,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 6450,
@@ -11118,7 +11173,9 @@
         "catXp": 200,
         "spiritDust": 340,
         "accountXp": 70
-      }
+      },
+      "gearReward": "gear-chest",
+      "gearRarity": "ELITE"
     },
     {
       "id": "stage-164",
@@ -11577,7 +11634,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 7150,
@@ -11780,7 +11838,9 @@
         "catXp": 220,
         "spiritDust": 350,
         "accountXp": 74
-      }
+      },
+      "gearReward": "gear-boots",
+      "gearRarity": "ELITE"
     },
     {
       "id": "stage-174",
@@ -12047,7 +12107,8 @@
         "catXp": 220,
         "spiritDust": 360,
         "accountXp": 75
-      }
+      },
+      "moduleReward": "pack-11"
     },
     {
       "id": "stage-178",
@@ -12241,7 +12302,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 7650,
@@ -12447,7 +12509,9 @@
         "catXp": 230,
         "spiritDust": 370,
         "accountXp": 77
-      }
+      },
+      "gearReward": "gun-1",
+      "gearRarity": "LEGENDARY"
     },
     {
       "id": "stage-184",
@@ -12915,7 +12979,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 8400,
@@ -13121,7 +13186,9 @@
         "catXp": 250,
         "spiritDust": 400,
         "accountXp": 81
-      }
+      },
+      "gearReward": "gear-helm",
+      "gearRarity": "LEGENDARY"
     },
     {
       "id": "stage-194",
@@ -13327,7 +13394,8 @@
         "catXp": 250,
         "spiritDust": 400,
         "accountXp": 83
-      }
+      },
+      "moduleReward": "pack-16"
     },
     {
       "id": "stage-197",
@@ -13594,7 +13662,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 8700,
@@ -13803,7 +13872,9 @@
         "catXp": 260,
         "spiritDust": 420,
         "accountXp": 85
-      }
+      },
+      "gearReward": "gear-chest",
+      "gearRarity": "LEGENDARY"
     },
     {
       "id": "stage-204",
@@ -14278,7 +14349,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 9450,
@@ -14490,7 +14562,9 @@
         "catXp": 280,
         "spiritDust": 460,
         "accountXp": 89
-      }
+      },
+      "gearReward": "gear-boots",
+      "gearRarity": "LEGENDARY"
     },
     {
       "id": "stage-214",
@@ -14558,7 +14632,8 @@
         "catXp": 280,
         "spiritDust": 460,
         "accountXp": 89
-      }
+      },
+      "moduleReward": "pack-18"
     },
     {
       "id": "stage-215",
@@ -14972,7 +15047,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 10200,
@@ -15184,7 +15260,9 @@
         "catXp": 290,
         "spiritDust": 480,
         "accountXp": 93
-      }
+      },
+      "gearReward": "gun-4",
+      "gearRarity": "LEGENDARY"
     },
     {
       "id": "stage-224",
@@ -15671,7 +15749,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 11000,
@@ -15817,7 +15896,8 @@
         "catXp": 300,
         "spiritDust": 500,
         "accountXp": 97
-      }
+      },
+      "moduleReward": "pack-17"
     },
     {
       "id": "stage-233",
@@ -15886,7 +15966,9 @@
         "catXp": 310,
         "spiritDust": 510,
         "accountXp": 97
-      }
+      },
+      "gearReward": "gear-helm",
+      "gearRarity": "LEGENDARY"
     },
     {
       "id": "stage-234",
@@ -16375,7 +16457,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 11500,
@@ -16593,7 +16676,9 @@
         "catXp": 320,
         "spiritDust": 530,
         "accountXp": 101
-      }
+      },
+      "gearReward": "gear-chest",
+      "gearRarity": "MYTHIC"
     },
     {
       "id": "stage-244",
@@ -17089,7 +17174,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 12400,
@@ -17167,7 +17253,8 @@
         "catXp": 330,
         "spiritDust": 560,
         "accountXp": 104
-      }
+      },
+      "moduleReward": "pack-12"
     },
     {
       "id": "stage-252",
@@ -17307,7 +17394,9 @@
         "catXp": 340,
         "spiritDust": 570,
         "accountXp": 105
-      }
+      },
+      "gearReward": "gear-boots",
+      "gearRarity": "MYTHIC"
     },
     {
       "id": "stage-254",
@@ -17803,7 +17892,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 12700,
@@ -18021,7 +18111,9 @@
         "catXp": 350,
         "spiritDust": 590,
         "accountXp": 109
-      }
+      },
+      "gearReward": "gun-7",
+      "gearRarity": "MYTHIC"
     },
     {
       "id": "stage-264",
@@ -18448,7 +18540,8 @@
         "catXp": 370,
         "spiritDust": 620,
         "accountXp": 111
-      }
+      },
+      "moduleReward": "pack-13"
     },
     {
       "id": "stage-270",
@@ -18517,7 +18610,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 13500,
@@ -18735,7 +18829,9 @@
         "catXp": 370,
         "spiritDust": 620,
         "accountXp": 113
-      }
+      },
+      "gearReward": "gear-helm",
+      "gearRarity": "MYTHIC"
     },
     {
       "id": "stage-274",
@@ -19231,7 +19327,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 14300,
@@ -19449,7 +19546,9 @@
         "catXp": 380,
         "spiritDust": 650,
         "accountXp": 116
-      }
+      },
+      "gearReward": "gear-chest",
+      "gearRarity": "MYTHIC"
     },
     {
       "id": "stage-284",
@@ -19945,7 +20044,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 15300,
@@ -20163,7 +20263,9 @@
         "catXp": 410,
         "spiritDust": 680,
         "accountXp": 120
-      }
+      },
+      "gearReward": "gear-boots",
+      "gearRarity": "MYTHIC"
     },
     {
       "id": "stage-294",
@@ -20659,7 +20761,8 @@
         "summonScroll": 1,
         "skillCore": 2,
         "soulEssence": 15,
-        "forgeStone": 5
+        "forgeStone": 5,
+        "relicStone": 10
       },
       "repeatRewards": {
         "coins": 15900,
@@ -20753,7 +20856,8 @@
       "kind": "orbital",
       "damage": 4000,
       "bossMult": 1.5,
-      "delay": 0.4
+      "delay": 0.4,
+      "scaleFrom": 60
     },
     {
       "id": "decoy",
@@ -20765,8 +20869,8 @@
       "baseCd": 8,
       "kind": "decoy",
       "duration": 5,
-      "hp": 800,
-      "radius": 420
+      "radius": 420,
+      "hpPct": 0.25
     },
     {
       "id": "magnet",
@@ -20776,7 +20880,8 @@
       },
       "baseCost": 50,
       "baseCd": 6,
-      "kind": "magnet"
+      "kind": "magnet",
+      "coinMult": 2
     },
     {
       "id": "kamikaze",
@@ -20788,7 +20893,8 @@
       "baseCd": 9,
       "kind": "kamikaze",
       "damage": 2200,
-      "splash": 180
+      "splash": 180,
+      "scaleFrom": 210
     }
   ],
   "classicSkills": [
@@ -20922,13 +21028,13 @@
       "catXpBasePerMin": 5,
       "catXpGrowth": 1.055,
       "forgeBasePerHour": 0.4,
-      "forgePerStageHour": 0.05,
+      "forgePerStageHour": 0.01,
       "scrollPer12hBase": 1,
-      "scrollStageDiv": 5,
+      "scrollStageDiv": 50,
       "unclearedMultiplier": 0.5,
       "chowPerMin": 0.1,
       "beastCagePer12hBase": 0,
-      "beastCageStageDiv": 4,
+      "beastCageStageDiv": 20,
       "stageRewardsPerHour": 1
     },
     "levelUp": {
@@ -21018,23 +21124,23 @@
       "maxSlots": 8,
       "slotUnlocks": [
         {
-          "clear": 4,
+          "clear": 45,
           "slots": 4
         },
         {
-          "clear": 6,
+          "clear": 60,
           "slots": 5
         },
         {
-          "clear": 8,
+          "clear": 90,
           "slots": 6
         },
         {
-          "clear": 10,
+          "clear": 120,
           "slots": 7
         },
         {
-          "clear": 13,
+          "clear": 150,
           "slots": 8
         }
       ]
@@ -21684,6 +21790,10 @@
           ]
         }
       ]
+    },
+    "loot": {
+      "orbShareOfRepeatCoins": 0.3,
+      "bossOrbMult": 10
     }
   },
   "monsterBook": [

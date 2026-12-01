@@ -43,6 +43,13 @@ const zones = D.balance.campaign.zones || D.stages.slice(0, 20).map(st => ({ nam
 if (zones.length !== 20) throw new Error("expected 20 zone templates");
 const oldGear = { 6: "gun-1", 9: "gear-helm", 12: "gear-chest", 18: "gear-boots", 21: "gun-4" };
 const oldModule = { 6: "pack-0", 9: "pack-1", 12: "pack-2", 15: "pack-4", 18: "pack-6", 21: "pack-19" };
+// Past the original 21 stages: one piece of gear every 10 stages (33, 43, ... 293), cycling helm / chest / boots / gun,
+// with rarity rising every 60 stages; and the 14 remaining birds spread from stage 33 to 269, strongest last.
+const GEAR_RARITY = s => ["COMMON", "RARE", "ELITE", "LEGENDARY", "MYTHIC"][Math.min(4, Math.floor(s / 60))];
+const gearAt = s => { if (oldGear[s]) return oldGear[s]; if (s < 33 || s % 10 !== 3) return null; const n = (s - 33) / 10; return n % 4 === 3 ? "gun-" + ((n - 3) / 4 * 3 + 2) % 10 : ["gear-helm", "gear-chest", "gear-boots"][n % 4]; };
+const NEW_MODULES = { 33: "pack-3", 51: "pack-5", 69: "pack-7", 87: "pack-8", 104: "pack-9", 122: "pack-10", 141: "pack-14", 159: "pack-15", 177: "pack-11", 196: "pack-16", 214: "pack-18", 232: "pack-17", 251: "pack-12", 269: "pack-13" };
+const moduleAt = s => oldModule[s] || NEW_MODULES[s] || null;
+const RELIC_EVERY = 10, RELIC_STONES = 10;   // relic stones: first clear of every second boss (the only steady source)
 
 // ---------------- costs ----------------
 const sum = (L, f) => { let t = 0; for (let l = 1; l < L; l++) t += Math.floor(f(l)); return t; };
@@ -152,8 +159,10 @@ for (let s = 1; s <= STAGES; s++) {
   for (const k of ["coins", "catXp", "spiritDust"]) { first[k] = nice(base[k][s] * weight); repeat[k] = nice(first[k] * REPEAT_SHARE); }
   first.accountXp = accountXp(s); repeat.accountXp = Math.round(accountXp(s) * .3);
   if (boss) { Object.assign(first, { gem: 20, summonScroll: 1, skillCore: 2, soulEssence: 15, forgeStone: 5 }); repeat.skillCore = 1; }
+  if (s % RELIC_EVERY === 0) first.relicStone = RELIC_STONES;
   const st = stages[s - 1]; st.firstClearRewards = first; st.repeatRewards = repeat;
-  if (oldGear[s]) st.gearReward = oldGear[s]; if (oldModule[s]) st.moduleReward = oldModule[s];
+  delete st.gearReward; delete st.gearRarity; delete st.moduleReward;
+  if (gearAt(s)) { st.gearReward = gearAt(s); st.gearRarity = GEAR_RARITY(s); } if (moduleAt(s)) st.moduleReward = moduleAt(s);
   st.recommendedPower = Math.round(power(setup(s)) * .9 / 10) * 10;
 }
 

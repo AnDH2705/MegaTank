@@ -498,7 +498,7 @@ namespace CatTanks
                 }
             }
             Art(96, 814, 31, 31, "Interface/Cats/InfoIcon");
-            Text(139, 816, 1366, "Thêm ô khi vượt ải 4 / 6 / 8 / 10 / 13. Mèo trong ô nhận cấp của neo thấp nhất, giới hạn theo bậc; không tiêu XP.",
+            Text(139, 816, 1366, "Thêm ô khi vượt ải " + string.Join(" / ", Profile.NexusUnlockStages()) + ". Mèo trong ô nhận cấp của neo thấp nhất, giới hạn theo bậc; không tiêu XP.",
                 small, 37, size: 21);
         }
 

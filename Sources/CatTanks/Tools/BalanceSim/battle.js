@@ -62,7 +62,7 @@ class Battle {
     for (const id of L.skills || []) {
       const s = Object.assign({}, D.S[id]); const lv = L.skillLevel || 1;
       s.cost = Math.floor(s.baseCost * Math.max(.55, 1 - .06 * (lv - 1))); s.cooldown = Math.max(5, s.baseCd - .25 * (lv - 1));
-      s.damage = (s.damage || 0) * (1 + .1 * (lv - 1)); s.healVehicle = (s.healVehicle || 0) * (1 + .1 * (lv - 1)); s.rocketDamage = (s.rocketDamage || 0) * (1 + .1 * (lv - 1));
+      s.damage = (s.damage || 0) * (1 + .1 * (lv - 1)); s.healVehicle = (s.healVehicle || 0) * (1 + .1 * (lv - 1)); s.rocketDamage = (s.rocketDamage || 0) * (1 + .1 * (lv - 1)); s.hpPct = (s.hpPct || 0) * (1 + .1 * (lv - 1));
       this.skills.push(s);
     }
   }
@@ -275,6 +275,8 @@ class Battle {
     (this.stats.ttk = this.stats.ttk || {})[e.asset] = (this.stats.ttk[e.asset] || []).concat(e.age);
     if (this.targetId === e.id) this.targetId = -1;
   }
+  // Mirrors Battle.SkillScale: skill damage keeps pace with enemy HP from the stage the skill unlocks at.
+  skillScale(s) { const from = s.scaleFrom > 0 && this.D.stages[s.scaleFrom - 1]; return from ? Math.max(1, this.waves[this.wave].enemyHpMult / from.waves[0].enemyHpMult) : 1; }
   hurtPlayer(amount, src) { if (this.state !== "Playing") return; const a = amount * (this.buff("shield") > 0 ? .06 : 1); this.stats.taken.fortress += a; (this.stats.takenBy = this.stats.takenBy || {})[src] = (this.stats.takenBy[src] || 0) + a; if (!this.opt.god) this.hp = Math.max(0, this.hp - a); }
   enemyHit(position, amount, src) {
     if (this.decoy && dist(position, this.decoy.position) < 420) { this.decoy.hp -= amount; return; }
@@ -294,13 +296,13 @@ class Battle {
     this.energy -= s.cost; this.cooldowns[id] = s.cooldown; if (s.duration > 0) this.buffs[id] = s.duration; this.stats.skillUses[id] = (this.stats.skillUses[id] || 0) + 1;
     const live = this.enemies.filter(e => !e.dead);
     if (id === "heal") { const before = this.hp; this.hp = Math.min(this.maxHp, this.hp + (this.F.healPct ? this.maxHp * this.F.healPct * (1 + .1 * ((this.opt.skillLevel || 1) - 1)) : s.healVehicle)); this.credit("skill:heal", this.hp - before, 0); this.buffs.poison = 0; for (const u of this.units) if (!u.dead) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * .4); }
-    if (id === "freeze") for (const e of live) { e.slow = 6; this.damage(e, s.damage, "ice", "skill:freeze"); }
+    if (id === "freeze") for (const e of live) { e.slow = 6; this.damage(e, s.damage * this.skillScale(s), "ice", "skill:freeze"); }
     if (id === "barrage") for (let i = 0; i < s.rockets && live.length; i++) { const w = Object.assign({}, this.D.W["turret-2"], { damage: s.rocketDamage, splash: 145, speed: 650 }); this.makeBullet(V(this.playerX + 80 + i * 40, 950 + i * 18), -Math.PI / 2, w, live[i % live.length], false, "skill:barrage"); }
     if (id === "orbital" || id === "kamikaze") {
       const t = live.find(e => e.id === this.targetId) || live.slice().sort((a, b) => b.hp - a.hp)[0];
-      if (t) { if (id === "orbital") this.damage(t, s.damage * (t.def.boss ? s.bossMult : 1), "laser", "skill:orbital"); else for (const e of live) if (dist(e.position, t.position) < s.splash + e.def.size * .2) this.damage(e, s.damage, "bomb", "skill:kamikaze"); }
+      if (t) { if (id === "orbital") this.damage(t, s.damage * this.skillScale(s) * (t.def.boss ? s.bossMult : 1), "laser", "skill:orbital"); else for (const e of live) if (dist(e.position, t.position) < s.splash + e.def.size * .2) this.damage(e, s.damage * this.skillScale(s), "bomb", "skill:kamikaze"); }
     }
-    if (id === "decoy") this.decoy = { position: V(this.playerX + 150, 220), hp: 800, age: this.time + s.duration };
+    if (id === "decoy") this.decoy = { position: V(this.playerX + 150, 220), hp: s.hpPct > 0 ? this.maxHp * s.hpPct : 800, age: this.time + s.duration };
     return true;
   }
   run(maxTime = 240, dt = 1 / 30) { while (this.state === "Playing" && this.time < maxTime) this.step(dt); if (this.state === "Playing") this.state = "Timeout"; return this; }

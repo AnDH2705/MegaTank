@@ -199,7 +199,7 @@ namespace CatTanks
             foreach(var g in profile.gear.Where(v=>GearSlot(v)==slot&&v!=current))
             {
                 var owner=profile.cats.Find(c=>c!=cat&&c.gear.ContainsValue(g.uid));
-                options.Add($"{GearName(g)} · {g.stars}★"+(owner!=null?" · của "+db.Cat(owner.id).name:""));icons.Add(GearAsset(g));
+                options.Add($"{GearName(g)} · {g.rarity} · {g.stars}★"+(owner!=null?" · của "+db.Cat(owner.id).name:""));icons.Add(GearAsset(g));
                 actions.Add(()=>
                 {
                     foreach(var c in profile.cats)foreach(var key in c.gear.Where(v=>v.Value==g.uid).Select(v=>v.Key).ToArray())c.gear.Remove(key);

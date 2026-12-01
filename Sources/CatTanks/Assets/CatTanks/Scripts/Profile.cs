@@ -78,7 +78,9 @@ namespace CatTanks
         [JsonIgnore] public int FloorCount => Mathf.Min(5, 1 + accountLevel / 20);
         [JsonIgnore] public int SquadCount => 2 + (accountLevel >= 8 ? 1 : 0) + (accountLevel >= 15 ? 1 : 0) + (accountLevel >= 25 ? 1 : 0);
         [JsonIgnore] public int PetCount => pets.Count == 0 ? 0 : 1 + (pets.Count >= 5 || accountLevel >= 10 ? 1 : 0) + (pets.Count >= 10 || accountLevel >= 25 ? 1 : 0);
-        [JsonIgnore] public int NexusSlots => 3 + new[] {4, 6, 8, 10, 13}.Count(i => highestCleared >= i);
+        // Mốc mở thêm ô nằm ở balance.nexus.slotUnlocks (số ải đã vượt).
+        [JsonIgnore] public int NexusSlots => Mathf.Min(nexus.Length, 3 + NexusUnlockStages().Count(i => highestCleared >= i));
+        public static int[] NexusUnlockStages() => Catalog.Load().balance["nexus"]["slotUnlocks"].Select(v => (int)v["clear"]).ToArray();
         [JsonIgnore] public float MaxHp => Mathf.Floor(12000 * Mathf.Pow(1.08f, hpLevel - 1) + 800 * FloorCount);
         public int Get(string key) => wallet.TryGetValue(key, out int n) ? n : 0;
         public void Add(string key, int n) { wallet[key] = Mathf.Clamp(Get(key) + n, 0, 999999999); }

@@ -81,3 +81,33 @@ Chưa đụng tới: 3, 6, 7, 8, 9, 12, 13 (cần quyết định thiết kế).
 - Mọi id trong dữ liệu đều có ảnh: 40 vũ khí, 20 mèo, 20 quái, 10 kỹ năng, 15 loại vật phẩm, mũ/áo, 20 cảnh nền và `Layouts.json` đủ 20 vùng.
 - Quái nào cũng xuất hiện trong chiến dịch; quái mới vào đều 15 ải một loài.
 - Thưởng lần đầu và thưởng lặp tăng đều qua 300 ải, không có chỗ tụt.
+
+---
+
+# Vòng 3 (cùng ngày): các quyết định thiết kế, người dùng giao Claude tự chọn và làm
+
+Vẫn trên nhánh `fix/logic-du-lieu`. Kiểm cú pháp bằng Roslyn: 0 lỗi. `journey.js` ở 2 / 2,5 / 3 giờ mỗi ngày cho kết quả trùng từng con số với `main` (xong ải 300 ở ngày 4; riêng lượt thứ 3 của mức 2 giờ là ngày 5, y như trước khi sửa). Chưa chạy trong Unity.
+
+| Mục | Hướng đã chọn | Lý do | Chỗ sửa |
+| --- | --- | --- | --- |
+| 3. Ô Cộng hưởng | 3 ô lúc mở (ải 30), thêm ô ở ải 45 / 60 / 90 / 120 / 150 | Rải qua nửa đầu chiến dịch, lúc người chơi đã có trên 10 mèo. Code giờ đọc `balance.nexus.slotUnlocks`, đổi mốc chỉ cần sửa dữ liệu | `Profile.cs`, `BarracksSectionsUI.cs`, `catalog.json` |
+| 6. Đá di vật | 10 viên ở lần đầu vượt mỗi ải chia hết cho 10 (30 lần, tổng 300 viên) | Nâng đủ 10 bậc di vật cho một mèo tốn 460 viên, nên 300 viên buộc phải chọn mèo để đầu tư | `gen300.js` (`RELIC_EVERY`, `RELIC_STONES`) |
+| 7a. Chim chiến | 14 chim còn lại rơi ở ải 33, 51, 69, 87, 104, 122, 141, 159, 177, 196, 214, 232, 251, 269 | Khoảng 18 ải một chim; hai chim mạnh nhất để cuối (vuốt thép ải 251, khiên ải 269) | `gen300.js` (`NEW_MODULES`) |
+| 7b. Trang bị | Thêm 27 món: mỗi 10 ải một món (33, 43, … 293), xoay vòng mũ / áo / giày / súng; độ hiếm tăng mỗi 60 ải, từ COMMON tới MYTHIC | Hệ số độ hiếm trong `balance.gear.rarityMult` đã có sẵn nhưng chưa món nào dùng | `gen300.js` (`gearAt`, `GEAR_RARITY`), trường mới `Stage.gearRarity`, `Battle.Finish` |
+| 8a. Xu rơi trong trận | Cả ải rơi khoảng 30% thưởng xu lặp lại của ải đó; trùm rơi gấp 10 | Trước đây 1 xu mỗi quái ở mọi ải | `Battle.OrbCoins`, `balance.loot` |
+| 8b. Nam châm | Hút mọi quả cầu đang rơi và nhân đôi xu của chúng | Trước đây chỉ hút sớm thứ đằng nào cũng tự nhặt | `SkillDef.coinMult`, `Battle.UseSkill` |
+| 8c. Mồi nhử | HP bằng 25% HP pháo đài, +10% mỗi cấp kỹ năng (trước: 800 cố định) | Ở ải 100 một đòn thường đã hơn 800 | `SkillDef.hpPct` |
+| 8d. Không kích, Mèo cảm tử | Sát thương nhân theo HP quái kể từ ải mở kỹ năng (60 và 210) | Giữ nguyên sức mạnh lúc mới mở trong suốt phần còn lại | `SkillDef.scaleFrom`, `Battle.SkillScale` |
+| 16. Mô tả vũ khí | Sửa chữ cho khớp cơ chế (5 vũ khí), không đổi cơ chế | Đổi cơ chế sẽ đổi cân bằng đã chỉnh | `catalog.json` |
+| 13. Số lệch trong `balance.idle` | Ghi lại đúng số code đang dùng (50 / 20 / 0,01) | Tránh người sau chỉnh nhầm | `catalog.json` |
+
+## Thử rồi bỏ
+
+- **Bão băng tăng sát thương theo ải.** `journey.js` cho thấy người chơi 3 giờ/ngày vượt luôn bức tường ở ải 274 và xong ở ngày 3, lệch mục tiêu 4 ngày. Bão băng là một trong bốn kỹ năng dùng để chỉnh độ khó, nên giữ nguyên 120; giá trị chính của nó là làm chậm 6 giây.
+
+## Còn lại, chưa làm
+
+- Mục 9 (hồi chiêu ngắn hơn thời gian hiệu lực) và 12 (màn Kỹ năng mở sau khi đã có kỹ năng): giữ nguyên, vì độ khó hiện tại đã chỉnh theo cách chơi này.
+- Màn kết quả chỉ hiện 6 phần thưởng đầu; ải trùm có tới 12 loại nên đá di vật, lồng, thức ăn không hiện ra (vẫn được cộng). Cần chỉnh bố cục, thuộc việc UI.
+- `journey.js` chưa mô phỏng trang bị, chim, di vật, xu rơi. Các thứ này đều làm người chơi mạnh hoặc giàu hơn một chút so với mô phỏng (xu rơi thêm khoảng 4,5% thưởng xu lần đầu).
+- Hồ sơ cũ đã xếp mèo vào ô Cộng hưởng 4–8 trước mốc mới vẫn giữ hiệu lực ở các ô đó.
