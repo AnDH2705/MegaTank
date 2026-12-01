@@ -99,7 +99,7 @@ namespace CatTanks
                 if (Input.GetMouseButtonDown(0))
                 {
                     Vector2 mouse = Input.mousePosition; Vector2 ui = ToUI(new Vector2(mouse.x, Screen.height - mouse.y));
-                    if (ui.y > 170 && ui.y < 680 && !(UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()))
+                    if (ui.y > 90 && ui.y < 735 &&!(UnityEngine.EventSystems.EventSystem.current && UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject()))
                     {
                         Vector2 world = Camera.main.ScreenToWorldPoint(mouse);
                         var e = battle.enemies.Where(v => !v.dead && Vector2.Distance(v.position, world) < v.def.size * .55f).OrderBy(v => Vector2.Distance(v.position, world)).FirstOrDefault();
@@ -187,7 +187,9 @@ namespace CatTanks
             SettingRow(342, "Toàn màn hình", "Interface/Cats/InfoIcon"); if (TogglePill(342, Screen.fullScreen)) Screen.fullScreen = !Screen.fullScreen;
             SettingRow(428, "Giảm chuyển động", "Interface/Cats/Speed"); if (TogglePill(428, reduceMotion)) { reduceMotion = !reduceMotion; PlayerPrefs.SetInt("CatTanks.ReducedMotion", reduceMotion ? 1 : 0); PlayerPrefs.Save(); }
             if (!inBattle && Button(470, 526, 320, 64, "Thử thách trăng · 6 đợt", normalSpriteKey: "blue") && FeatureGate("classic")) StartBattle(true);
-            if (Button(inBattle ? 470 : 810, 526, inBattle ? 660 : 320, 64, "Xuất hồ sơ JSON")) {profile.Save(); string path = Path.Combine(Application.persistentDataPath, "cattanks-export-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".json"); File.WriteAllText(path, JsonConvert.SerializeObject(profile, Formatting.Indented)); Notify("Đã xuất: " + path);}
+            // Trong trận, Bách khoa mở từ đây (nút trên HUD đã bỏ); phím B vẫn dùng được.
+            if (inBattle && IllustratedButton(470, 526, 320, 64, "Bách khoa", "Book_1_Purple", normalSpriteKey: "blue")) modal = "book";
+            if (Button(810, 526, 320, 64, "Xuất hồ sơ JSON")) {profile.Save(); string path = Path.Combine(Application.persistentDataPath, "cattanks-export-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".json"); File.WriteAllText(path, JsonConvert.SerializeObject(profile, Formatting.Indented)); Notify("Đã xuất: " + path);}
             Text(470, 598, 660, "Tiến trình tự lưu trên máy  ·  Esc hoặc chạm ra ngoài để đóng", small, 28, align: TextAnchor.UpperCenter);
             if (Button(470, 638, 660, 80, "LƯU & ĐÓNG", true, true)) {profile.Save(); modal = "";}
             Enlarge(26);

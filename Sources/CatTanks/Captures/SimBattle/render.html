@@ -1,24 +1,24 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>CatTanks battle sim</title>
-<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<style>@font-face{font-family:"NunitoBold";src:url("file:///F:/tank/MegaTank/Sources/CatTanks/Assets/CatTanks/Resources/UI/Fonts/Nunito-Bold.ttf")}@font-face{font-family:"NunitoBlack";src:url("file:///F:/tank/MegaTank/Sources/CatTanks/Assets/CatTanks/Resources/UI/Fonts/Nunito-Black.ttf")}html,body{margin:0;background:#000}canvas{display:block}</style></head>
 <body><canvas id="c" width="1600" height="900"></canvas>
 <script src="state.js"></script>
 <script>
 // Vẽ lại BattleView.cs + StudioBattleHUD.cs trên canvas 1600x900 (tọa độ thế giới y hướng lên, giống camera Unity).
 const RES = "file:///F:/tank/MegaTank/Sources/CatTanks/Assets/CatTanks/Resources/";
-const S = window.STATE, cv = document.getElementById("c"), g = cv.getContext("2d");
+const S = window.STATE, cv = document.getElementById("c"); let g = cv.getContext("2d");
 const LAYOUT = window.LAYOUT;
 const imgs = {};
 function need(key, path) { if (!imgs[key]) { const i = new Image(); i.src = RES + path; imgs[key] = i; } return imgs[key]; }
 const art = k => need(k, "Art/" + k + ".png");
 // Preload
-const keys = ["fortress-chassis", "fortress-floor", "fortress-roof", "item-coins", "item-beastCage", "item-moonCage"];
+const keys = ["fortress-chassis", "fortress-floor", "fortress-roof", "Interface/Cats/CoinIcon", "Interface/IconRefresh/Target", "UI/music", "item-beastCage", "item-moonCage"];
 S.units.forEach(u => { keys.push(u.weapon); if (u.cat) keys.push(u.cat, "uniform-" + u.index % 10, "hat-" + u.index % 10); });
 S.enemies.forEach(e => keys.push(e.asset === "beast-0" ? "wolf-frames/run-" + (Math.floor(e.age * 10) % 6) : e.asset));
 S.skills.forEach(s => keys.push("skill-" + s.id));
 keys.forEach(art);
-const scenery = need("scenery", "Scenery/stage-" + String(S.stage).padStart(2, "0") + ".png");
-Promise.all(Object.values(imgs).map(i => i.complete ? 0 : new Promise(r => { i.onload = r; i.onerror = r; }))).then(draw);
+const scenery = need("scenery", "Scenery/stage-" + String(S.art).padStart(2, "0") + ".png");
+
 
 const W2C = y => 900 - y;
 const ops = []; // {order, fn}
@@ -51,7 +51,7 @@ function rect(x, y, w, h, color, order) { push(order, () => { g.fillStyle = colo
 
 function draw() {
   // --- Cảnh nền (BattleView.Scenery.cs): 4 lớp cắt từ atlas, scale 1600/1920, parallax theo playerX
-  const L = LAYOUT.stages.find(s => s.index === S.stage), sc = 1600 / 1920, travel = S.playerX - 290, motion = [.003, .010, .022, 0];
+  const L = LAYOUT.stages.find(s => s.index === S.art), sc = 1600 / 1920, travel = S.playerX - 290, motion = [.003, .010, .022, 0];
   L.layers.forEach((l, i) => push(-110 + i, () => {
     const sy = scenery.naturalHeight - l.atlasY - l.height; // rect Unity tính từ đáy ảnh
     const w = scenery.naturalWidth * sc, h = l.height * sc, cx = 800 - travel * motion[i];
@@ -81,6 +81,7 @@ function draw() {
   }
   const target = live.find(e => e.id === S.targetId);
   if (target) push(49, () => { g.strokeStyle = "#ffcf75"; g.lineWidth = 4; g.beginPath(); g.arc(target.x, W2C(target.y), target.size * .55, 0, 7); g.stroke(); });
+  if (target) sprite("Interface/IconRefresh/Target", target.x, target.y, 0, target.size * .52 + 28, 47, 52);
 
   // --- Đơn vị (ActorView): tháp pháo / chim / bộ binh
   const nearest = u => live.filter(e => Math.hypot(e.x - u.x, e.y - u.y) < 1500).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0];
@@ -126,59 +127,121 @@ function draw() {
   hud();
 }
 
-// --- HUD (StudioBattleHUD.cs, toạ độ UI y hướng xuống)
-function panel(x, y, w, h) {
-  g.save();
-  const r = 14;
-  const path = () => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-  g.shadowColor = "rgba(0,0,0,.45)"; g.shadowBlur = 10; g.shadowOffsetY = 3;
-  path(); const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, "#1d3f8f"); gr.addColorStop(1, "#0b1f57"); g.fillStyle = gr; g.fill();
-  g.shadowColor = "transparent";
-  g.lineWidth = 5; g.strokeStyle = "#7fb2ff"; path(); g.stroke();
-  g.lineWidth = 2; g.strokeStyle = "#cfe3ff"; g.beginPath(); g.roundRect(x + 4, y + 4, w - 8, h - 8, r - 4); g.stroke();
+// --- HUD: dựng lại StudioBattleHUD.cs + StudioCanvas.cs bằng sprite thật (toạ độ UI 1600x900, y hướng xuống).
+// Khung: Art/Interface/Cats/{CombatPlate,Blue,Violet,Cyan,Tile}.png, viền 34px vẽ thành 18px (StudioNineSlice.Apply edge 18).
+// Thanh: ui_controls.png (bar_track viền 49, bar_fill_* viền 42) vẽ viền 5px. Chữ: Nunito-Bold / Nunito-Black, viền chữ #140c30 1px.
+// Nửa dưới (thanh kỹ năng) lấy cỡ chữ, căn lề và vị trí con từ prefab UI/Mockup/Screens/Screen_battle.
+const CONTROLS = (() => { const i = new Image(); i.src = "file:///F:/tank/MegaTank/Sources/CatTanks/Assets/CatTanksMockupKit/Textures/Generated/ui_controls.png"; imgs["__controls"] = i; return i; })();
+const BAR = { track: { r: [30, 867, 303, 118], b: 49 }, green: { r: [387, 876, 312, 100], b: 42 }, gold: { r: [747, 876, 315, 100], b: 42 }, cyan: { r: [1109, 876, 314, 100], b: 42 } };
+const frame = n => art("Interface/Cats/" + n), ico = n => art("Interface/IconRefresh/" + n);
+["CombatPlate", "Blue", "Violet", "Cyan", "Tile"].forEach(frame); ["Pause", "CoinShiny", "Battle", "Monsters", "Power", "Boss"].forEach(ico); art("cat-0");
+const TEXT = "#fff8f3", OUTLINE = "#140c30";
+
+// Image.Type.Sliced: sx,sy,sw,sh là vùng nguồn (y từ đỉnh ảnh), b viền nguồn, edge viền đích.
+function nine(im, sx, sy, sw, sh, b, x, y, w, h, edge) {
+  if (!im.naturalWidth) return;
+  const e = Math.min(edge, w / 2, h / 2), xs = [sx, sx + b, sx + sw - b, sx + sw], ys = [sy, sy + b, sy + sh - b, sy + sh];
+  const xd = [x, x + e, x + w - e, x + w], yd = [y, y + e, y + h - e, y + h];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    const dw = xd[c + 1] - xd[c], dh = yd[r + 1] - yd[r]; if (dw <= 0 || dh <= 0) continue;
+    g.drawImage(im, xs[c], ys[r], xs[c + 1] - xs[c], ys[r + 1] - ys[r], xd[c], yd[r], dw, dh);
+  }
+}
+function box(name, x, y, w, h, tint) {
+  const im = frame(name);
+  if (!tint) return nine(im, 0, 0, im.naturalWidth, im.naturalHeight, 34, x, y, w, h, 18);
+  // Button.colors.disabledColor nhân vào ảnh nút: vẽ ra canvas phụ rồi nhân màu.
+  const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h); const save = g; g = c.getContext("2d");
+  nine(im, 0, 0, im.naturalWidth, im.naturalHeight, 34, 0, 0, w, h, 18);
+  const m = document.createElement("canvas"); m.width = c.width; m.height = c.height; const mx = m.getContext("2d");
+  mx.fillStyle = tint.color; mx.fillRect(0, 0, w, h); mx.globalCompositeOperation = "destination-in"; mx.drawImage(c, 0, 0);
+  g.globalCompositeOperation = "multiply"; g.drawImage(m, 0, 0);
+  g = save; g.save(); g.globalAlpha = tint.alpha; g.drawImage(c, x, y); g.restore();
+}
+function barPiece(p, x, y, w, h) { nine(CONTROLS, p.r[0], CONTROLS.naturalHeight - p.r[1] - p.r[3], p.r[2], p.r[3], p.b, x, y, w, h, 5); }
+function bar(x, y, w, h, v, fill) { barPiece(BAR.track, x, y, w, h); if (v > 0) barPiece(BAR[fill], x + 3, y + 3, Math.max(1, (w - 6) * Math.min(1, v)), h - 6); }
+// preserveAspect: vừa khít trong ô, canh giữa.
+function icon(im, x, y, w, h, alpha = 1, tint) {
+  if (!im.naturalWidth) return; const s = Math.min(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+  g.save(); g.globalAlpha = alpha; g.drawImage(tint ? tinted(im, tint) : im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); g.restore();
+}
+const LINE = 1.364; // chiều cao dòng của Nunito
+const fontOf = (size, strong) => `${size}px "${strong ? "NunitoBlack" : "NunitoBold"}"`;
+// Text của Unity trong ô (x,y,w,h); align: 0 = trên-trái, 3 = giữa-trái, 4 = giữa. Outline = 4 bản lệch (±d,±d).
+function text(x, y, w, h, value, size, opt = {}) {
+  const lines = String(value).split("\n"), lh = size * LINE, total = lh * lines.length, center = opt.align === 4;
+  g.save(); g.font = fontOf(size, opt.strong); g.textBaseline = "alphabetic"; g.textAlign = center ? "center" : "left";
+  const tx = center ? x + w / 2 : x, top = center || opt.align === 3 ? y + (h - total) / 2 : y, d = opt.outline ?? 1;
+  lines.forEach((s, i) => {
+    const by = top + lh * i + lh * .5 + size * .36;
+    if (d > 0) { g.fillStyle = OUTLINE; for (const [ox, oy] of [[d, d], [d, -d], [-d, d], [-d, -d]]) g.fillText(s, tx + ox, by + oy); }
+    g.fillStyle = opt.color || TEXT; g.fillText(s, tx, by);
+  });
   g.restore();
 }
-function btn(x, y, w, h, on) {
-  g.save(); g.beginPath(); g.roundRect(x, y, w, h, 10);
-  const gr = g.createLinearGradient(0, y, 0, y + h);
-  if (on) { gr.addColorStop(0, "#3fd7ff"); gr.addColorStop(1, "#0d8fe0"); } else { gr.addColorStop(0, "#2a4a8c"); gr.addColorStop(1, "#16306a"); }
-  g.fillStyle = gr; g.fill(); g.lineWidth = 3; g.strokeStyle = on ? "#d8f6ff" : "#6d8fd4"; g.stroke(); g.restore();
+// StudioButtonLayout.Fit: giảm cỡ chữ tới khi vừa ô (tối thiểu 13).
+function fit(value, max, w, h, strong) {
+  let s = Math.min(48, Math.max(13, max)); const lines = String(value).split("\n");
+  for (; s > 13; s--) { g.font = fontOf(s, strong); if (Math.max(...lines.map(l => g.measureText(l).width)) <= w - 2 && lines.length * s * LINE <= h - 2) break; }
+  return s;
 }
-function text(x, y, s, size, opt = {}) {
-  g.save(); g.font = `${opt.bold ? "700 " : ""}${size}px "Segoe UI", Arial, sans-serif`; g.fillStyle = opt.color || "#fff";
-  g.textAlign = opt.align || "left"; g.textBaseline = "top";
-  if (opt.stroke !== false) { g.lineWidth = 3; g.strokeStyle = "rgba(4,14,40,.85)"; g.strokeText(s, x, y); }
-  g.fillText(s, x, y); g.restore();
+// IllustratedButton kiểu Illustrated / Symbol (StudioButtonLayout.ApplyIllustration).
+function illustrated(x, y, w, h, value, im, frameName, symbol) {
+  box(frameName, x, y, w, h);
+  const compact = !symbol && w <= 160, size = Math.min(h - 14, compact ? 26 : 42), left = symbol ? (w - size) / 2 : compact ? 8 : 10;
+  icon(im, x + left, y + (h - size) / 2, size, size);
+  if (symbol) return;
+  const lx = x + left + size + 6, lw = w - (left + size + 6) - (compact ? 9 : 10), fs = fit(value, w >= 200 ? 22 : 18, lw, h - 12, true);
+  text(lx, y + 6, lw, h - 12, value, fs, { align: 4, strong: true, color: "#f5f6ff" });
 }
-function bar(x, y, w, h, v, color) {
-  g.save(); g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fillStyle = "#0a1636"; g.fill(); g.lineWidth = 2; g.strokeStyle = "#5b7fc4"; g.stroke();
-  if (v > 0) { g.beginPath(); g.roundRect(x + 2, y + 2, Math.max(h - 4, (w - 4) * Math.min(1, v)), h - 4, (h - 4) / 2); g.fillStyle = color; g.fill(); g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(x + 6, y + 3, (w - 12) * Math.min(1, v), 2); }
-  g.restore();
+// IllustratedButton kiểu Tile (lồng thú / lồng trăng).
+function tile(x, y, w, h, value, im, enabled) {
+  box("Tile", x, y, w, h, enabled ? null : { color: "rgb(128,138,166)", alpha: .75 });
+  const cap = h > 124 ? 34 : 37;
+  icon(im, x + 10, y + 7, w - 20, h - cap - 12, enabled ? 1 : .58, enabled ? null : "rgb(194,209,235)");
+  const fs = fit(value, 20, w - 12, cap, true);
+  text(x + 6, y + h - cap - 6, w - 12, cap, value, fs, { align: 4, strong: true, color: enabled ? "#f5f6ff" : "#c6d2e8" });
 }
 const N = v => Math.floor(v).toLocaleString("en-US");
-function icon(key, x, y, w, h) { const i = art(key); if (i.naturalWidth) g.drawImage(i, x, y, w, h); }
 function hud() {
-  panel(24, 19, 434, 75); btn(35, 27, 62, 56, false); text(66, 40, "II", 24, { bold: true, align: "center" });
-  icon("item-coins", 111, 31, 44, 44); text(169, 27, N(S.kills * 37) + " xu", 26, { bold: true }); text(169, 61, S.kills + " mục tiêu bị hạ", 17);
-  panel(490, 19, 620, 75); text(514, 27, `ẢI ${S.stage} • ${S.stageName}`, 26, { bold: true });
-  const t = S.time; text(514, 61, `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}   •   ${S.spawned}/${S.total} đã xuất hiện`, 17);
-  btn(1212, 27, 198, 56, false); text(1311, 42, "BÁCH KHOA", 22, { bold: true, align: "center" });
-  btn(1422, 27, 154, 56, false); text(1499, 42, "Âm: Bật", 22, { bold: true, align: "center" });
-  panel(24, 106, 496, 65); text(42, 111, `PHÁO ĐÀI   ${N(S.hp)} / ${N(S.maxHp)} HP`, 18); bar(42, 142, 460, 15, S.hp / S.maxHp, "#81e65a");
-  const live = S.enemies.filter(e => e.x < 1720), ehp = live.reduce((s, e) => s + e.hp, 0), emax = live.reduce((s, e) => s + e.maxHp, 0);
-  panel(1080, 106, 496, 65); text(1098, 111, `${live.length} QUÁI ĐANG TIẾN ĐẾN`, 18); bar(1098, 142, 460, 15, ehp / Math.max(1, emax), "#ff6973");
-  panel(24, 728, 1552, 143);
-  text(46, 749, "NĂNG LƯỢNG", 18); text(46, 779, `${N(S.energy)} / 600`, 26, { bold: true }); bar(46, 819, 254, 18, S.energy / 600, "#ffc83d");
+  // Theo BattleHUD() bố cục gọn 01/12/2026. Mọi widget ở đây do code đặt (không trùng id với prefab Screen_battle).
+  const live = S.enemies.filter(e => e.x < 1720);
+  // Góc trái trên: tạm dừng, xu, số quái đã hạ.
+  illustrated(20, 12, 70, 64, "II", ico("Pause"), "Blue", true);
+  icon(ico("CoinShiny"), 106, 16, 56, 56);
+  text(170, 12, 190, 35, N(S.coins ?? S.kills * 37) + " xu", 23, { strong: true });
+  text(170, 44, 190, 25, S.kills + " mục tiêu bị hạ", 17);
+  // Dải tên ải: tên, thời gian, số quái đã xuất hiện.
+  box("CombatPlate", 364, 10, 878, 66);
+  icon(ico("Battle"), 382, 21, 44, 44);
+  const title = `ẢI ${S.stage} • ${S.stageName}`;
+  text(436, 10, 384, 66, title, Math.max(16, fit(title, 23, 384, 66, true)), { strong: true, align: 3 });
+  const t = S.time; text(832, 10, 128, 66, `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`, 23, { strong: true, align: 4 });
+  icon(ico("Monsters"), 972, 24, 38, 38);
+  text(1018, 10, 212, 66, `${S.spawned}/${S.waveCount} đã xuất hiện`, 17, { align: 3 });
+  // Máu pháo đài và năng lượng.
+  icon(art("cat-0"), 30, 100, 50, 50); text(90, 102, 300, 26, `PHÁO ĐÀI   ${N(S.hp)} / ${N(S.maxHp)} HP`, 17); bar(82, 130, 280, 18, S.hp / S.maxHp, "green");
+  icon(ico("Power"), 38, 160, 38, 38); text(90, 158, 300, 26, `NĂNG LƯỢNG   ${N(S.energy)} / 600`, 17); bar(82, 186, 264, 16, S.energy / 600, "gold");
+  // Góc phải trên: quái đang tiến đến (thanh ra màu vàng, xem ghi chú ở Bar()).
+  const ehp = live.reduce((s, e) => s + e.hp, 0), emax = live.reduce((s, e) => s + e.maxHp, 0);
+  icon(ico("Boss"), 1268, 100, 48, 48); text(1326, 102, 250, 26, `${live.length} QUÁI ĐANG TIẾN ĐẾN`, 17); bar(1316, 130, 254, 18, ehp / Math.max(1, emax), "gold");
+  // Cụm nút giữa đáy: kỹ năng, lồng thú, lồng trăng.
+  const W = 120, H = 112, GAP = 13, Y = 748, slots = S.skills.length + 2, X0 = 800 - (slots * (W + GAP) - GAP) / 2;
   S.skills.forEach((s, i) => {
-    const x = 330 + i * 145, ok = s.cd <= 0 && S.energy >= s.cost;
-    btn(x, 742, 135, 112, ok); icon("skill-" + s.id, x + 48, 750, 34, 34);
-    text(x + 10, 750, String(i + 1), 15, { color: "#e8f4ff" });
-    text(x + 67, 791, s.name, 18, { bold: true, align: "center" });
-    text(x + 67, 828, s.cd > 0 ? Math.ceil(s.cd) + "s hồi" : s.cost + " NL", 15, { align: "center", color: ok ? "#fff" : "#b9c9ea" });
-    if (!ok) { g.save(); g.fillStyle = "rgba(5,12,35,.35)"; g.beginPath(); g.roundRect(x, 742, 135, 112, 10); g.fill(); g.restore(); }
+    const x = X0 + i * (W + GAP), ok = s.cd <= 0 && S.energy >= s.cost;
+    box(ok ? "Cyan" : "Violet", x, Y, W, H, ok ? null : { color: "rgb(128,138,166)", alpha: .75 });
+    icon(art("skill-" + s.id), x + 36, Y + 8, 48, 48);
+    text(x + 8, Y + 6, 24, 24, String(i + 1), 15, { align: 4 });
+    text(x + 4, Y + 58, W - 8, 26, s.name, 16, { align: 4, strong: true });
+    text(x + 4, Y + 84, W - 8, 22, s.cd > 0 ? Math.ceil(s.cd) + "s hồi" : s.cost + " NL", 15, { align: 4 });
   });
-  btn(1250, 744, 145, 108, true); icon("item-beastCage", 1296, 752, 52, 52); text(1322, 806, "Lồng thú ×4", 17, { bold: true, align: "center" }); text(1322, 828, "[C]", 15, { align: "center" });
-  btn(1410, 744, 150, 108, false); icon("item-moonCage", 1459, 752, 52, 52); text(1485, 806, "Lồng trăng ×0", 17, { bold: true, align: "center" }); text(1485, 828, "[Shift+C]", 15, { align: "center" });
+  const cx = X0 + S.skills.length * (W + GAP);
+  tile(cx, Y, W, H, "Lồng thú ×4\n[C]", art("item-beastCage"), true);
+  tile(cx + W + GAP, Y, W, H, "Lồng trăng ×0\n[Shift+C]", art("item-moonCage"), false);
+  const tg = live.find(e => e.id === S.targetId);
+  if (tg) { box("CombatPlate", 550, 111, 500, 61); text(570, 116, 460, 27, `${tg.name} • ${Math.round(tg.hp / tg.maxHp * 100)}% HP`, 20); }
   document.title = "done";
 }
+
+Promise.all([document.fonts.load('20px "NunitoBold"'), document.fonts.load('20px "NunitoBlack"'), ...Object.values(imgs).map(i => i.complete ? 0 : new Promise(r => { i.onload = r; i.onerror = r; }))]).then(draw);
 </script></body></html>

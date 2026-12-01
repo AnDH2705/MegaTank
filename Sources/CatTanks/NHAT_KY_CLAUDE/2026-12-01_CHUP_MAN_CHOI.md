@@ -52,3 +52,14 @@ Cùng ải và cùng seed cho ra đúng một ảnh. Khi code HUD hoặc `Battle
 ## Còn mở
 
 - Ảnh chụp thật vẫn cần máy có Unity 2022.3.62f2.
+
+## Bổ sung cùng ngày: HUD màn chiến đấu bố cục gọn (nhánh `ui/battle-hud`)
+
+Người dùng đưa ảnh mẫu `Desktop/xem trc/lam_moi/battle-stage-1_upgrade.png` và yêu cầu làm theo phần bố cục, với hai điều chỉnh: Bách khoa và Âm thanh vào Cài đặt; giữ Lồng trăng.
+
+- `StudioBattleHUD.cs`: bỏ bốn khung lớn; tạm dừng và xu ở góc trái trên; dải tên ải một dòng (tên, thời gian, số quái đã xuất hiện); máu pháo đài và năng lượng xếp chồng bên trái; quái đang tiến đến bên phải; kỹ năng, Lồng thú, Lồng trăng thành một hàng canh giữa đáy (ô 120×112, cách 13, y 748).
+- `CatTanksGame.cs`: Cài đặt có nút Bách khoa khi đang trong trận; vùng chạm khóa mục tiêu y 90–735.
+- `StudioUIValidation.cs`, `MockupGameUIValidation.cs`: sửa phép kiểm theo nhãn và id nút mới.
+- `Captures/SimBattle/render.html`: phần HUD vẽ theo toạ độ mới. Ảnh xem trước: `Desktop/xem trc/UI-moi/v13-*.png`.
+- Toạ độ mới không trùng id widget trong prefab `Screen_battle`, nên toàn bộ HUD do code đặt và cấu hình; widget cũ trong prefab tự ẩn vì không còn được gọi. `MockupGameUIBuilder.cs` (dựng lại prefab) chưa sửa, vẫn tìm id cũ `button::<x>:742`.
+- Đã kiểm cú pháp bằng Roslyn. Chưa chạy trong Unity, chưa gộp vào `main`.

@@ -111,7 +111,7 @@ namespace CatTanks.Editor
                 int before=game.CanvasRoot.GetComponentsInChildren<RectTransform>(true).Length;
                 for(int i=0;i<5;i++)await Show(game);
                 check(game.CanvasRoot.GetComponentsInChildren<RectTransform>(true).Length==before,"Repeated refresh reuses authored widgets");
-                game.StartBattle();await Show(game);check(game.inBattle&&ActiveButtons().Any(b=>b.GetComponentInChildren<Text>().text.Contains("BÁCH KHOA")),"Battle HUD renders");
+                game.StartBattle();await Show(game);check(game.inBattle&&ActiveButtons().Any(b=>b.GetComponentInChildren<Text>().text.Contains("Lồng thú")),"Battle HUD renders");
                 game.paused=true;await Show(game);Click("TIẾP TỤC");await Show(game);check(!game.paused,"Pause overlay resumes gameplay");
                 game.paused=true;await Show(game);Click("Rút lui");await Show(game);check(!game.inBattle,"Retreat returns to hub");
                 File.WriteAllText("Logs/ui-smoke-validation.json",JsonConvert.SerializeObject(new{verdict="PASS",count=checks.Count,checks},Formatting.Indented));
