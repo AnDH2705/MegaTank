@@ -363,7 +363,8 @@ namespace CatTanks
             e.warning = (d.behavior == "charge" || d.behavior == "rhino") && e.age % 7 > 4 && !e.charging;
             float leap = d.behavior == "leap" ? Mathf.Max(0, Mathf.Sin(e.age * 2.3f)) * 95 : 0;
             float y = 175 + d.size * .43f + (d.flying ? 190 + Mathf.Sin(e.age * 2 + e.phase) * 58 : leap);
-            if (d.behavior == "bee") y = 265 + Mathf.Sin(e.age * 1.4f + e.phase) * 140;
+            // Ong lượn sóng phía trên mặt đất: điểm thấp nhất của thân vẫn cao hơn mặt đất 40, để không chui xuống sau hàng nút kỹ năng ở đáy màn hình.
+            if (d.behavior == "bee") y = 175 + d.size * .43f + 150 + Mathf.Sin(e.age * 1.4f + e.phase) * 110;
             float speed = d.speed * (e.charging ? 5 : 1) * (classic ? 1 : waves[wave].enemySpeedMult);
             if (d.behavior == "tiger" && e.age % 5 > 3.8f) speed *= 3.5f;
             if(d.behavior=="wolf")foreach(var other in enemies)

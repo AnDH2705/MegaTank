@@ -1,6 +1,6 @@
 # Nhật ký Claude ngày 01/12/2026 – Hướng dẫn tân thủ
 
-Game chưa có hướng dẫn cho người chơi mới: vào game là thấy ngay màn chính, không ai chỉ phải bấm gì. Phiên này thêm hướng dẫn tân thủ. Làm trên nhánh `feat/huong-dan-tan-thu` (worktree `F:\tank\MegaTank-tutorial`), **chưa gộp vào `main`, chưa chạy trong Unity**.
+Game chưa có hướng dẫn cho người chơi mới: vào game là thấy ngay màn chính, không ai chỉ phải bấm gì. Phiên này thêm hướng dẫn tân thủ. Làm trên nhánh `feat/huong-dan-tan-thu` (worktree `F:\tank\MegaTank-tutorial`), đã gộp vào `main` ngày 01/12/2026 (commit gộp `d5e77fb7`) theo yêu cầu của người dùng, **chưa chạy trong Unity**.
 
 ## Cách dẫn dắt
 
@@ -68,4 +68,4 @@ Mười một ảnh `v14-*-huong-dan-*.png` trong `C:\Users\trieu\Desktop\xem tr
 - Thử thoát game giữa chừng ở vài bước rồi vào lại; thử thua trận đầu; thử BỎ QUA.
 - Nhánh `ui/battle-hud` cũng sửa `StudioBattleHUD.cs`. Khi gộp cả hai, giữ lại hai dòng đánh dấu `GuideWidget("fort-hp")` (sau khung/thanh HP pháo đài) và `GuideButton("skill-"+skill.id)` (sau nút kỹ năng).
 - Chưa có nút "Xem lại hướng dẫn" trong Cài đặt (popup Cài đặt đang kín chỗ).
-- Chưa gộp vào `main`, chưa push.
+- Đã gộp vào `main` (máy này), chưa push.

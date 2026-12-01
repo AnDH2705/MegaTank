@@ -130,7 +130,9 @@ namespace CatTanks.Editor
                 var scenery=game.view.root.transform.Find("Mockup Kit Battle Background");
                 var planes=scenery?scenery.GetComponentsInChildren<SpriteRenderer>():Array.Empty<SpriteRenderer>();
                 Check(planes.Length==4&&planes.All(p=>p.sprite&&p.sprite.texture.name==stageArt),"Combat uses all four scenery layers from the selected stage");
-                game.battle.energy=600;ClickBinding(game,"button::330:742");await Show(game);
+                // Nút kỹ năng đầu tiên: cụm nút canh giữa đáy (xem BattleHUD), ô rộng 120, cách 13, thêm 2 ô lồng.
+                float firstSkillX=800-((game.battle.skills.Count+2)*133f-13)/2;
+                game.battle.energy=600;ClickBinding(game,"button::"+firstSkillX.ToString("0.###",System.Globalization.CultureInfo.InvariantCulture)+":748");await Show(game);
                 Check(game.battle.Cooldown(game.battle.skills[0].id)>0&&game.battle.energy<600,"HUD skill button consumes energy and starts cooldown");
                 game.paused=true;await Show(game);float clock=game.battle.time;await Task.Delay(120);
                 Check(game.battle.time==clock,"Pause popup stops simulation");Click(game,"TIẾP TỤC");await Show(game);Check(!game.paused,"Pause popup resumes combat");
