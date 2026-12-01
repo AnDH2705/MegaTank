@@ -76,7 +76,7 @@ Trạng thái:
 
 - Hướng dẫn tân thủ đã nằm trên `main` của máy này (gộp ở `d5e77fb7`), **chưa push** (người dùng tự push), **chưa chạy trong Unity**.
 - Sau đó `main` còn nhận thêm HUD trận gọn (`2a7d2b2e`), thông số đợt 1 và đồng bộ icon (tới `54bfc31e`). Đã kiểm lại: đủ 12 dòng đánh dấu `GuideButton` / `GuideWidget` ở các màn, kể cả hai dòng trong `StudioBattleHUD.cs`, không dòng nào bị mất khi gộp.
-- Nhánh `feat/huong-dan-tan-thu` còn giữ, worktree `F:\tank\MegaTank-tutorial` đã gỡ. Ảnh xem trước `v14-*` vẫn ở `C:\Users\trieu\Desktop\xem trc\UI-moi`.
+- Nhánh `feat/huong-dan-tan-thu` đã xoá theo yêu cầu của người dùng (code chỉ còn trên `main`), worktree `F:\tank\MegaTank-tutorial` đã gỡ. Ảnh xem trước `v14-*` vẫn ở `C:\Users\trieu\Desktop\xem trc\UI-moi`.
 - Người dùng đã đồng ý gộp nhưng chưa nhận xét gì về 14 bước và lời thoại (do Claude tự chọn).
 
 Việc mai, theo thứ tự:
@@ -85,4 +85,4 @@ Việc mai, theo thứ tự:
 2. Sửa theo kết quả thử: ô sáng lệch nút, chạm không tới nút dưới ô sáng, phần tối không chặn chạm, mũi tên, chữ tràn khung thoại, bước nào bị kẹt.
 3. Ảnh `v14` của màn trận và màn chính đã cũ so với `main` (HUD gọn và icon mới gộp sau). Nếu cần ảnh đúng thì dựng lại bằng `Captures/TutorialPreview/guide.html` trên nền ảnh mới.
 4. Hỏi người dùng có muốn đổi bước hay câu chữ nào không, và có cần nút "Xem lại hướng dẫn" trong Cài đặt không.
-5. Xoá nhánh `feat/huong-dan-tan-thu` khi người dùng đồng ý.
+5. ~~Xoá nhánh `feat/huong-dan-tan-thu`~~ – đã xoá ngày 01/12.
