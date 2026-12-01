@@ -9,18 +9,6 @@ namespace CatTanks
     {
         void BattleHUD()
         {
-<<<<<<< HEAD
-            Panel(24,19,434,75,.97f);
-            if(IllustratedButton(35,27,62,56,"II","Pause",content:StudioButtonLayout.Content.Symbol,normalSpriteKey:"blue"))paused=!paused;
-            Art(111,31,44,44,RewardIcon("coins"));Text(169,27,271,N(battle.coins)+" xu",subtitle);Text(169,61,271,battle.kills+" mục tiêu bị hạ",small,25);
-            Panel(490,19,620,75,.97f);
-            Text(514,27,572,battle.classic?$"THỬ THÁCH • ĐỢT {battle.wave+1}/6":battle.arena?"ĐẤU TRƯỜNG • MÔ PHỎNG":$"ẢI {battle.stage.index} • {battle.stage.name}",subtitle);
-            Text(514,61,572,$"{Mathf.FloorToInt(battle.time/60):00}:{Mathf.FloorToInt(battle.time%60):00}   •   {battle.spawned}/{battle.waves[battle.wave].count} đã xuất hiện",small,25);
-            if(IllustratedButton(1212,27,198,56,"BÁCH KHOA","Book_1_Purple",normalSpriteKey:"blue"))ToggleBook();
-            if(IllustratedButton(1422,27,154,56,muted?"Âm: Tắt":"Âm: Bật","UI/music",normalSpriteKey:"blue"))ToggleSound();
-            Panel(24,106,496,65,.96f);GuideWidget("fort-hp");Text(42,111,460,$"PHÁO ĐÀI   {N(battle.hp)} / {N(battle.maxHp)} HP",small,26);
-            Bar(42,142,460,15,battle.hp/battle.maxHp,C("#81e65a"));
-=======
             // Bố cục gọn (01/12/2026): bỏ các khung lớn, thông tin dồn lên góc trên, kỹ năng và lồng gom thành một cụm giữa đáy.
             // Bách khoa và Âm thanh nằm trong Cài đặt (Tạm dừng > Cài đặt).
             // Góc trái trên: tạm dừng, xu, số quái đã hạ. Không có khung nền.
@@ -37,12 +25,11 @@ namespace CatTanks
             Art(972,24,38,38,BattleIcon("IconPaw","Interface/Cats/Tab-monsters"));
             Text(1018,10,212,$"{battle.spawned}/{battle.waves[battle.wave].count} đã xuất hiện",small,66,align:TextAnchor.MiddleLeft);
             // Máu pháo đài, ngay dưới là năng lượng: icon, nhãn, thanh. Không có khung nền.
-            Art(30,100,50,50,BattleIcon("IconFortressCat","cat-0"));Text(90,102,300,$"PHÁO ĐÀI   {N(battle.hp)} / {N(battle.maxHp)} HP",small,26);
+            Art(30,100,50,50,BattleIcon("IconFortressCat","cat-0"));Text(90,102,300,$"PHÁO ĐÀI   {N(battle.hp)} / {N(battle.maxHp)} HP",small,26);GuideWidget("fort-hp");
             Bar(82,130,280,18,battle.hp/battle.maxHp,C("#81e65a"));
             Art(38,160,38,38,BattleIcon("IconEnergy","Interface/Cats/PowerIcon"));Text(90,158,300,$"NĂNG LƯỢNG   {N(battle.energy)} / 600",small,26);
             Bar(82,186,264,16,battle.energy/600,gold);
             // Góc phải trên: quái đang tiến đến.
->>>>>>> ui/battle-hud
             float hp=battle.enemies.Where(e=>!e.dead).Sum(e=>e.hp),max=battle.enemies.Where(e=>!e.dead).Sum(e=>e.maxHp);
             Art(1268,100,48,48,BattleIcon("IconHorde","Skull"));Text(1326,102,250,battle.enemies.Count(e=>!e.dead)+" QUÁI ĐANG TIẾN ĐẾN",small,26);
             Bar(1316,130,254,18,hp/Mathf.Max(1,max),C("#ff6973"));
@@ -54,15 +41,8 @@ namespace CatTanks
             {
                 var skill=battle.skills[i];float x=slotX+i*(slotW+slotGap),cd=battle.Cooldown(skill.id);
                 bool available=cd<=0&&battle.energy>=skill.cost&&!paused&&modal=="";
-<<<<<<< HEAD
-                if(Button(x,742,135,112,"",available))battle.UseSkill(skill.id);
-                GuideButton("skill-"+skill.id);
-                if(!dispatchOnly&&available)SetButtonSprite(lastButton,"cats-tab-selected");
-                Art(x+48,750,34,34,"skill-"+skill.id);Text(x+10,750,30,(i+1).ToString(),hudMeta);
-                Text(x+10,789,117,skill.name,hudText,38);
-                Text(x+10,828,117,cd>0?Mathf.CeilToInt(cd)+"s hồi":skill.cost+" NL",hudMeta,26);
-=======
                 if(Button(x,slotY,slotW,slotH,"",available))battle.UseSkill(skill.id);
+                GuideButton("skill-"+skill.id);
                 // Mỗi nhóm kỹ năng một màu khung. Thiếu ảnh mới thì giữ cách cũ (xanh ngọc khi dùng được).
                 string frame=SkillFrame(skill.id);
                 if(BattleSprite(frame))BattleFrame(lastButton,frame);
@@ -78,7 +58,6 @@ namespace CatTanks
                 string price=cd>0?Mathf.CeilToInt(cd)+"s hồi":skill.cost+" NL",priceIcon=cd>0?"IconHourglass":"IconEnergy";
                 if(BattleSprite(priceIcon)){Art(x+24,slotY+85,20,20,"Interface/Battle/"+priceIcon);Text(x+48,slotY+84,68,price,hudMeta,22,align:TextAnchor.MiddleLeft);}
                 else Text(x+4,slotY+84,slotW-8,price,hudMeta,22,align:TextAnchor.MiddleCenter);
->>>>>>> ui/battle-hud
             }
             if(battle.CaptureEnabled)
             {
