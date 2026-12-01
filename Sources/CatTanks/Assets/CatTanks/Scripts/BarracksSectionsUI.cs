@@ -325,7 +325,7 @@ namespace CatTanks
                     var options = new[] { "" }.Concat(profile.modules).ToArray();
                     int chosen = slot;
                     Pick("Chọn chim " + (slot + 1), options.Select(v => string.IsNullOrEmpty(v) ? "Gỡ chim" : db.Weapon(v).name),
-                        at => { turret.modules[chosen] = options[at]; Changed("Đã đổi chim"); },
+                        at => { EquipModule(turret, chosen, options[at]); Changed("Đã đổi chim"); },
                         options.Select(v => string.IsNullOrEmpty(v) ? "Interface/Barracks/Plus" : v));
                 }
                 Text(x + 12, 657, 211, $"MODULE {slot + 1}", subtitle, 33, align: TextAnchor.UpperCenter, size: 23);
@@ -500,6 +500,16 @@ namespace CatTanks
             Art(96, 814, 31, 31, "Interface/Cats/InfoIcon");
             Text(139, 816, 1366, "Thêm ô khi vượt ải 4 / 6 / 8 / 10 / 13. Mèo trong ô nhận cấp của neo thấp nhất, giới hạn theo bậc; không tiêu XP.",
                 small, 37, size: 21);
+        }
+
+        // Mỗi chim chỉ đậu ở một ô: gỡ khỏi ô cũ (của mọi pháo) trước khi lắp vào ô mới.
+        void EquipModule(OwnedTurret turret, int slot, string id)
+        {
+            if (!string.IsNullOrEmpty(id))
+                foreach (var t in profile.turrets)
+                    for (int k = 0; k < t.modules.Length; k++)
+                        if (t.modules[k] == id) t.modules[k] = "";
+            turret.modules[slot] = id;
         }
 
         void SectionBackdrop() => Art(0, 0, 1600, 900, "Interface/Barracks/Hangar");

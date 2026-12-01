@@ -107,8 +107,10 @@ namespace CatTanks.Editor
                 ClickBinding(game,"button::386:358");await Show(game);
                 Check(game.profile.Get("beastCage")==cages+1&&game.profile.Get("coins")==gold-1500,"Shop button spends coins and grants exactly one cage");
                 game.profile.daily["idle"]=1;await Page(game,"quests");gold=game.profile.Get("coins");ClickBinding(game,"button::1220:268");await Show(game);
-                Check(game.profile.claimed.Contains("idle")&&game.profile.Get("coins")==gold+40,"Quest claim grants the real reward once");
-                ClickBinding(game,"button::1220:268",false);await Show(game);Check(game.profile.Get("coins")==gold+40,"Claimed quest cannot grant a second reward");
+                // Thưởng nhiệm vụ tính theo ải cao nhất đã qua (CatTanksGame.StageScaled), không còn cố định 40 xu.
+                int questCoins=Mathf.Max(40,Mathf.RoundToInt(game.db.stages[Mathf.Clamp(game.profile.highestCleared,1,game.db.stages.Count)-1].firstClearRewards["coins"]*.3f/10f)*10);
+                Check(game.profile.claimed.Contains("idle")&&game.profile.Get("coins")==gold+questCoins,"Quest claim grants the real reward once");
+                ClickBinding(game,"button::1220:268",false);await Show(game);Check(game.profile.Get("coins")==gold+questCoins,"Claimed quest cannot grant a second reward");
                 game.profile.lastIdle=Profile.Now-3600;await Page(game,"chest");gold=game.profile.Get("coins");Click(game,"NHẬN TOÀN BỘ");await Show(game);
                 Check(game.profile.Get("coins")>gold&&Profile.Now-game.profile.lastIdle<5,"AFK claim updates wallet and collection time");
                 await Page(game,"barracks","presets");Click(game,"LƯU ĐỘI HIỆN TẠI");await Show(game);

@@ -66,7 +66,7 @@ namespace CatTanks
         public List<Wave> waves;
         public BattleState state = BattleState.Playing;
         public float time, hp, maxHp, energy, energyMax = 600, playerX = 290, move, spawnTimer = .8f, waveGap, droneTimer;
-        float energyRegen = 16, enemyEnergy = 200, enemyClock, enemyDroneTimer, enemyDecoyHp, specialtyMult, dotScale, dazeTime;
+        float energyRegen = 16, enemyEnergy = 200, enemyClock, enemyDroneTimer, enemyDecoyHp, specialtyMult, dotScale, dazeTime, fortressDefense;
         Dictionary<string, float> enemyCooldowns = new Dictionary<string, float>(), enemyBuffs = new Dictionary<string, float>();
         public int wave, spawned, kills, coins, targetId = -1, nextId = 1, bank = -1, throwsUsed;
         int[] burstCounts;
@@ -103,6 +103,8 @@ namespace CatTanks
             }
             else
             {
+                // Hồ sơ cũ có thể còn một chim lắp ở nhiều ô; mỗi chim chỉ ra trận một lần.
+                var usedModules = new HashSet<string>();
                 for (int i = 0; i < save.FloorCount; i++)
                 {
                     var f = save.floors[i]; var turret = save.turrets.Find(t => t.id == f.turret); var cat = save.cats.Find(c => c.id == f.cat);
@@ -113,7 +115,7 @@ namespace CatTanks
                     var u = AddUnit("tower", i, cat?.id, w, stats == null ? 240 : save.Stats(cat, db, "operator")["maxHp"]); u.defense = stats == null ? 0 : stats["def"];
                     foreach (var id in turret.modules)
                     {
-                        if (string.IsNullOrEmpty(id)) continue;
+                        if (string.IsNullOrEmpty(id) || !usedModules.Add(id)) continue;
                         // Modules scale with the host turret so they stay relevant late.
                         var module = db.Weapon(id).Copy(); module.damage *= (1 + .08f * (turret.level - 1)) * (1 + .14f * turret.stars);
                         AddUnit("aux", units.Count(a => a.role == "aux"), "", module, 300);
@@ -140,6 +142,8 @@ namespace CatTanks
                     {
                         if (passive["maxHpPct"] != null) maxHp += save.MaxHp * (float)passive["maxHpPct"];
                         if (passive["energyRegen"] != null) energyRegen += (float)passive["energyRegen"];
+                        // Nội tại "giáp pháo đài" (bug-1, beast-6) trước đây có trong dữ liệu nhưng không được đọc.
+                        if (passive["fortressDefPct"] != null) fortressDefense = Mathf.Min(.08f, fortressDefense + (float)passive["fortressDefPct"]);
                     }
                 }
                 maxHp = Mathf.Floor(Mathf.Min(maxHp, save.MaxHp * 1.08f)); hp = maxHp; energyRegen = Mathf.Min(16.8f, energyRegen);
@@ -326,7 +330,8 @@ namespace CatTanks
             waveGap -= dt;
             if (waveGap > 0) return;
             if (wave == waves.Count - 1) {foreach (var orb in orbs) CollectOrb(orb); state = BattleState.Won; return;}
-            wave++; spawned = 0; spawnTimer = 0; burstCounts = null; waveGap = 0; burstTimeOffset = 0; burstClearTimer = 1;
+            // Mốc "after" của các nhóm quái tính từ lúc đợt bắt đầu, không phải từ đầu trận.
+            wave++; spawned = 0; spawnTimer = 0; burstCounts = null; waveGap = 0; burstTimeOffset = -time; burstClearTimer = 1;
             UpdateWave(0);
         }
         void UpdateEnemy(Actor e, float dt)
@@ -536,7 +541,7 @@ namespace CatTanks
         {
             if (state != BattleState.Playing) return;
             bool shielded = Buff("shield") > 0;
-            hp = Mathf.Max(0, hp - amount * (shielded ? .06f : 1));
+            hp = Mathf.Max(0, hp - amount * (shielded ? .06f : 1) * (1 - fortressDefense));
             if (amount > 40) WebEffect("shake", Vector2.zero, size: shielded ? 1 : 4);
         }
         void EnemyHit(Vector2 position, float amount)
@@ -649,14 +654,15 @@ namespace CatTanks
             if (state == BattleState.Won) foreach (var id in caught) profile.GainPet(id, db);
             if (arena)
             {
-                bool won = state == BattleState.Won;
+                bool won = state == BattleState.Won, retreated = state == BattleState.Retreated;
                 profile.rating = Mathf.Max(0, profile.rating + RatingDelta(profile.rating, opponent.rating, won));
-                int cap = profile.daily.TryGetValue("arenaTokens", out int n) ? n : 0, earned = Mathf.Min(40 - cap, won ? 8 : 2);
+                // Rút lui vẫn tính thua (mất điểm) nhưng không có huy hiệu an ủi, để không vào-thoát lấy đủ 40 huy hiệu.
+                int cap = profile.daily.TryGetValue("arenaTokens", out int n) ? n : 0, earned = Mathf.Min(40 - cap, won ? 8 : retreated ? 0 : 2);
                 // Xu, bụi và XP chỉ cho 5 trận thắng đầu mỗi ngày, tính theo ải cao nhất đã qua, để đấu trường không thành chỗ cày vô hạn.
                 int wins = profile.daily.TryGetValue("arenaWins", out int aw) ? aw : 0; bool paid = won && wins < ArenaPaidWins;
                 var basis = db.stages[Mathf.Clamp(profile.highestCleared, 1, db.stages.Count) - 1].repeatRewards;
                 reward["arenaToken"] = earned; reward["coins"] = paid ? 3 * (basis.TryGetValue("coins", out int ac) ? ac : 0) : 0; reward["spiritDust"] = paid ? 3 * (basis.TryGetValue("spiritDust", out int ad) ? ad : 0) : 0; reward["accountXp"] = paid ? 25 : 0;
-                profile.daily["arenaTokens"] = cap + earned; if (won) profile.daily["arenaWins"] = wins + 1; profile.Track("pvp");
+                profile.daily["arenaTokens"] = cap + earned; if (won) profile.daily["arenaWins"] = wins + 1; if (!retreated) profile.Track("pvp");
             }
             else if (classic) {if (state == BattleState.Won) profile.classicCleared = true;}
             else

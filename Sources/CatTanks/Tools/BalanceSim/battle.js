@@ -144,7 +144,7 @@ class Battle {
     if (this.waveGap <= 0) { this.waveGap = 1; this.energy = Math.min(600, this.energy + 90); }
     this.waveGap -= dt; if (this.waveGap > 0) return;
     if (this.wave === this.waves.length - 1) { this.state = "Won"; return; }
-    this.wave++; this.spawned = 0; this.spawnTimer = 0; this.burstCounts = null; this.waveGap = 0; this.burstTimeOffset = 0; this.burstClearTimer = 1;
+    this.wave++; this.spawned = 0; this.spawnTimer = 0; this.burstCounts = null; this.waveGap = 0; this.burstTimeOffset = -this.time; this.burstClearTimer = 1;
   }
   updateEnemy(e, dt) {
     e.age += dt; if (e.dead) return;

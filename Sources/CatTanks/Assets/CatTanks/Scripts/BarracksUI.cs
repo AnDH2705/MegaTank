@@ -206,7 +206,7 @@ namespace CatTanks
                     cat.gear[slot]=g.uid;Changed("Đã trang bị");
                 });
             }
-            if(options.Count==0){Notify("Chưa có "+caption.ToLower()+". Vượt ải 2–4 và 6–7 để nhận trang bị.");return;}
+            if(options.Count==0){Notify("Chưa có "+caption.ToLower()+". Trang bị nhận lần đầu vượt ải "+string.Join(", ",db.stages.Where(s=>!string.IsNullOrEmpty(s.gearReward)).Select(s=>s.index))+".");return;}
             Pick(caption+" · "+db.Cat(cat.id).name,options,at=>actions[at](),icons);
         }
         void ArtifactSlotButton(float x,float y,OwnedCat cat)
