@@ -1,5 +1,5 @@
-﻿// Chạy bản port Battle.cs (Tools/BalanceSim/battle.js) tới giữa trận rồi xuất trạng thái để vẽ.
-const ROOT = "F:/tank/MegaTank/Sources/CatTanks";
+// Chạy bản port Battle.cs (Tools/BalanceSim/battle.js) tới giữa trận rồi xuất trạng thái để vẽ.
+const ROOT = require("path").resolve(__dirname, "../..").replace(/\\/g, "/"); // gốc CatTanks của worktree đang chạy
 const { Battle, loadCatalog, skillAI } = require(ROOT + "/Tools/BalanceSim/battle.js");
 const D = loadCatalog();
 const stage = +(process.argv[2] || 4), seed = +(process.argv[3] || 7);

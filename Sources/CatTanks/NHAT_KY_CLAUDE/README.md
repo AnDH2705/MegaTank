@@ -18,3 +18,4 @@ Mỗi phiên làm việc có một file, đặt tên theo mẫu `YYYY-MM-DD_<m�
 | 30/11/2026 | [2026-11-30_RA_SOAT_TIEN_TRINH.md](2026-11-30_RA_SOAT_TIEN_TRINH.md) | Rà soát gameplay và tiến trình: kinh tế không theo kịp độ khó từ ải 10–13, lỗ hổng vòng chơi, phương án 4 đợt; công cụ Tools/BalanceSim/progress.js |
 | 30/11/2026 | [2026-11-30_MO_PHONG_NGUOI_CHOI.md](2026-11-30_MO_PHONG_NGUOI_CHOI.md) | Mô phỏng người chơi thật (Tools/BalanceSim/journey.js): bản 300 ải không có trận thua, xong trong 3 ngày; hạ thưởng vượt ải còn 60% chi phí để xong đúng ngày 4 |
 | 01/12/2026 | [2026-12-01_CHUP_MAN_CHOI.md](2026-12-01_CHUP_MAN_CHOI.md) | Chụp lại màn chiến đấu ải 1/12/50/150/300 (không có Unity); HUD vẽ bằng khung, thanh, icon và font thật của game |
+| 01/12/2026 | [2026-12-01_GIAO_VIEC_CODEX_HUD.md](2026-12-01_GIAO_VIEC_CODEX_HUD.md) | Bản giao việc cho Codex làm bộ ảnh HUD màn chiến đấu (7 khung, 8 icon), kết quả kiểm và cách nối ảnh vào code |

@@ -1,11 +1,11 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>CatTanks battle sim</title>
-<style>@font-face{font-family:"NunitoBold";src:url("file:///F:/tank/MegaTank/Sources/CatTanks/Assets/CatTanks/Resources/UI/Fonts/Nunito-Bold.ttf")}@font-face{font-family:"NunitoBlack";src:url("file:///F:/tank/MegaTank/Sources/CatTanks/Assets/CatTanks/Resources/UI/Fonts/Nunito-Black.ttf")}html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<style>@font-face{font-family:"NunitoBold";src:url("../../Assets/CatTanks/Resources/UI/Fonts/Nunito-Bold.ttf")}@font-face{font-family:"NunitoBlack";src:url("../../Assets/CatTanks/Resources/UI/Fonts/Nunito-Black.ttf")}html,body{margin:0;background:#000}canvas{display:block}</style></head>
 <body><canvas id="c" width="1600" height="900"></canvas>
 <script src="state.js"></script>
 <script>
 // Vẽ lại BattleView.cs + StudioBattleHUD.cs trên canvas 1600x900 (tọa độ thế giới y hướng lên, giống camera Unity).
-const RES = "file:///F:/tank/MegaTank/Sources/CatTanks/Assets/CatTanks/Resources/";
+const RES = new URL("../../Assets/CatTanks/Resources/", location.href).href; // tương đối theo file này, để chạy được ở mọi worktree
 const S = window.STATE, cv = document.getElementById("c"); let g = cv.getContext("2d");
 const LAYOUT = window.LAYOUT;
 const imgs = {};
@@ -131,9 +131,13 @@ function draw() {
 // Khung: Art/Interface/Cats/{CombatPlate,Blue,Violet,Cyan,Tile}.png, viền 34px vẽ thành 18px (StudioNineSlice.Apply edge 18).
 // Thanh: ui_controls.png (bar_track viền 49, bar_fill_* viền 42) vẽ viền 5px. Chữ: Nunito-Bold / Nunito-Black, viền chữ #140c30 1px.
 // Nửa dưới (thanh kỹ năng) lấy cỡ chữ, căn lề và vị trí con từ prefab UI/Mockup/Screens/Screen_battle.
-const CONTROLS = (() => { const i = new Image(); i.src = "file:///F:/tank/MegaTank/Sources/CatTanks/Assets/CatTanksMockupKit/Textures/Generated/ui_controls.png"; imgs["__controls"] = i; return i; })();
+const CONTROLS = (() => { const i = new Image(); i.src = new URL("../../Assets/CatTanksMockupKit/Textures/Generated/ui_controls.png", location.href).href; imgs["__controls"] = i; return i; })();
 const BAR = { track: { r: [30, 867, 303, 118], b: 49 }, green: { r: [387, 876, 312, 100], b: 42 }, gold: { r: [747, 876, 315, 100], b: 42 }, cyan: { r: [1109, 876, 314, 100], b: 42 } };
-const frame = n => art("Interface/Cats/" + n), ico = n => art("Interface/IconRefresh/" + n);
+const frame = n => art(n.includes("/") ? "Interface/" + n : "Interface/Cats/" + n), ico = n => art("Interface/IconRefresh/" + n), bicon = n => art("Interface/Battle/" + n);
+// Ảnh HUD riêng của màn chiến đấu (Art/Interface/Battle), khớp BattleSprite()/SkillFrame() trong StudioBattleHUD.cs.
+const skillFrame = id => "Battle/" + (["heal", "rally"].includes(id) ? "SkillGold" : ["barrage", "orbital", "kamikaze"].includes(id) ? "SkillRed" : ["shield", "decoy"].includes(id) ? "SkillCyan" : ["freeze", "magnet"].includes(id) ? "SkillViolet" : "SkillBlue");
+["Battle/SkillGold", "Battle/SkillRed", "Battle/SkillCyan", "Battle/SkillViolet", "Battle/SkillBlue", "Battle/TitleStrip", "Battle/PauseGold"].forEach(frame);
+["NumberBadge", "IconClock", "IconPaw", "IconEnergy", "IconHourglass", "IconFortressCat", "IconHorde", "IconPause"].forEach(bicon);
 ["CombatPlate", "Blue", "Violet", "Cyan", "Tile"].forEach(frame); ["Pause", "CoinShiny", "Battle", "Monsters", "Power", "Boss"].forEach(ico); art("cat-0");
 const TEXT = "#fff8f3", OUTLINE = "#140c30";
 
@@ -195,8 +199,8 @@ function illustrated(x, y, w, h, value, im, frameName, symbol) {
   text(lx, y + 6, lw, h - 12, value, fs, { align: 4, strong: true, color: "#f5f6ff" });
 }
 // IllustratedButton kiểu Tile (lồng thú / lồng trăng).
-function tile(x, y, w, h, value, im, enabled) {
-  box("Tile", x, y, w, h, enabled ? null : { color: "rgb(128,138,166)", alpha: .75 });
+function tile(x, y, w, h, value, im, enabled, frameName = "Tile") {
+  box(frameName, x, y, w, h, enabled ? null : { color: "rgb(128,138,166)", alpha: .75 });
   const cap = h > 124 ? 34 : 37;
   icon(im, x + 10, y + 7, w - 20, h - cap - 12, enabled ? 1 : .58, enabled ? null : "rgb(194,209,235)");
   const fs = fit(value, 20, w - 12, cap, true);
@@ -207,37 +211,39 @@ function hud() {
   // Theo BattleHUD() bố cục gọn 01/12/2026. Mọi widget ở đây do code đặt (không trùng id với prefab Screen_battle).
   const live = S.enemies.filter(e => e.x < 1720);
   // Góc trái trên: tạm dừng, xu, số quái đã hạ.
-  illustrated(20, 12, 70, 64, "II", ico("Pause"), "Blue", true);
+  illustrated(20, 12, 70, 64, "II", bicon("IconPause"), "Battle/PauseGold", true);
   icon(ico("CoinShiny"), 106, 16, 56, 56);
   text(170, 12, 190, 35, N(S.coins ?? S.kills * 37) + " xu", 23, { strong: true });
   text(170, 44, 190, 25, S.kills + " mục tiêu bị hạ", 17);
   // Dải tên ải: tên, thời gian, số quái đã xuất hiện.
-  box("CombatPlate", 364, 10, 878, 66);
+  box("Battle/TitleStrip", 364, 10, 878, 66);
   icon(ico("Battle"), 382, 21, 44, 44);
   const title = `ẢI ${S.stage} • ${S.stageName}`;
   text(436, 10, 384, 66, title, Math.max(16, fit(title, 23, 384, 66, true)), { strong: true, align: 3 });
-  const t = S.time; text(832, 10, 128, 66, `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`, 23, { strong: true, align: 4 });
-  icon(ico("Monsters"), 972, 24, 38, 38);
+  const t = S.time; icon(bicon("IconClock"), 838, 24, 38, 38);
+  text(882, 10, 84, 66, `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`, 23, { strong: true, align: 3 });
+  icon(bicon("IconPaw"), 972, 24, 38, 38);
   text(1018, 10, 212, 66, `${S.spawned}/${S.waveCount} đã xuất hiện`, 17, { align: 3 });
   // Máu pháo đài và năng lượng.
-  icon(art("cat-0"), 30, 100, 50, 50); text(90, 102, 300, 26, `PHÁO ĐÀI   ${N(S.hp)} / ${N(S.maxHp)} HP`, 17); bar(82, 130, 280, 18, S.hp / S.maxHp, "green");
-  icon(ico("Power"), 38, 160, 38, 38); text(90, 158, 300, 26, `NĂNG LƯỢNG   ${N(S.energy)} / 600`, 17); bar(82, 186, 264, 16, S.energy / 600, "gold");
+  icon(bicon("IconFortressCat"), 30, 100, 50, 50); text(90, 102, 300, 26, `PHÁO ĐÀI   ${N(S.hp)} / ${N(S.maxHp)} HP`, 17); bar(82, 130, 280, 18, S.hp / S.maxHp, "green");
+  icon(bicon("IconEnergy"), 38, 160, 38, 38); text(90, 158, 300, 26, `NĂNG LƯỢNG   ${N(S.energy)} / 600`, 17); bar(82, 186, 264, 16, S.energy / 600, "gold");
   // Góc phải trên: quái đang tiến đến (thanh ra màu vàng, xem ghi chú ở Bar()).
   const ehp = live.reduce((s, e) => s + e.hp, 0), emax = live.reduce((s, e) => s + e.maxHp, 0);
-  icon(ico("Boss"), 1268, 100, 48, 48); text(1326, 102, 250, 26, `${live.length} QUÁI ĐANG TIẾN ĐẾN`, 17); bar(1316, 130, 254, 18, ehp / Math.max(1, emax), "gold");
+  icon(bicon("IconHorde"), 1268, 100, 48, 48); text(1326, 102, 250, 26, `${live.length} QUÁI ĐANG TIẾN ĐẾN`, 17); bar(1316, 130, 254, 18, ehp / Math.max(1, emax), "gold");
   // Cụm nút giữa đáy: kỹ năng, lồng thú, lồng trăng.
   const W = 120, H = 112, GAP = 13, Y = 748, slots = S.skills.length + 2, X0 = 800 - (slots * (W + GAP) - GAP) / 2;
   S.skills.forEach((s, i) => {
     const x = X0 + i * (W + GAP), ok = s.cd <= 0 && S.energy >= s.cost;
-    box(ok ? "Cyan" : "Violet", x, Y, W, H, ok ? null : { color: "rgb(128,138,166)", alpha: .75 });
+    box(skillFrame(s.id), x, Y, W, H, ok ? null : { color: "rgb(128,138,166)", alpha: .75 });
     icon(art("skill-" + s.id), x + 36, Y + 8, 48, 48);
-    text(x + 8, Y + 6, 24, 24, String(i + 1), 15, { align: 4 });
+    icon(bicon("NumberBadge"), x + 2, Y + 2, 30, 30); text(x + 2, Y + 2, 30, 30, String(i + 1), 15, { align: 4 });
     text(x + 4, Y + 58, W - 8, 26, s.name, 16, { align: 4, strong: true });
-    text(x + 4, Y + 84, W - 8, 22, s.cd > 0 ? Math.ceil(s.cd) + "s hồi" : s.cost + " NL", 15, { align: 4 });
+    icon(bicon(s.cd > 0 ? "IconHourglass" : "IconEnergy"), x + 24, Y + 85, 20, 20);
+    text(x + 48, Y + 84, 68, 22, s.cd > 0 ? Math.ceil(s.cd) + "s hồi" : s.cost + " NL", 15, { align: 3 });
   });
   const cx = X0 + S.skills.length * (W + GAP);
-  tile(cx, Y, W, H, "Lồng thú ×4\n[C]", art("item-beastCage"), true);
-  tile(cx + W + GAP, Y, W, H, "Lồng trăng ×0\n[Shift+C]", art("item-moonCage"), false);
+  tile(cx, Y, W, H, "Lồng thú ×4\n[C]", art("item-beastCage"), true, "Battle/SkillBlue");
+  tile(cx + W + GAP, Y, W, H, "Lồng trăng ×0\n[Shift+C]", art("item-moonCage"), false, "Battle/SkillBlue");
   const tg = live.find(e => e.id === S.targetId);
   if (tg) { box("CombatPlate", 550, 111, 500, 61); text(570, 116, 460, 27, `${tg.name} • ${Math.round(tg.hp / tg.maxHp * 100)}% HP`, 20); }
   document.title = "done";
