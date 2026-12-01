@@ -66,6 +66,23 @@ Mười một ảnh `v14-*-huong-dan-*.png` trong `C:\Users\trieu\Desktop\xem tr
 
 - Chạy trong Unity với hồ sơ mới, đi hết 14 bước. Cần xem kỹ: ô sáng có khớp nút không (nhất là nút kỹ năng và nút ‹), chạm vào ô sáng có tới được nút bên dưới không, phần tối có chặn được chạm không, mũi tên có nhún và có lật đúng chiều không, chữ trong khung thoại có vừa không.
 - Thử thoát game giữa chừng ở vài bước rồi vào lại; thử thua trận đầu; thử BỎ QUA.
-- Nhánh `ui/battle-hud` cũng sửa `StudioBattleHUD.cs`. Khi gộp cả hai, giữ lại hai dòng đánh dấu `GuideWidget("fort-hp")` (sau khung/thanh HP pháo đài) và `GuideButton("skill-"+skill.id)` (sau nút kỹ năng).
+- (Đã xong, xem điểm dừng bên dưới.) Nhánh `ui/battle-hud` cũng sửa `StudioBattleHUD.cs`. Khi gộp cả hai, giữ lại hai dòng đánh dấu `GuideWidget("fort-hp")` (sau khung/thanh HP pháo đài) và `GuideButton("skill-"+skill.id)` (sau nút kỹ năng).
 - Chưa có nút "Xem lại hướng dẫn" trong Cài đặt (popup Cài đặt đang kín chỗ).
 - Đã gộp vào `main` (máy này), chưa push.
+
+## Điểm dừng cuối ngày 01/12 – mai làm tiếp
+
+Trạng thái:
+
+- Hướng dẫn tân thủ đã nằm trên `main` của máy này (gộp ở `d5e77fb7`), **chưa push** (người dùng tự push), **chưa chạy trong Unity**.
+- Sau đó `main` còn nhận thêm HUD trận gọn (`2a7d2b2e`), thông số đợt 1 và đồng bộ icon (tới `54bfc31e`). Đã kiểm lại: đủ 12 dòng đánh dấu `GuideButton` / `GuideWidget` ở các màn, kể cả hai dòng trong `StudioBattleHUD.cs`, không dòng nào bị mất khi gộp.
+- Nhánh `feat/huong-dan-tan-thu` còn giữ, worktree `F:\tank\MegaTank-tutorial` đã gỡ. Ảnh xem trước `v14-*` vẫn ở `C:\Users\trieu\Desktop\xem trc\UI-moi`.
+- Người dùng đã đồng ý gộp nhưng chưa nhận xét gì về 14 bước và lời thoại (do Claude tự chọn).
+
+Việc mai, theo thứ tự:
+
+1. Hỏi người dùng đã Play trong Unity chưa và kết quả ra sao. Nếu có lỗi biên dịch thì sửa trước hết (phần gọi API Unity chưa từng được biên dịch thật).
+2. Sửa theo kết quả thử: ô sáng lệch nút, chạm không tới nút dưới ô sáng, phần tối không chặn chạm, mũi tên, chữ tràn khung thoại, bước nào bị kẹt.
+3. Ảnh `v14` của màn trận và màn chính đã cũ so với `main` (HUD gọn và icon mới gộp sau). Nếu cần ảnh đúng thì dựng lại bằng `Captures/TutorialPreview/guide.html` trên nền ảnh mới.
+4. Hỏi người dùng có muốn đổi bước hay câu chữ nào không, và có cần nút "Xem lại hướng dẫn" trong Cài đặt không.
+5. Xoá nhánh `feat/huong-dan-tan-thu` khi người dùng đồng ý.
