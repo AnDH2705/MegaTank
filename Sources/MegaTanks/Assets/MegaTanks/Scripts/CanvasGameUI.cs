@@ -168,6 +168,10 @@ namespace MegaTanks
             portraitTank=Instantiate(portraitDefinition.artworkPrefab!=null?portraitDefinition.artworkPrefab.gameObject:game.Artwork.gameObject);portraitTank.name="UI Tank Portrait";portraitTank.transform.position=new Vector3(0,1000,0);portraitTank.transform.localScale=Vector3.one;
             portraitTank.GetComponent<TankArtwork>().EquipMachineGunVisual(game.Equipment.MachineGun);
             portraitTank.GetComponent<TankArtwork>().EquipMortarVisual(game.Equipment.MissilePack);
+            portraitTank.GetComponent<TankArtwork>().ShowWeaponSlots(
+                game.Equipment.IsSlotOpen(EquipmentType.Cannon) && game.Unlocks.IsUnlocked(game.Equipment.Cannon),
+                game.Equipment.IsSlotOpen(EquipmentType.MachineGun) && game.Unlocks.IsUnlocked(game.Equipment.MachineGun),
+                game.Equipment.IsSlotOpen(EquipmentType.Mortar) && game.Unlocks.IsUnlocked(game.Equipment.MortarSlot));
             portraitTank.GetComponent<TankArtwork>().ResetVisual();foreach(var b in portraitTank.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
             // Prepare hidden weapon parts too, so swapping equipment preserves portrait visibility.
             foreach(var t in portraitTank.GetComponentsInChildren<Transform>(true))t.gameObject.layer=30;
@@ -188,6 +192,10 @@ namespace MegaTanks
             if(portraitTank==null)return;
             portraitTank.GetComponent<TankArtwork>().EquipMachineGunVisual(game.Equipment.MachineGun);
             portraitTank.GetComponent<TankArtwork>().EquipMortarVisual(game.Equipment.MissilePack);
+            portraitTank.GetComponent<TankArtwork>().ShowWeaponSlots(
+                game.Equipment.IsSlotOpen(EquipmentType.Cannon) && game.Unlocks.IsUnlocked(game.Equipment.Cannon),
+                game.Equipment.IsSlotOpen(EquipmentType.MachineGun) && game.Unlocks.IsUnlocked(game.Equipment.MachineGun),
+                game.Equipment.IsSlotOpen(EquipmentType.Mortar) && game.Unlocks.IsUnlocked(game.Equipment.MortarSlot));
             foreach(var behaviour in portraitTank.GetComponentsInChildren<MonoBehaviour>(true))behaviour.enabled=false;
             FramePortrait();portraitCamera.Render();
         }

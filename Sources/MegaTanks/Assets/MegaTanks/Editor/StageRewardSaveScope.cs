@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 namespace MegaTanks.Editor
 {
@@ -8,9 +9,9 @@ namespace MegaTanks.Editor
     {
         readonly Dictionary<string,string> values=new Dictionary<string,string>();
         readonly HashSet<string> existed=new HashSet<string>();
-        public StageRewardSaveScope()
+        public StageRewardSaveScope(params string[] additionalKeys)
         {
-            foreach(string key in new[]{PlayerWallet.DefaultSaveKey,PlayerProgression.DefaultSaveKey,StageCompletionRewards.DefaultSaveKey,PlaytestResources.SaveKey,PlaytestResources.ArmorSaveKey,PlayerCrew.DefaultSaveKey})
+            foreach(string key in new[]{PlayerWallet.DefaultSaveKey,PlayerProgression.DefaultSaveKey,StageCompletionRewards.DefaultSaveKey,PlaytestResources.SaveKey,PlaytestResources.ArmorSaveKey,PlayerCrew.DefaultSaveKey}.Concat(additionalKeys))
             {if(PlayerPrefs.HasKey(key))existed.Add(key);values[key]=PlayerPrefs.GetString(key,"");}
         }
         public void Dispose()

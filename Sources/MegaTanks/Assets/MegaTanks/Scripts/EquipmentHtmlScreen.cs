@@ -87,41 +87,81 @@ namespace MegaTanks
             if(ActivePart==3)foreach(var hull in eligible.OfType<TankDefinition>())if(!hullPortraits.ContainsKey(hull))hullPortraits[hull]=game.UI.CaptureEquipmentTank(hull);
             game.UI.PreviewEquipmentTank(Selected is TankDefinition preview?preview:game.TankProfile);
             var hullHero=Find("Hull Preview");if(hullHero==null){hullHero=R(wrapper,"Hull Preview",363,63,52,65);hullHero.gameObject.AddComponent<RawImage>().raycastTarget=false;}
+            hullHero.GetComponent<RawImage>().color=game.Unlocks.IsUnlocked(Selected)?Color.white:new Color(.35f,.35f,.35f);
             hullHero.GetComponent<RawImage>().texture=Selected is TankDefinition h&&hullPortraits.TryGetValue(h,out var thumbnail)?thumbnail:null;hullHero.gameObject.SetActive(Selected is TankDefinition);
-            var hero=Find("Hero Portrait").GetComponent<Image>();hero.sprite=Icon(Selected);hero.preserveAspect=true;hero.gameObject.SetActive(hero.sprite!=null);
+            var hero=Find("Hero Portrait").GetComponent<Image>();hero.sprite=Icon(Selected);hero.preserveAspect=true;hero.material=game.Unlocks.IsUnlocked(Selected)?null:template.lockedMaterial;hero.gameObject.SetActive(hero.sprite!=null);
             var cells=Find("Roster/Content");for(int i=0;i<cells.childCount;i++)
             {
                 var cell=cells.GetChild(i);Object value=i<eligible.Length?eligible[i]:null;cell.GetComponent<Button>().interactable=value!=null;
                 cell.GetComponent<Image>().sprite=template.emptyPortrait;
                 var itemArt=cell.Find("Item Art");if(itemArt==null){itemArt=R(cell,"Item Art",4,4,57,56);var image=itemArt.gameObject.AddComponent<Image>();image.raycastTarget=false;image.preserveAspect=true;}
-                itemArt.GetComponent<Image>().sprite=Icon(value);itemArt.gameObject.SetActive(Icon(value)!=null);
+                itemArt.GetComponent<Image>().sprite=Icon(value);itemArt.GetComponent<Image>().material=game.Unlocks.IsUnlocked(value)?null:template.lockedMaterial;itemArt.gameObject.SetActive(Icon(value)!=null);
                 var hullArt=cell.Find("Hull Art");if(hullArt==null){hullArt=R(cell,"Hull Art",10,4,45,56);hullArt.gameObject.AddComponent<RawImage>().raycastTarget=false;}
+                hullArt.GetComponent<RawImage>().color=game.Unlocks.IsUnlocked(value)?Color.white:new Color(.35f,.35f,.35f);
                 hullArt.GetComponent<RawImage>().texture=value is TankDefinition hull&&hullPortraits.TryGetValue(hull,out var texture)?texture:null;hullArt.gameObject.SetActive(value is TankDefinition);
                 cell.Find("Selected Outline").SetAsLastSibling();cell.Find("Equipped Tick").SetAsLastSibling();cell.Find("Name").SetAsLastSibling();
-                cell.Find("Selected Outline").gameObject.SetActive(value!=null&&value==Selected);cell.Find("Equipped Tick").gameObject.SetActive(value!=null&&value==Equipped());cell.Find("Name").GetComponent<CrewBitmapText>().Value=value!=null?Title(value):"";
+                cell.Find("Selected Outline").gameObject.SetActive(value!=null&&value==Selected);cell.Find("Equipped Tick").gameObject.SetActive(value!=null&&value==Equipped());cell.Find("Name").GetComponent<CrewBitmapText>().Value=value!=null?(game.Unlocks.IsUnlocked(value)?Title(value):"LOCKED"):"";
             }
-            bool assigned=Selected!=null&&Selected==Equipped();EquipButton.interactable=!game.Deployed&&Selected!=null&&!assigned;Set("Equip/Label",assigned?"Equipped":"Equip");
+            bool unlocked = game.Unlocks.IsUnlocked(Selected);
+            bool assigned=Selected!=null&&Selected==Equipped();bool slotOpen = Selected is TankDefinition || game.Equipment.IsSlotOpen(Type);
+            EquipButton.interactable=!game.Deployed&&unlocked&&slotOpen&&!assigned;Set("Equip/Label",!slotOpen?"SLOT LOCKED":!unlocked?"LOCKED":assigned?"Equipped":"Equip");
             int cost=ProgressionRules.LevelCost(state.Level),fragments=ProgressionRules.StarCost(state.Stars);
             UpgradeButton.interactable=!game.Deployed&&game.Progression.CanLevelUp(Selected);Set("Level Up/Label",supported?(cost>0?"LEVEL UP!":"MAX LEVEL"):"HULL PROFILE");
             StarButton.interactable=!game.Deployed&&game.Progression.CanStarUp(Selected);Set("Ascend/Label",!supported?"--":fragments>0?(StarButton.interactable?"ASCEND":state.Fragments+"/"+fragments):"MAX STARS");
             StarButton.image.sprite=StarButton.interactable?template.yellowButton:template.grayButton;
+            if (!unlocked)
+            {
+                Set("Level Up/Label", "LOCKED");
+                Set("Ascend/Label", "LOCKED");
+            }
             DrawStats(state);Find("Back").SetAsLastSibling();
         }
         void DrawStats(ProgressionState state)
         {
-            string[] labels={"DAMAGE","AMMO","ACCURACY","RELOAD","RANGE","CRIT"};float[] values=new float[6];string feedback="Select equipment";
+            string[] labels={"DAMAGE","AMMO","ACCURACY","RELOAD","RANGE","CRIT"};float[] values=new float[6];float? nextStat=null;string feedback="Select equipment";
             if(Selected is WeaponDefinition weapon)
             {
-                var s=game.PreviewWeaponStats(weapon);float ammo=weapon is GunDefinition gun?gun.stats.reserveCapacity:((MortarDefinition)weapon).stats.reserveCapacity;float reload=weapon is GunDefinition g?g.stats.reloadTime:((MortarDefinition)weapon).stats.reloadTime;float range=weapon is GunDefinition r?r.stats.range:((MortarDefinition)weapon).stats.range;values=new[]{game.Progression.Damage(weapon)*(1+s.damageBonus/100),ammo,s.accuracy+game.AccuracyBonus,WeaponCombatStats.CalculateReloadTime(reload,s.reloadSpeed+game.ReloadSpeedBonus),range,s.criticalChance};
+                var s=game.PreviewWeaponStats(weapon);float ammo=weapon is GunDefinition gun?gun.stats.reserveCapacity:((MortarDefinition)weapon).stats.reserveCapacity;float reload=weapon is GunDefinition g?g.stats.reloadTime:((MortarDefinition)weapon).stats.reloadTime;float range=weapon is GunDefinition r?r.stats.range:((MortarDefinition)weapon).stats.range;values=new[]{game.Progression.Damage(weapon)*(1+s.damageBonus/100),ammo,s.accuracy+game.AccuracyBonus,WeaponCombatStats.CalculateReloadTime(reload,s.reloadSpeed+game.ReloadSpeedBonus)*game.TankSkillReloadMultiplier(weapon.Type==EquipmentType.Cannon?CrewRole.Gunner:weapon.Type==EquipmentType.MachineGun?CrewRole.SubGunner:CrewRole.WeaponSpecialist),s is GunStats previewGun?previewGun.range:range,s.criticalChance};
                 feedback="NEXT DAMAGE: "+(ProgressionRules.Damage(PlayerProgression.BaseDamage(weapon),state.Level+1,state.Stars)*(1+s.damageBonus/100)).ToString("0.##")+" | LEVEL UP: "+ProgressionRules.LevelCost(state.Level).ToString("N0")+" PARTS";
+                nextStat=ProgressionRules.Damage(PlayerProgression.BaseDamage(weapon),state.Level+1,state.Stars)*(1+s.damageBonus/100);
             }
             else if(Selected is ArmorDefinition armor){labels=new[]{"BONUS HP","ARMOR","EVASION","SPEED","LEVEL","STARS"};values=new[]{armor.HitPoints(state.Level,state.Stars),armor.armor,armor.evasion,armor.speed,state.Level,state.Stars};feedback="NEXT BONUS HP: "+armor.HitPoints(state.Level+1,state.Stars).ToString("0.##");}
             else if(Selected is AccessoryDefinition acc){labels=new[]{"BONUS %","PER LEVEL","LEVEL","PARTS","",""};values=new[]{acc.Bonus(state.Level),acc.bonusPerLevel,state.Level,ProgressionRules.LevelCost(state.Level),0,0};feedback=acc.StatLabel+" | NEXT: "+acc.Bonus(state.Level+1).ToString("0.##")+"%";}
             else if(Selected is TankDefinition hull){labels=new[]{"HULL HP","ARMOR","EVASION","SPEED","ARMOR SLOTS","ACCESSORIES"};var s=hull.stats;values=new[]{s.maxHull,s.armor,s.evasion,s.advanceSpeed,hull.ArmorSlots,hull.AccessorySlots};feedback="Choose a tank to update your loadout.";}
-            for(int i=0;i<6;i++){Set("Stat Caption "+i,labels[i]);Set("Stat "+Keys[i],labels[i]==""?"":values[i].ToString("0.##"));TextAt("Stat "+Keys[i]).color=Color.black;}
-            Set("Cost and Feedback",feedback);for(int i=0;i<3;i++){Set("Skill Name "+i,new[]{"Item\nStats","Level\nUpgrade","Star\nUpgrade"}[i]);Find("Skill "+i+"/Icon").GetComponent<Image>().sprite=template.skillIcons[i].sprite;}
+            if(Selected is ArmorDefinition nextArmor)nextStat=nextArmor.HitPoints(state.Level+1,state.Stars);
+            if(Selected is AccessoryDefinition nextAccessory)nextStat=nextAccessory.Bonus(state.Level+1);
+            for(int i=0;i<6;i++)
+            {
+                Set("Stat Caption "+i,labels[i]);var stat=TextAt("Stat "+Keys[i]);
+                stat.Value=labels[i]==""?"":values[i].ToString("0.##");stat.color=Color.black;
+                // Only actual item stats affected by a level upgrade get a preview; fixed stats stay visible.
+                stat.UpgradeValue=i==0&&nextStat.HasValue&&!Mathf.Approximately(values[i],nextStat.Value)
+                    &&ProgressionRules.LevelCost(state.Level)>0?nextStat.Value.ToString("0.##"):"";
+            }
+            Set("Cost and Feedback",Selected is EquipmentDefinition item && !game.Equipment.IsSlotOpen(item.Type)
+                ? game.Unlocks.SlotRequirement(item.Type) : game.Unlocks.IsUnlocked(Selected)?feedback:game.Unlocks.Requirement(Selected));
+            for(int i=0;i<3;i++)
+            {
+                bool hasSkill=RankSkills.Has(Selected);
+                bool unlocked=hasSkill && game.Unlocks.IsUnlocked(Selected) && WeaponSkills.Unlocked(state.Stars,i);
+                Set("Skill Name "+i,hasSkill ? "Rank "+WeaponSkills.UnlockRank(i)+"\n"+(unlocked?"Unlocked":"Locked") : new[]{"Item\nStats","Level\nUpgrade","Star\nUpgrade"}[i]);
+                var icon=Find("Skill "+i+"/Icon").GetComponent<Image>();icon.sprite=template.skillIcons[i].sprite;
+                icon.material=hasSkill&&!unlocked?template.lockedMaterial:null;
+                icon.color=hasSkill&&!unlocked?new Color(.65f,.65f,.65f,1):Color.white;
+            }
+            Find("Cost and Feedback").gameObject.SetActive(false);
         }
         void ShowInfo(int index)
-        {var box=Find("Skill Tooltip");box.Find("Text").GetComponent<Text>().text=Title(Selected)+"\n"+TextAt("Cost and Feedback").Value+"\nLEVEL UP: "+ProgressionRules.LevelCost(game.Progression.Get(Selected).Level).ToString("N0")+" PARTS\nSTAR UP: collect item blueprints.";box.gameObject.SetActive(true);box.SetAsLastSibling();}
+        {
+            var box=Find("Skill Tooltip");
+            bool has=RankSkills.Has(Selected);
+            bool unlocked=has&&game.Unlocks.IsUnlocked(Selected)&&WeaponSkills.Unlocked(game.Progression.Get(Selected).Stars,index);
+            string title=Title(Selected)+(has?" - RANK "+WeaponSkills.UnlockRank(index):"");
+            string status=has?(unlocked?"UNLOCKED":"LOCKED - ASCEND TO "+WeaponSkills.UnlockRank(index)+" STARS"):"ITEM INFORMATION";
+            string description=has?RankSkills.Description(Selected,index):TextAt("Cost and Feedback").Value;
+            box.Find("Text").GetComponent<Text>().text=title+"\n"+status+"\n"+description;
+            SkillInfoPopup.Show(box.gameObject,TextAt("Crew Name"),game.UI.Skin,title,status,description,unlocked);
+            box.gameObject.SetActive(true);box.SetAsLastSibling();
+        }
     }
 }

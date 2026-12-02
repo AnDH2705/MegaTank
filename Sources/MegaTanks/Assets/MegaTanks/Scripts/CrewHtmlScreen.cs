@@ -127,7 +127,7 @@ namespace MegaTanks
             for(int i=0;i<skillIcons.Length;i++)
             {
                 bool exists=i<roleSkills.Length;skillIcons[i].gameObject.SetActive(exists);
-                if(exists){skillIcons[i].sprite=roleSkills[i].icon;skillIcons[i].material=p.Stars<new[]{1,2,4}[i]?lockedMaterial:null;skillNames[i].Value=roleSkills[i].name.Replace(" ","\n");}
+                if(exists){bool unlocked=owned&&WeaponSkills.Unlocked(p.Stars,i);skillIcons[i].sprite=roleSkills[i].icon;skillIcons[i].material=unlocked?null:lockedMaterial;skillIcons[i].color=unlocked?Color.white:new Color(.65f,.65f,.65f,1);skillNames[i].Value="Rank "+WeaponSkills.UnlockRank(i)+"\n"+(unlocked?"Unlocked":"Locked");}
             }
             bool assigned=has&&game.Crew.Get(activeRole)==selected;
             equip.interactable=owned&&!game.Deployed&&!assigned;
@@ -145,16 +145,20 @@ namespace MegaTanks
             ascendProgress.gameObject.SetActive(has&&!ready&&fragments>0);
             ascendProgress.fillAmount=fragments>0?Mathf.Clamp01((float)p.Fragments/fragments):0;
             // Costs are live values; the reference's placeholder 9999 stats are never used.
-            feedback.Value=has?"LEVEL UP: "+(cost>0?cost.ToString("N0")+" PET FOOD":"MAX")+"   |   PET TAGS: "+p.Fragments:"Select a crew member";
+            feedback.Value=has?owned?"LEVEL UP: "+(cost>0?cost.ToString("N0")+" PET FOOD":"MAX")+"   |   PET TAGS: "+p.Fragments:game.Unlocks.Requirement(selected)+" • RESCUE FIRST":"Select a crew member";
             if(has&&!owned)feedback.Value="RESCUE THIS CREW AND CLEAR THE STAGE";
             feedback.gameObject.SetActive(true);feedbackUntil=float.PositiveInfinity;
         }
         void Message(string value){feedback.Value=value;feedback.gameObject.SetActive(true);feedbackUntil=Time.unscaledTime+2;}
         void ShowSkill(int index)
         {
-            var list=skills.Where(s=>s.role==RoleKey(activeRole)).ToArray();if(index>=list.Length)return;
-            var s=list[index];int threshold=new[]{1,2,4}[index];bool locked=game.Progression.Get(selected).Stars<threshold;
-            tooltipText.text=s.name+"\n"+s.purpose+"\n"+(locked?"Unlock preview: "+threshold+" stars":"Skill preview")+"\nSkill artwork is informational; active bonuses use crew stats.";
+            if(selected==null||index<0||index>2)return;
+            int threshold=WeaponSkills.UnlockRank(index);bool unlocked=game.Crew.IsAvailable(selected)&&WeaponSkills.Unlocked(game.Progression.Get(selected).Stars,index);
+            string title=selected.displayName+" - RANK "+threshold;
+            string status=unlocked?"UNLOCKED":"LOCKED - ASCEND TO "+threshold+" STARS";
+            string description=RankSkills.Description(selected,index);
+            tooltipText.text=title+"\n"+status+"\n"+description;
+            SkillInfoPopup.Show(tooltip,nameLabel,game.UI.Skin,title,status,description,unlocked);
             tooltip.SetActive(true);
         }
         public static string RoleKey(CrewRole role)=>role==CrewRole.Gunner?"cannon":role==CrewRole.SubGunner?"mg":role==CrewRole.WeaponSpecialist?"mortar":role==CrewRole.Driver?"driver":"melee";

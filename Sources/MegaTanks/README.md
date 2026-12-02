@@ -39,6 +39,33 @@ The Canvas UI uses 28 selected sprites from the supplied **GUI Pro-SuperCasual /
 
 **Pinned design source:** [Card effects and shop prices — Google Sheets, Cards tab](https://docs.google.com/spreadsheets/d/1JoIspgth7KeGzcHgBdwluRhmUyCh7FG83wH2ZbsP9iw/edit?gid=0#gid=0). A Windows shortcut is also saved at `Reference/CardEffects.url` in the repository. The game uses the checked-in snapshot and needs no network access.
 
+## Weapon rank skills
+
+Skills follow [MegaTankData — WeaponsSkills](https://docs.google.com/spreadsheets/d/1YOGKrLoi1CxpYiTJmiQTg93TAWDcq8fdgDdAPZLRJFs/edit#gid=642526809). Ascend unlocks the three skills at **5, 10 and 15 stars**; equipment level does not unlock skills. Existing saves use their saved star rank automatically. Garage shows locked/unlocked ranks and each skill's description.
+
+| Weapon | Rank 5 | Rank 10 | Rank 15 |
+| --- | --- | --- | --- |
+| Cannon | +10 penetration points | +25 critical chance, +100 critical damage | 25% chance of one immediate free shot |
+| Machine gun | +20 accuracy points | Every fifth bullet deals 200% damage | Tracer hits one additional enemy for 50% normal damage |
+| Mortar | 25% less minimum/maximum scatter | One 25% aftershock after 0.4 seconds | Both blast radii +25% |
+| Gatling | One extra paid bullet per salvo | 25% shorter delay between bullets | Every fourth salvo adds an equal number of free bullets |
+| AT Missile Pack | +10 penetration points | All missile damage +25% | One same-target 30% detonation after 0.15 seconds |
+| AA Missile Pack | Speed and turning +25% | One extra paid missile per salvo | 30% flak damage to the nearest two other airborne enemies within 2 units |
+
+MG bullet and Gatling salvo counters reset at the start of each battle and persist through reloads and the waves of a hard battle. Pending effects freeze while paused and are cancelled when the encounter is cleared. Secondary damage uses the firing weapon's snapshotted stats and cannot trigger additional skill effects. Weapon definition assets retain their base stats; runtime copies receive the skill modifiers.
+
+The exact read-only sheet snapshot is in `Checks/WeaponSkills/SheetSnapshot.json`. Weapon assets explicitly select a `WeaponSkillFamily`, independent of their display names and equipment slots. **MegaTanks > Validate Weapon Skills** runs the rank, combat, ammunition, save and Garage checks; results are written to `Checks/WeaponSkills/Result.txt`. In batch mode, use `-executeMethod MegaTanks.Editor.WeaponSkillsAudit.Run`.
+
+## Armor, accessory and crew rank skills
+
+The same **5 / 10 / 15 star** thresholds apply to all three armor families, five accessories and five crew members in the spreadsheet's `ArmorsSkills`, `AccessoriesSkills` and `CrewsSkills` tabs. Accessories now support Ascend. Heavy Armor, Repair Kit and Medikit are included in the inventory catalog; their base values follow the sheet, including Heavy Armor's speed/evasion penalties. Existing item acquisition rules still apply.
+
+Armor passives handle post-armor mitigation, a one-use low-HP shield, an evasion-triggered shared salvo charge and capped retaliatory damage. Accessories provide timed marks/locks, normal-projectile ammo conservation, per-weapon overdrive, smoke, between-round repair, repair drones and aboard-crew healing. Crew weapon/driver skills require the member to be conscious and at their station; Olive's personal HP and attack bonuses never transfer to supporting crew that borrow her combat profile. Normal, bonus and area hits are distinguished so secondary attacks cannot recursively build passives. Mortar and gun counters reset per battle while preserving ammunition.
+
+Equipment and Crew share a dark framed info popup using their existing AntiqueOliCom bitmap font. Locked skill icons use the existing greyscale material and remain tappable for their unlock requirements. Garage damage/range/reload previews include applicable skill bonuses.
+
+The source snapshot and audit evidence are in `Checks/RankSkills`. **MegaTanks > Validate Armor Accessory And Crew Skills** verifies effects, unlocks, saves and popup states. Batch entry point: `MegaTanks.Editor.RankSkillsAudit.Run`; `RunVisual` also captures the locked Garage and unlocked Crew popups. `WeaponSkillsAudit.Run` remains the weapon/combat-formula regression check.
+
 ## Gatling gun
 
 The supplied [Gatling artwork](https://drive.google.com/file/d/1X8qJpfAATtQGrxvI7X3fb18w-cauDCkD/view) is preserved at `Art/Weapons/Gatling.png` in the repository and imported under `Assets/MegaTanks/Art/Weapons/Gatling`. In **Garage > MG**, select **Gatling Gun** and Equip. The original MG remains available. The live roof weapon, tank portrait, slot icon, equipped badge and saved selection update together; Start uses the selected weapon.

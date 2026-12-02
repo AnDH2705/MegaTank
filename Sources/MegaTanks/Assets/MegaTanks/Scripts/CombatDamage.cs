@@ -7,12 +7,21 @@ namespace MegaTanks
     {
         public readonly float BaseDamage,DamageBonus,Accuracy,ArmorPenetration,CriticalChance,CriticalDamage;
         public readonly DamageType DamageType;
+        public readonly bool TankWeapon;
         public DamageAttack(float baseDamage,WeaponCombatStats stats)
         {
-            BaseDamage=baseDamage;DamageBonus=stats.damageBonus;Accuracy=stats.accuracy;
+            TankWeapon=false;BaseDamage=baseDamage;DamageBonus=stats.damageBonus;Accuracy=stats.accuracy;
             ArmorPenetration=stats.armorPenetration;CriticalChance=stats.criticalChance;
             CriticalDamage=stats.criticalDamage;DamageType=stats.damageType;
         }
+        DamageAttack(DamageAttack source, float multiplier, bool noCritical=false, bool tankWeapon=false)
+        {
+            BaseDamage=source.BaseDamage*Mathf.Max(0,multiplier);DamageBonus=source.DamageBonus;
+            Accuracy=source.Accuracy;ArmorPenetration=source.ArmorPenetration;
+            CriticalChance=noCritical?0:source.CriticalChance;CriticalDamage=source.CriticalDamage;DamageType=source.DamageType;TankWeapon=source.TankWeapon||tankWeapon;
+        }
+        public DamageAttack Scaled(float multiplier, bool noCritical=false) => new DamageAttack(this,multiplier,noCritical);
+        public DamageAttack AsTankWeapon() => new DamageAttack(this,1,false,true);
         public float WeaponDamage => Mathf.Max(0,BaseDamage)*Mathf.Max(0,1+DamageBonus/100);
     }
     public readonly struct DamageResult
@@ -35,7 +44,7 @@ namespace MegaTanks
             if(!Roll(attack.Accuracy-target.evasion,hitRoll))
                 return new DamageResult(false,false,0,attack.DamageType);
             bool critical=Roll(attack.CriticalChance-target.criticalChanceReduction,criticalRoll);
-            float criticalBonus=critical?Mathf.Max(0,attack.CriticalDamage-target.criticalDamageReduction):0;
+            float criticalBonus=critical?Mathf.Max(0,attack.CriticalDamage-target.criticalDamageReduction)*target.criticalBonusMultiplier:0;
             float damage=attack.WeaponDamage*(1+criticalBonus/100)*Mathf.Max(0,areaMultiplier);
             float armor=Mathf.Max(0,target.armor)*(1-attack.ArmorPenetration/100);
             return new DamageResult(true,critical,Mathf.Max(0,damage-armor),attack.DamageType);

@@ -32,8 +32,10 @@ namespace MegaTanks
             Text(view, "First Completion Title", firstClearTitle);
             var account = game.StageRewards.AccountProgress;
             var detail = view.Get<Text>("Result Detail");
-            if (game.OnboardingActive)
-                detail.text = $"ACCOUNT LEVEL {account.Level} • {game.OnboardingUnlockName} PERMANENTLY UNLOCKED\n{game.OnboardingRecruit.displayName.ToUpperInvariant()} JOINED YOUR CREW";
+            if (game.OnboardingActive && game.Stage.Definition.onboardingLesson == OnboardingLesson.MachineGun)
+                detail.text = $"ACCOUNT LEVEL {account.Level} • {game.OnboardingRecruit.displayName.ToUpperInvariant()} JOINED YOUR CREW";
+            else if (game.OnboardingActive)
+                detail.text = $"ACCOUNT LEVEL {account.Level} • {game.OnboardingUnlockName} PERMANENTLY UNLOCKED\nAVAILABLE FROM THE START OF FUTURE STAGES";
             else detail.text += $"    ACCOUNT LV {account.Level}  •  {account.ExperienceIntoLevel:N0}/{account.ExperienceRequired:N0} XP";
             foreach(string group in new[]{"Repeat Rewards","First Completion Rewards","Total Rewards"})
             {

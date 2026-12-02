@@ -35,6 +35,7 @@ namespace MegaTanks
         readonly PlayerWallet wallet;
         readonly string saveKey;
         public event Action Changed;
+        public Func<Object, bool> IsAvailable { private get; set; }
 
         public PlayerProgression(FrontendCatalog catalog, PlayerWallet wallet, string preferenceKey = DefaultSaveKey)
         {
@@ -88,7 +89,7 @@ namespace MegaTanks
 
         public bool CanLevelUp(Object definition)
         {
-            if (!Supports(definition)) return false;
+            if (!Supports(definition) || (IsAvailable != null && !IsAvailable(definition))) return false;
             int cost = ProgressionRules.LevelCost(Get(definition).Level);
             return cost > 0 && wallet.CanAfford(definition is CrewDefinition ? CurrencyType.PetFood : CurrencyType.Parts, cost);
         }
@@ -105,7 +106,7 @@ namespace MegaTanks
         public bool CanStarUp(Object definition)
         {
             var s = Get(definition); int cost = ProgressionRules.StarCost(s.Stars);
-            return !(definition is AccessoryDefinition) && Supports(definition) && cost > 0 && s.Fragments >= cost;
+            return (IsAvailable == null || IsAvailable(definition)) && Supports(definition) && cost > 0 && s.Fragments >= cost;
         }
         public bool TryStarUp(Object definition)
         {

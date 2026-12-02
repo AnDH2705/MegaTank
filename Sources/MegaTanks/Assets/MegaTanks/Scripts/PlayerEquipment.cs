@@ -18,8 +18,14 @@ namespace MegaTanks
         public int AccessorySlotCount => 3-ArmorSlotCount;
         public readonly AccessoryDefinition[] Accessories = new AccessoryDefinition[2];
         readonly FrontendCatalog catalog;
-        public PlayerEquipment(WeaponLoadout defaults, FrontendCatalog available)
+        readonly Func<UnityEngine.Object, bool> available;
+        readonly Func<EquipmentType, bool> slotOpen;
+        public bool IsSlotOpen(EquipmentType type) => slotOpen == null || slotOpen(type);
+        public bool IsAvailable(EquipmentDefinition item) => item != null && (available == null || available(item));
+        public PlayerEquipment(WeaponLoadout defaults, FrontendCatalog available, Func<UnityEngine.Object, bool> isAvailable = null, Func<EquipmentType, bool> isSlotOpen = null)
         {
+            this.available = isAvailable;
+            slotOpen = isSlotOpen;
             catalog = available; MachineGun = defaults.machineGun; Cannon = defaults.cannon; Mortar = defaults.mortar;
             if (catalog == null || catalog.inventory == null) return;
             bool migrated = false;
@@ -30,7 +36,7 @@ namespace MegaTanks
                 if(!PlayerPrefs.HasKey("MegaTanks.Equipment.Mortar"))PlayerPrefs.SetString("MegaTanks.Equipment.Mortar",oldMissile.id);
                 PlayerPrefs.DeleteKey("MegaTanks.Equipment.Cannon");migrated=true;
             }
-            foreach (var item in catalog.inventory.Where(i => i != null))
+            foreach (var item in catalog.inventory.Where(IsAvailable))
             {
                 string savedId = PlayerPrefs.GetString("MegaTanks.Equipment." + item.Type, "");
                 if (savedId != (item is WeaponDefinition w ? w.id : item is ArmorDefinition a ? a.id : item.name) && savedId != item.name) continue;
@@ -44,12 +50,12 @@ namespace MegaTanks
             {
                 // Keep the saved identities of the remaining slots 2 and 3; former slot 1 is retired.
                 string key="MegaTanks.Accessory."+(i+1),savedId=PlayerPrefs.GetString(key,"");
-                Accessories[i]=catalog.inventory.OfType<AccessoryDefinition>().FirstOrDefault(a=>a.id==savedId||a.name==savedId);
+                Accessories[i]=catalog.inventory.OfType<AccessoryDefinition>().FirstOrDefault(a=>IsAvailable(a)&&(a.id==savedId||a.name==savedId));
                 if(Accessories[i]!=null&&savedId!=Accessories[i].id){PlayerPrefs.SetString(key,Accessories[i].id);migrated=true;}
             }
             if(Accessories[1]!=null&&Accessories[1]==Accessories[0]){Accessories[1]=null;PlayerPrefs.SetString("MegaTanks.Accessory.2","");migrated=true;}
             string secondId=PlayerPrefs.GetString("MegaTanks.Equipment.Armor.1","");
-            SecondArmor=catalog.inventory.OfType<ArmorDefinition>().FirstOrDefault(a=>a.id==secondId||a.name==secondId);
+            SecondArmor=catalog.inventory.OfType<ArmorDefinition>().FirstOrDefault(a=>IsAvailable(a)&&(a.id==secondId||a.name==secondId));
             if(SecondArmor==Armor)SecondArmor=null;
             if (migrated) PlayerPrefs.Save();
         }
@@ -75,19 +81,19 @@ namespace MegaTanks
         {
             switch(slot)
             {
-                case EquipmentType.MachineGun: return MachineGun;
-                case EquipmentType.Cannon: return Cannon;
-                case EquipmentType.Mortar: return MortarSlot;
+                case EquipmentType.MachineGun: return IsSlotOpen(slot) && IsAvailable(MachineGun) ? MachineGun : null;
+                case EquipmentType.Cannon: return IsSlotOpen(slot) && IsAvailable(Cannon) ? Cannon : null;
+                case EquipmentType.Mortar: return IsSlotOpen(slot) && IsAvailable(MortarSlot) ? MortarSlot : null;
                 case EquipmentType.Armor: return accessoryIndex==0?Armor:accessoryIndex==1&&ArmorSlotCount>1?SecondArmor:null;
                 case EquipmentType.Accessory: return accessoryIndex >= 0 && accessoryIndex < AccessorySlotCount ? Accessories[accessoryIndex] : null;
                 default: return null;
             }
         }
-        public bool IsEquipped(EquipmentDefinition item) => item != null &&
+        public bool IsEquipped(EquipmentDefinition item) => IsAvailable(item) && IsSlotOpen(item.Type) &&
             (item == MachineGun || item == Cannon || item == MortarSlot || item == Armor || (ArmorSlotCount>1&&item==SecondArmor) || Accessories.Take(AccessorySlotCount).Contains(item));
         public bool Equip(EquipmentDefinition item, EquipmentType slot, int accessoryIndex = 0)
         {
-            if (item == null || item.Type != slot || catalog == null || !catalog.inventory.Contains(item)) return false;
+            if (!IsAvailable(item) || !IsSlotOpen(slot) || item.Type != slot || catalog == null || !catalog.inventory.Contains(item)) return false;
             if (item is GunDefinition gun) { if (slot == EquipmentType.Mortar) MissilePack=gun; else if (slot == EquipmentType.MachineGun) MachineGun = gun; else Cannon = gun; }
             else if (item is ArmorDefinition armor)
             {

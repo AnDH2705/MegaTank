@@ -6,6 +6,7 @@ namespace MegaTanks
     public abstract class WeaponDefinition : EquipmentDefinition
     {
         public string id;
+        public WeaponSkillFamily skillFamily;
         void OnValidate() { if (string.IsNullOrWhiteSpace(id)) id = System.Guid.NewGuid().ToString("N"); }
     }
 }

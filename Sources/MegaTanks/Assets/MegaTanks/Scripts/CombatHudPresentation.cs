@@ -54,6 +54,7 @@ namespace MegaTanks
             eventMessage = Label(transform, "Camp event message", "", 150, 96, 560, 32, 22);
             eventMessage.color = Gold;
             BuildOnboardingDialogue();
+            BuildUpgradeReveal();
 
             var track=Rect(transform,"Stage horizon",755,32,505,118);
             Image(track,"Track border",null,Ink,0,39,505,13);
@@ -111,8 +112,10 @@ namespace MegaTanks
         {
             if(!built)return;
             RefreshOnboardingDialogue(game);
+            RefreshUpgradeReveal(game);
             tankName.text = game.TankProfile.displayName.ToUpperInvariant() + "  •  LV " + game.TankLevel;
-            eventMessage.text = game.Stage.Mode == StageMode.ResolvingEvent ? game.Stage.EventMessage : "";
+            eventMessage.text = game.TemporaryTankLevels > 0 ? "+" + game.TemporaryTankLevels + " LEVEL FOR THIS STAGE"
+                : game.Stage.Mode == StageMode.ResolvingEvent ? game.Stage.EventMessage : "";
             parts.text=game.Wallet.Parts.ToString("N0");scraps.text=game.Rewards.Scraps.ToString("N0");
             view.Get<RectTransform>("Hull Anchor").gameObject.SetActive(true);
             view.Get<Text>("Hull Anchor/Hull").text=$"{Mathf.CeilToInt(game.Hull)} / {Mathf.CeilToInt(game.MaxHull)} HP";

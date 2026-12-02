@@ -32,7 +32,7 @@ namespace MegaTanks
         public BattleVfx Vfx { get; private set; }
         public BattleBackgroundController Backgrounds { get; private set; }
         public MortarWeapon Mortar { get; private set; }
-        public float TankAdvanceSpeed => tankStats.advanceSpeed;
+        public float TankAdvanceSpeed => tankStats.advanceSpeed*(tankStats.advanceSpeed>0&&CrewSkillTier(CrewRole.Driver)>=1?1.10f:1);
         public float ReloadSpeedBonus=>Equipment!=null?Equipment.ReloadSpeedBonus(Progression):0;
         public float AccuracyBonus=>Equipment!=null?Equipment.AccessoryBonus(AccessoryBonusType.Accuracy,Progression):0;
         public float EvasionBonus=>Equipment!=null?Equipment.AccessoryBonus(AccessoryBonusType.Evasion,Progression):0;
@@ -96,7 +96,7 @@ namespace MegaTanks
         public TankArtwork Artwork { get; private set; }
         public AutoTurret MachineGun { get; private set; }
         public AutoTurret MainGun { get; private set; }
-        public bool Running => deployed && !paused && !OnboardingDialogueOpen && Hull > 0 && (Rewards == null || !Rewards.IsOpen)
+        public bool Running => deployed && !paused && !OnboardingDialogueOpen && !UpgradeRevealOpen && Hull > 0 && (Rewards == null || !Rewards.IsOpen)
             && (Stage == null || Stage.Mode == StageMode.Combat);
         float BaseHull => tankStats.maxHull;
         public float StartingMaxHull => BaseHull;
@@ -109,6 +109,7 @@ namespace MegaTanks
         public int EnemyCount => enemies.Count;
         public bool Paused => paused;
         public bool Deployed => deployed;
+        public PlayerUnlocks Unlocks { get; private set; }
         public PlayerEquipment Equipment { get; private set; }
         public PlayerCrew Crew { get; private set; }
         public CommandoUnit Commando { get; private set; }
@@ -137,18 +138,25 @@ namespace MegaTanks
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             best = PlayerPrefs.GetInt("MegaTanks.Best2D", 0);
             Physics2D.queriesHitTriggers = true;
+            Wallet = new PlayerWallet();
+            Crew = new PlayerCrew(frontendCatalog?.crew, assignStarterGunner: true);
+            Progression = new PlayerProgression(frontendCatalog, Wallet);
+            StageRewards = new StageCompletionRewards(Wallet, crew: Crew, progression: Progression);
+            Unlocks = new PlayerUnlocks(StageRewards, startingLoadout, frontendCatalog, () => tankDefinition);
+            Crew.Availability = Unlocks.IsUnlocked;
+            Progression.IsAvailable = item => item is CrewDefinition member ? Crew.IsAvailable(member) : Unlocks.IsUnlocked(item);
+            if (frontendCatalog?.tanks != null)
+                foreach (var starter in frontendCatalog.tanks)
+                    if (starter != null && Unlocks.IsUnlocked(starter)) { tankDefinition = starter; break; }
             string savedTank=PlayerPrefs.GetString(SelectedTankSaveKey,"");
             if(frontendCatalog!=null&&frontendCatalog.tanks!=null)
                 foreach(var tank in frontendCatalog.tanks)
-                    if(tank!=null&&tank.id==savedTank){tankDefinition=tank;break;}
+                    if(tank!=null&&tank.id==savedTank&&Unlocks.IsUnlocked(tank)){tankDefinition=tank;break;}
             BuildScene();
-            Equipment = new PlayerEquipment(startingLoadout, frontendCatalog);
+            Equipment = new PlayerEquipment(startingLoadout, frontendCatalog, Unlocks.IsUnlocked, Unlocks.IsSlotOpen);
             Equipment.ConfigureTank(tankDefinition);
-            Crew = new PlayerCrew(frontendCatalog?.crew, assignStarterGunner: true);
             RefreshEquipmentArtwork();
-            Wallet = new PlayerWallet();
-            Progression = new PlayerProgression(frontendCatalog, Wallet);
-            PlaytestResources.ApplyOnce(frontendCatalog, Wallet, Progression);
+
             Crew.Changed+=RefreshTankLoadoutStats;
             Commando = CreateCrewUnit(CrewRole.Commando);
             CreateCrewUnit(CrewRole.Gunner);
@@ -156,8 +164,8 @@ namespace MegaTanks
             CreateCrewUnit(CrewRole.WeaponSpecialist);
             CreateCrewUnit(CrewRole.Driver);
             RefreshTankLoadoutStats();
-            StageRewards = new StageCompletionRewards(Wallet, crew: Crew, progression: Progression);
             UI = CanvasGameUI.Create(this);
+            ShowPendingHomeUpgrade();
         }
 
         CommandoUnit CreateCrewUnit(CrewRole role)
@@ -215,6 +223,7 @@ namespace MegaTanks
                 secondArmor.ApplyTo(result,Progression!=null?Progression.ArmorHP(secondArmor):secondArmor.hp);
             var driver=ActiveCrew(CrewRole.Driver);
             if(driver!=null)driver.ApplyHull(result,Progression!=null?Progression.Get(driver).Level:1,Progression!=null?Progression.Get(driver).Stars:0);
+            ApplyArmorSkillStats(result,armor,tankDefinition.ArmorSlots>1&&secondArmor!=armor?secondArmor:null);
             return result;
         }
         TankStats EquippedTankStats()
@@ -296,7 +305,7 @@ namespace MegaTanks
 
         public bool SelectTank(TankDefinition tank)
         {
-            if(deployed||tank==null||frontendCatalog?.tanks==null||System.Array.IndexOf(frontendCatalog.tanks,tank)<0)return false;
+            if(deployed||tank==null||!Unlocks.IsUnlocked(tank)||frontendCatalog?.tanks==null||System.Array.IndexOf(frontendCatalog.tanks,tank)<0)return false;
             if(tank==tankDefinition)return true;
             Vfx.Clear();
             Artwork.gameObject.SetActive(false);Destroy(Artwork.gameObject);
@@ -368,6 +377,7 @@ namespace MegaTanks
             AdvanceCageRelease(deltaTime);
             if (rescueActor == null) return true;
             if (!rescueActor.AdvanceRescue(deltaTime, rescueBoards)) return false;
+            var memberRole = rescueActor.Role;
             if (rescueBoards)
             {
                 var member = ActiveCrew(rescueActor.Role);
@@ -387,6 +397,7 @@ namespace MegaTanks
             }
             else Destroy(rescueActor.gameObject);
             rescueActor = null;
+            if (rescueBoards) ShowWeaponReady(memberRole);
             return true;
         }
 
@@ -402,6 +413,7 @@ namespace MegaTanks
             if (rescueActor != null && !rescueBoards) Destroy(rescueActor.gameObject);
             rescueActor = null;
             temporaryLevels = 0;
+            ResetUpgradeReveal();
             OnboardingActive = false;
             DismissOnboardingDialogue();
             rescuedCrew.Clear();
@@ -413,6 +425,10 @@ namespace MegaTanks
         {
             WeaponCombatStats result=weapon is GunDefinition gun?gun.stats.Copy():(WeaponCombatStats)((MortarDefinition)weapon).stats.Copy();
             var member=WeaponCrew(weapon.Type);if(member!=null)member.ApplyWeapon(result,Progression.Get(member).Level,Progression.Get(member).Stars);
+            WeaponSkills.Apply(weapon,result,Progression.Get(weapon).Stars);
+            ApplyAccessoryWeaponSkills(result);
+            if(weapon.Type==EquipmentType.Cannon&&member!=null&&Progression.Get(member).Stars>=5)
+                result.damageBonus=(100+result.damageBonus)*1.10f-100;
             return result;
         }
         void ConfigurePlayerWeapons()
@@ -443,10 +459,14 @@ namespace MegaTanks
                 Mortar.ConfigureMissile(Artwork.MissilePack, missile, Progression, ReloadSpeedBonus, AccuracyBonus, member);
         }
 
+        bool ShowWeaponSlot(CrewRole role, EquipmentDefinition weapon) =>
+            !(UpgradeStep == UpgradeRevealStep.Opening && !PermanentUpgradeReveal && UpgradeRevealProgress < .5f && role == UpgradeRole)
+            && (deployed ? IsWeaponSlotOpen(role) : IsWeaponSlotOpen(role) && (Unlocks == null || Unlocks.IsUnlocked(weapon)));
+
         void UpdateWeaponSlotArtwork() => Artwork.ShowWeaponSlots(
-            !deployed || IsWeaponSlotOpen(CrewRole.Gunner),
-            !deployed || IsWeaponSlotOpen(CrewRole.SubGunner),
-            !deployed || IsWeaponSlotOpen(CrewRole.WeaponSpecialist));
+            ShowWeaponSlot(CrewRole.Gunner, Equipment?.Cannon ?? startingLoadout.cannon),
+            ShowWeaponSlot(CrewRole.SubGunner, Equipment?.MachineGun ?? startingLoadout.machineGun),
+            ShowWeaponSlot(CrewRole.WeaponSpecialist, Equipment?.MortarSlot ?? startingLoadout.mortar));
 
         void FitCamera()
         {
@@ -458,6 +478,7 @@ namespace MegaTanks
             battleCamera.orthographicSize = Mathf.Max(5.8f, 4.6f / aspect);
             CameraPan.UpdateFraming(2*battleCamera.orthographicSize*aspect);
             battleCamera.transform.position = new Vector3(CameraPan.X, -.05f, -10);
+            FocusUpgradeCamera(aspect);
         }
 
         public void StartBattle()
@@ -628,6 +649,8 @@ namespace MegaTanks
         public void ClearEncounterTransient()
         {
             Vfx.Clear();
+            foreach(var pending in FindObjectsOfType<RankSkillDelay>()){pending.gameObject.SetActive(false);Destroy(pending.gameObject);}
+            foreach (var pending in FindObjectsOfType<WeaponSkillEffect>()) { pending.gameObject.SetActive(false); Destroy(pending.gameObject); }
             foreach (var shot in FindObjectsOfType<Projectile2D>()) { shot.gameObject.SetActive(false); Destroy(shot.gameObject); }
             foreach (var effect in effects) if (effect != null) Destroy(effect.gameObject);
             effects.Clear();
@@ -637,6 +660,7 @@ namespace MegaTanks
         public void ReturnHome()
         {
             deployed = false; paused = false; Time.timeScale = 1;
+            ResetRankSkills(true);
             EndRunLoadout();
             ClearEncounterTransient(); Rewards.ResetRun(); Stage.EndRun();
             RefreshTankLoadoutStats();
@@ -645,6 +669,7 @@ namespace MegaTanks
             tankVelocity = Vector2.zero;
             Artwork.transform.position=tankStartPosition;Artwork.ResetVisual();
             CameraPan.ResetToSpawn(tankStartPosition.x,tankStartPosition.x+EnemySpawnDirection*enemySpawnDistance);FitCamera();
+            ShowPendingHomeUpgrade();
         }
         public void SelectStage(StageDefinition definition)
         {
@@ -658,6 +683,9 @@ namespace MegaTanks
             ClearEncounterTransient();
             if(Stage.EncounterWave==1)
             {
+                MainGun.ResetBattleSkills(); MachineGun.ResetBattleSkills();
+                Mortar.ResetBattleSkills();
+                ResetRankSkills(Stage.CurrentRoundNumber==1);
                 Rewards.BeginBattle();
                 BattleDifficulty=Stage.Difficulty;
                 battleEnemyStats.Clear();
@@ -782,10 +810,19 @@ namespace MegaTanks
             }
         }
 
+        public EnemyEntity[] NearbyAirTargets(Vector2 position, EnemyEntity primary, float radius, int count)
+        {
+            var candidates = enemies.FindAll(e => e != null && e != primary && e.Alive && e.gameObject.activeInHierarchy
+                && e.Kind == EnemyKind.Flyer && ((Vector2)e.transform.position-position).sqrMagnitude <= radius*radius);
+            candidates.Sort((a,b) => ((Vector2)a.transform.position-position).sqrMagnitude.CompareTo(((Vector2)b.transform.position-position).sqrMagnitude));
+            if(candidates.Count > count) candidates.RemoveRange(count,candidates.Count-count);
+            return candidates.ToArray();
+        }
+
         public DamageResult ReceiveAttack(DamageAttack attack, float areaMultiplier = 1)
         {
             if(!Running)return new DamageResult(false,false,0,attack.DamageType);
-            var result=CombatDamage.Resolve(attack,tankStats,areaMultiplier);
+            var result=ResolveTankSkillAttack(attack,areaMultiplier);
             if(!result.Hit)ShowDamageNumber(TankAimPoint + Vector2.up * 1.2f,0,true,true);
             DamageHull(result.Damage);return result;
         }
@@ -795,7 +832,9 @@ namespace MegaTanks
         {
             if (!Running || damage <= 0) return;
             ShowDamageNumber(TankAimPoint + Vector2.up * 1.2f, Mathf.Min(Hull, damage), true);
+            float before=Hull;
             Hull = Mathf.Max(0, Hull - damage);
+            AfterSkillHullDamage(before-Hull);
             if(Application.platform==RuntimePlatform.Android && GameAudioSettings.Vibration && Time.unscaledTime-lastVibration>.25f)
             { Handheld.Vibrate();lastVibration=Time.unscaledTime; }
             if (Hull > 0) return;
@@ -948,6 +987,7 @@ namespace MegaTanks
 
         void MoveTankForward(float distance, float seconds)
         {
+            if(distance>0)EndSkillCover();
             float step = EnemySpawnDirection * distance;
             Artwork.transform.position += Vector3.right * step;
             TankTravelThisFrame += step;
@@ -957,6 +997,8 @@ namespace MegaTanks
 
         void Update()
         {
+            TickRankSkills(Time.deltaTime);
+            TickUpgradeReveal(Time.unscaledDeltaTime);
             TickOnboarding(Time.deltaTime);
             TankTravelThisFrame = 0;
             if (Stage.Mode == StageMode.ApproachingEvent || Stage.Mode == StageMode.Advancing || Stage.Mode == StageMode.ResolvingEvent) Stage.Advance(Time.deltaTime);

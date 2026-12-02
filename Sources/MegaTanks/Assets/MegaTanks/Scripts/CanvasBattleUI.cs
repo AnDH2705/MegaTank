@@ -70,6 +70,7 @@ namespace MegaTanks
             if(game==null)return;if(lastSafe!=Screen.safeArea||lastSize!=new Vector2(Screen.width,Screen.height))FitSafeArea();
             if(Input.GetKeyDown(KeyCode.Escape)){if(popup!="")ClosePopup();else if(game.Deployed)game.SetPaused(!game.Paused);}
             Refresh();if(game.Deployed){UpdateHud();UpdateDamage();}
+            else View(UIScreen.BattleHUD).GetComponent<CombatHudPresentation>()?.RefreshHomeUpgradeReveal(game);
         }
         void Refresh()
         {

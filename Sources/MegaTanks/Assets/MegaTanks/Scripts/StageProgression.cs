@@ -134,6 +134,7 @@ namespace MegaTanks
         public void OnWaveCleared()
         {
             if (Mode != StageMode.Combat || Current == null || !game.Deployed || game.Hull <= 0 || game.EnemyCount > 0) return;
+            if(EncounterWave>=EncounterWaves)game.RepairAfterCompletedRound();
             game.ClearEncounterTransient();
             if (EncounterWave < EncounterWaves)
             {
@@ -192,10 +193,9 @@ namespace MegaTanks
                     break;
                 case TentType.TemporaryLevelUp:
                     Mode = StageMode.ResolvingEvent;
-                    game.ApplyTemporaryTankLevel();
+                    game.BeginTemporaryUpgradeReveal();
                     EventMessage = "TANK LEVEL " + game.TankLevel + " FOR THIS STAGE";
                     eventRemaining = 1.25f;
-                    if (game.OnboardingActive) game.ExplainOnboardingUnlock();
                     break;
                 case TentType.Upgrade:
                     Mode = StageMode.Reward;
@@ -228,12 +228,13 @@ namespace MegaTanks
 
         internal void Advance(float deltaTime)
         {
-            if (deltaTime <= 0 || game.Paused || game.OnboardingDialogueOpen) return;
+            if (deltaTime <= 0 || game.Paused || game.OnboardingDialogueOpen || game.UpgradeRevealOpen) return;
             if (Mode == StageMode.ResolvingEvent)
             {
                 eventRemaining -= deltaTime;
                 if (game.AdvanceCrewRescue(deltaTime) && eventRemaining <= 0)
                 {
+                    if (game.UpgradeRevealOpen) return;
                     if (game.OnboardingActive && definition.onboardingLesson == OnboardingLesson.Mortar
                         && CampType == TentType.TemporaryLevelUp)
                     {

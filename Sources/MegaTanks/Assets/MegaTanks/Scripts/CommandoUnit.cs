@@ -20,6 +20,20 @@ namespace MegaTanks
         float healthRegeneration, regenerationTime;
         bool initialized,defeated;
         bool rescuing;
+        int integratedAttacks;
+        public void ResetSkillCounter(){integratedAttacks=0;}
+        public bool InsideTank => initialized&&!defeated&&!rescuing&&motion==CrewMotion.Aboard&&!Active;
+        public void HealInside(float amount)
+        {
+            if(!InsideTank||amount<=0)return;Health=Mathf.Min(MaxHealth,Health+amount);
+            if(Health>=MaxHealth&&IsUnconscious){IsUnconscious=false;regenerationTime=0;artwork?.ResetVisual();}
+        }
+        public void OnIntegratedSkillHit(EnemyEntity target,DamageAttack attack,bool burst,DamageResult result)
+        {
+            if(burst&&result.Hit&&Role==CrewRole.Commando&&member!=null&&game.Progression.Get(member).Stars>=15)
+                game.SkillBurst(target.transform.position,target,attack.Scaled(.5f,true),1.5f,2,true,"Olive impact burst");
+        }
+        bool NextIntegratedSkillAttack(){integratedAttacks++;return Role==CrewRole.Commando&&integratedAttacks%4==0;}
         Vector3 rescueExit;
         internal bool CanManStation => !rescuing && !IsUnconscious && motion == CrewMotion.Aboard;
 
@@ -57,6 +71,7 @@ namespace MegaTanks
             initialized=defeated=rescuing=false;Health=0;cooldown=0;ShotsFired=MeleeAttacks=0;
             defense = null; weapon = null;
             IsUnconscious = false;
+            ResetSkillCounter();
             regenerationTime = 0;
             motion = CrewMotion.Aboard;
             if(visual!=null)Stow();
@@ -84,7 +99,7 @@ namespace MegaTanks
                     motion = CrewMotion.Aboard;
                     if (alreadyAboard && game.Stage.Mode == StageMode.WaveBreak)
                         TickAboard(deltaTime);
-                    else FollowSeat(0);
+                    else { HealInside(game.AdditionalCrewHealing(this,deltaTime)); FollowSeat(0); }
                 }
                 return;
             }
@@ -150,6 +165,7 @@ namespace MegaTanks
             portrait.flipX=launch.x<0;artwork?.Attack();
             var shell=new GameObject("Commando round").AddComponent<Projectile2D>();
             shell.Initialize(AimPoint,launch,weapon.projectileSpeed,weapon.damage,new Color(.4f,1,.6f),false,weapon.range,0,ProjectileTeam.Player,inheritCannonArt:false,combatStats:weapon);
+            shell.ConfigureCrewBurst(this,NextIntegratedSkillAttack());
             cooldown=weapon.EffectiveReloadTime;ShotsFired++;
         }
 
@@ -167,6 +183,9 @@ namespace MegaTanks
             healthRegeneration = source.stats.healthRegeneration.AtLevel(state.Level, state.Stars);
             if (Role != CrewRole.Commando)
             {
+                // Supporting crew borrow Olive's base combat profile, never her personal passives.
+                if(source.role==CrewRole.Commando&&state.Stars>=5)defense.maxHull/=1.15f;
+                if(source.role==CrewRole.Commando&&state.Stars>=10)weapon.reloadTime/=.85f;
                 defense.maxHull *= .5f;
                 healthRegeneration *= .5f;
                 defense.evasion *= .5f;
@@ -288,12 +307,13 @@ namespace MegaTanks
 
         void TickAboard(float deltaTime)
         {
+            HealInside(game.AdditionalCrewHealing(this,deltaTime));
             if (Health < MaxHealth && healthRegeneration > 0)
             {
                 regenerationTime += deltaTime;
                 int seconds = Mathf.FloorToInt(regenerationTime);
                 regenerationTime -= seconds;
-                Health = Mathf.Min(MaxHealth, Health + healthRegeneration * seconds);
+                Health = Mathf.Min(MaxHealth, Health + healthRegeneration * game.CrewRegenerationMultiplier * seconds);
                 if (Health >= MaxHealth)
                 {
                     regenerationTime = 0;
@@ -433,8 +453,10 @@ namespace MegaTanks
             }
             if(target==null||cooldown>0||(artwork!=null&&artwork.IsAttacking)||!CommandoMelee.InReach(hitbox,body))return;
             var attack=new DamageAttack(weapon.damage,weapon);MeleeAttacks++;cooldown=Mathf.Max(.02f,weapon.EffectiveReloadTime);
+            bool burst=NextIntegratedSkillAttack();
             System.Action impact=()=>{
-                if(game.Running&&Active&&target!=null&&target.Alive&&CommandoMelee.InReach(hitbox,body))target.ReceiveAttack(attack);
+                if(game.Running&&Active&&target!=null&&target.Alive&&CommandoMelee.InReach(hitbox,body))
+                {var result=target.ReceiveAttack(attack);OnIntegratedSkillHit(target,attack,burst,result);}
             };
             if(artwork!=null)artwork.Attack(impact);else impact();
         }

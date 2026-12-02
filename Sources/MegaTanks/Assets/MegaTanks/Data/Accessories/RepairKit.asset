@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c931ecec488e4a47ab7577b96133e5b, type: 3}
+  m_Name: RepairKit
+  m_EditorClassIdentifier: 
+  displayName: Repair Kit
+  icon: {fileID: 1960342212436317915, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+  id: accessory.repair-kit
+  bonusType: 3
+  baseBonus: 5
+  bonusPerLevel: 0.5

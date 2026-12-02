@@ -1,0 +1,7 @@
+PASS
+Existing combat formula regression: accuracy/evasion, armor penetration, critical reductions, area multipliers, uncapped percentages and immutable attack snapshots.
+All six families: rank boundaries 0/4/5/9/10/14/15/20, 18 descriptions, stat modifiers, level independence, source immutability and pre-armor damage snapshots.
+Real firing: fifth-bullet tracer across reload, rank-15 Gatling fourth salvo and empty-ammo bonus rounds, cannon free nonrecursive shot chance, AA added missile ammo and target restrictions.
+Physical collisions: tracer 200%/50%/no third hit; AT 0.15s delay, armor, pause and same target; mortar 0.4s delay/full and half zones; nearest-two airborne flak, ground exclusion and encounter cleanup.
+Equipped mortar applies its rank; battle-start counter reset preserves ammo, while hard-battle waves retain counters.
+Garage locked/unlocked labels and all 18 skill tooltips fit the screen; Ascend 4 to 5 and save/reload persistence.

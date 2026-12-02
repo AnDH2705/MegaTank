@@ -42,6 +42,32 @@ namespace MegaTanks
         public EnemyEntity LockedTarget { get; private set; }
         EnemyKind missileTargetKind;
         float turnRate, missileLifetime, lockRange;
+        WeaponSkillFamily skillFamily;
+        int skillTier;
+        bool pierceRemaining;
+        TankShotContext tankShot;
+        CommandoUnit crewBurstOwner;
+        bool crewBurst;
+        public void ConfigureTankShot(TankShotContext context)
+        {
+            tankShot=context;Attack=Attack.AsTankWeapon().Scaled(context.damageMultiplier);
+            if(context.role==CrewRole.Gunner&&BattleGame.Instance.CrewSkillTier(CrewRole.Gunner)>=1)Attack=Attack.Scaled(1.10f);
+        }
+        public void ConfigureCrewBurst(CommandoUnit owner,bool burst){crewBurstOwner=owner;crewBurst=burst;}
+        EnemyEntity piercedEnemy;
+        public bool IsTracer { get; private set; }
+        public void ConfigureWeaponSkills(WeaponSkillFamily family, int tier, bool tracer=false)
+        {
+            skillFamily=family; skillTier=tier; IsTracer=tracer;
+            if(!tracer) return;
+            Attack=Attack.Scaled(2);
+            pierceRemaining=tier>=3;
+            // Keep tracers visible even when ordinary bullet VFX hide the fallback art.
+            if(projectileEffect!=null) projectileEffect.Detach(transform.position);
+            projectileEffect=null;
+            var visual=shellVisual.GetComponent<SpriteRenderer>(); visual.enabled=true; visual.color=Color.yellow;
+            trail.enabled=true; trail.startColor=Color.yellow; trail.startWidth=.07f;
+        }
 
         public void InitializeMissile(Vector2 origin, Vector2 forward, GunStats stats, EnemyEntity target)
         {
@@ -85,7 +111,12 @@ namespace MegaTanks
         {
             if (detonated) return;
             detonated = true;
-            if (team == ProjectileTeam.Player) BattleGame.Instance.DetonateMortar(position, Attack, fullDamageRadius, halfDamageRadius);
+            if (team == ProjectileTeam.Player)
+            {
+                BattleGame.Instance.DetonateMortar(position, Attack, fullDamageRadius, halfDamageRadius);
+                if(skillFamily==WeaponSkillFamily.Mortar && skillTier>=2)
+                    WeaponSkillEffect.Aftershock(position,Attack,fullDamageRadius,halfDamageRadius);
+            }
             else
             {
                 var game = BattleGame.Instance;
@@ -219,6 +250,7 @@ namespace MegaTanks
                         var hull = hit.collider.GetComponent<TankHitbox>();
                         var commando=hit.collider.GetComponent<CommandoUnit>();
                         bool valid = team == ProjectileTeam.Player ? enemy != null && enemy.Alive : hull != null||(commando!=null&&commando.Active);
+                        if(enemy!=null && enemy==piercedEnemy) valid=false;
                         if (IsMissile && enemy != null && enemy.Kind != missileTargetKind) valid = false;
                         if (valid && hit.distance < closest)
                         {
@@ -231,11 +263,36 @@ namespace MegaTanks
                     }
                     if (targetEnemy != null || targetHull != null || targetCommando!=null)
                     {
-                        if (team == ProjectileTeam.Player) targetEnemy.ReceiveAttack(Attack);
+                        if (team == ProjectileTeam.Player)
+                        {
+                            // Capture flak recipients before the primary hit can remove enemies.
+                            var flak = IsMissile && skillFamily==WeaponSkillFamily.AntiAirMissile && skillTier>=3
+                                ? BattleGame.Instance.NearbyAirTargets(impact,targetEnemy,2,2) : null;
+                            var direct=tankShot!=null?BattleGame.Instance.PrepareTankDirectHit(targetEnemy,Attack,tankShot):Attack;
+                            var result=targetEnemy.ReceiveAttack(direct);
+                            if(tankShot!=null)BattleGame.Instance.OnTankDirectHit(targetEnemy,Attack,tankShot,result);
+                            if(crewBurstOwner!=null)crewBurstOwner.OnIntegratedSkillHit(targetEnemy,Attack,crewBurst,result);
+                            if(IsMissile && skillFamily==WeaponSkillFamily.AntiTankMissile && skillTier>=3 && targetEnemy.Alive)
+                                WeaponSkillEffect.SecondaryDetonation(targetEnemy,Attack);
+                            if(flak!=null) foreach(var other in flak)
+                                if(other!=null && other.Alive) { other.ReceiveAttack(Attack.Scaled(.3f)); BattleGame.Instance.Vfx.Impact(other.transform.position,false); }
+                        }
                         else if(targetCommando!=null)targetCommando.ReceiveAttack(Attack);
                         else BattleGame.Instance.ReceiveAttack(Attack);
                         if(BattleGame.Instance.Vfx.Catalog!=null)BattleGame.Instance.Vfx.Impact(impact,heavyProjectile);
                         else BattleGame.Instance.Flash(impact, color, .22f);
+                        if(team==ProjectileTeam.Player && pierceRemaining)
+                        {
+                            pierceRemaining=false; piercedEnemy=targetEnemy;
+                            // The tracer was 200%; its single secondary hit is 50% of a normal bullet.
+                            Attack=Attack.Scaled(.25f);
+                            if(tankShot!=null)tankShot=new TankShotContext{role=tankShot.role,salvo=tankShot.salvo};
+                            // Repeat this short sweep, excluding the first collider, so overlapping
+                            // or very close enemies in the same physics step cannot be skipped.
+                            velocity-=Vector2.down*(gravity*step);
+                            remainingTime+=step;
+                            continue;
+                        }
                         transform.position=impact;
                         Release();
                         return;

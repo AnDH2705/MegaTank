@@ -18,8 +18,9 @@ namespace MegaTanks
         readonly CrewDefinition[] slots;
         readonly string saveKey;
         readonly HashSet<string> rescuedIds = new HashSet<string>();
+        public Func<CrewDefinition, bool> Availability { private get; set; }
         public int SlotCount=>slots.Length;
-        public int AssignedCount=>slots.Count(member=>member!=null);
+        public int AssignedCount=>slots.Count(IsAvailable);
         public PlayerCrew(CrewCatalog available,string preferenceKey=DefaultSaveKey, bool assignStarterGunner=false)
         {
             catalog=available;saveKey=preferenceKey;slots=new CrewDefinition[catalog!=null?5:0];
@@ -29,6 +30,8 @@ namespace MegaTanks
                 if (assignStarterGunner && slots.Length > 0)
                     slots[(int)CrewRole.Gunner] = catalog.members?.FirstOrDefault(member =>
                         IsAvailable(member) && member.role == CrewRole.Gunner);
+                if (assignStarterGunner && slots.Length > 0)
+                    slots[(int)CrewRole.Driver] = catalog.members?.FirstOrDefault(member => IsAvailable(member) && member.role == CrewRole.Driver);
                 return;
             }
             SaveData saved;
@@ -43,13 +46,14 @@ namespace MegaTanks
                 if(member!=null&&!IsEquipped(member)) { int target=(int)member.role;if(target>=0&&target<slots.Length&&slots[target]==null){slots[target]=member;rescuedIds.Add(member.id);} }
             }
         }
-        public CrewDefinition Get(int station)=>station>=0&&station<slots.Length?slots[station]:null;
+        public CrewDefinition Get(int station)=>station>=0&&station<slots.Length&&IsAvailable(slots[station])?slots[station]:null;
         public string StationName(int station)=>station>=0&&station<slots.Length?CrewDefinition.RoleLabel((CrewRole)station):"";
         public CrewDefinition Get(CrewRole role)=>Get((int)role);
         public event Action Changed;
         internal bool IsCatalogMember(CrewDefinition member) => member != null && !string.IsNullOrWhiteSpace(member.id)
             && (int)member.role >= 0 && (int)member.role < slots.Length && catalog?.members != null && catalog.members.Contains(member);
         public bool IsAvailable(CrewDefinition member) => IsCatalogMember(member)
+            && (Availability == null || Availability(member))
             && (!member.requiresRescue || rescuedIds.Contains(member.id));
         internal void UnlockRescuedMember(CrewDefinition member)
         {

@@ -28,6 +28,9 @@ namespace MegaTanks
         public MortarDefinition Definition { get; private set; }
         Sprite projectileSprite;
         int mortarAmmo,mortarShots;
+        public int BattleSalvosFired { get; private set; }
+        public void ResetBattleSkills(){BattleSalvosFired=0;if(IsMissile)MissileLauncher.ResetBattleSkills();}
+        public int SkillTier { get; private set; }
         public AutoTurret MissileLauncher { get; private set; }
         public GunDefinition MissileDefinition { get; private set; }
         public bool IsMissile => MissileDefinition != null;
@@ -37,7 +40,7 @@ namespace MegaTanks
         public Vector2 LastAimPoint { get; private set; }
         public Vector2 LastLaunchVelocity { get; private set; }
         public void Configure(MortarArtwork visual, MortarDefinition definition, PlayerProgression progression = null, float crewDamage = 0,float reloadSpeedBonus=0,float accuracyBonus=0,CrewDefinition crewMember=null)
-        { MissileDefinition=null; artwork = visual; Definition = definition; stats = definition.stats.Copy(); stats.reloadSpeed+=Mathf.Max(0,reloadSpeedBonus); stats.accuracy+=Mathf.Max(0,accuracyBonus); if (progression != null) stats.damage = progression.Damage(definition); if(crewMember!=null)crewMember.ApplyWeapon(stats,progression!=null?progression.Get(crewMember).Level:1,progression!=null?progression.Get(crewMember).Stars:0); projectileSprite = definition.projectileSprite; ResetWeapon(); }
+        { MissileDefinition=null; artwork = visual; Definition = definition; stats = definition.stats.Copy(); stats.reloadSpeed+=Mathf.Max(0,reloadSpeedBonus); stats.accuracy+=Mathf.Max(0,accuracyBonus); if (progression != null) stats.damage = progression.Damage(definition); if(crewMember!=null)crewMember.ApplyWeapon(stats,progression!=null?progression.Get(crewMember).Level:1,progression!=null?progression.Get(crewMember).Stars:0); SkillTier=WeaponSkills.Tier(progression!=null?progression.Get(definition).Stars:0); WeaponSkills.Apply(definition,stats,progression!=null?progression.Get(definition).Stars:0); if(BattleGame.Instance!=null)BattleGame.Instance.ApplyAccessoryWeaponSkills(stats); projectileSprite = definition.projectileSprite; ResetWeapon(); }
         public void ConfigureMissile(GunArtwork visual,GunDefinition definition,PlayerProgression progression,float reloadBonus,float accuracyBonus,CrewDefinition crew)
         {
             if(MissileLauncher==null)MissileLauncher=gameObject.AddComponent<AutoTurret>();
@@ -46,6 +49,7 @@ namespace MegaTanks
         }
         public void ResetWeapon()
         {
+            ResetBattleSkills();
             if(IsMissile){MissileLauncher.ResetWeapon();return;}
             Ammo = Mathf.Max(0, stats.reserveCapacity); ShotsFired = 0; cooldown = 0; artwork.ResetVisual();
         }
@@ -115,9 +119,22 @@ namespace MegaTanks
             aim.x += SampleDeviation(stats.deviation);
             if (!TryHighArc(origin, aim, angle, gravity, out Vector2 launch, out _)) return;
             LastAimPoint = aim; LastLaunchVelocity = launch;
-            Ammo--; ShotsFired++; cooldown = stats.EffectiveReloadTime;
+            if(!game.PreserveNormalAmmo())Ammo--; ShotsFired++;BattleSalvosFired++;
+            cooldown=game.SkillReloadDuration(CrewRole.WeaponSpecialist,BattleSalvosFired,stats.EffectiveReloadTime);
             var shell = new GameObject("Mortar shell").AddComponent<Projectile2D>();
             shell.InitializeMortar(origin, launch, stats.damage, gravity, stats.fullDamageRadius, stats.halfDamageRadius, stats.shellWidth, projectileSprite, stats);
+            shell.ConfigureWeaponSkills(Definition.skillFamily,SkillTier);
+            var context=game.TankShot(CrewRole.WeaponSpecialist,BattleSalvosFired,true,true,target);shell.ConfigureTankShot(context);
+            if(game.CrewSkillTier(CrewRole.WeaponSpecialist)>=3&&BattleSalvosFired%3==0)
+            {
+                var copy=stats.Copy();var sprite=projectileSprite;
+                RankSkillDelay.Schedule(.2f,()=>{
+                    if(game.CrewSkillTier(CrewRole.WeaponSpecialist)<3)return;
+                    var echo=new GameObject("Mochi mortar echo").AddComponent<Projectile2D>();
+                    echo.InitializeMortar(origin,launch,copy.damage,gravity,copy.fullDamageRadius,copy.halfDamageRadius,copy.shellWidth,sprite,copy);
+                    echo.ConfigureTankShot(new TankShotContext{role=CrewRole.WeaponSpecialist,salvo=context.salvo,damageMultiplier=context.damageMultiplier*.5f});
+                });
+            }
             artwork.Fire();
             if(game.Vfx.Catalog==null)game.Flash(origin, new Color(1, .8f, .3f), .35f);
         }

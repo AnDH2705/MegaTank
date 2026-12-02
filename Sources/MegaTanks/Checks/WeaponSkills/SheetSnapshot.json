@@ -1,0 +1,93 @@
+{
+  "source": "https://docs.google.com/spreadsheets/d/1YOGKrLoi1CxpYiTJmiQTg93TAWDcq8fdgDdAPZLRJFs/edit#gid=642526809",
+  "readDate": "2026-12-01",
+  "unlocks": {
+    "progression": "Stars (Ascend)",
+    "ranks": [
+      5,
+      10,
+      15
+    ]
+  },
+  "range": "WeaponsSkills!A1:I7",
+  "majorDimension": "ROWS",
+  "values": [
+    [
+      "ID",
+      "Name",
+      "Slot type",
+      "Skill1",
+      "Skill1Description",
+      "Skill2",
+      "Skill2Description",
+      "Skill3",
+      "Skill3Description"
+    ],
+    [
+      "1",
+      "Cannon",
+      "Main",
+      "Increase armor piercing by +10%",
+      "Increase armor penetration by 10%",
+      "+25% critical chance; +100% critical damage",
+      "25% chance to do critical for 200% damage",
+      "25% chance to fire another shot immidiately without using ammo",
+      "25% chance to double shot"
+    ],
+    [
+      "2",
+      "Machine gun",
+      "Sub",
+      "+20% accuracy",
+      "Increase accuracy by 20%",
+      "Every 5th fired bullet is a bright tracer dealing 200% normal bullet damage. Count persists across salvos and reloads; resets each battle.",
+      "Every 5th bullet is a tracer that deals double damage.",
+      "Tracer rounds from Skill2 pierce 1 additional enemy for 50% normal bullet damage. The second hit cannot trigger another tracer or pierce again.",
+      "Tracer rounds pierce one extra enemy for 50% bullet damage."
+    ],
+    [
+      "3",
+      "Mortar",
+      "Special",
+      "Reduce minimum and maximum mortar scatter by 25%; keep the same targeting rules.",
+      "Mortar shells land 25% closer to their target.",
+      "Each mortar explosion creates 1 aftershock after 0.4s at the same location, dealing 25% normal explosion damage with the same full- and half-damage zones. Uses Skill3 radius bonuses when unlocked; cannot create another aftershock.",
+      "Mortar explosions trigger an aftershock for 25% damage.",
+      "+25% full damage radius; +25% half damage radius",
+      "Increase AoE by 25%"
+    ],
+    [
+      "4",
+      "Gatling gun",
+      "Sub",
+      "+1 bullet per salvo at normal damage; each added bullet consumes 1 ammo.",
+      "Fire 1 extra bullet in every salvo.",
+      "Reduce time between bullets within a salvo by 25%; reload time is unchanged.",
+      "Reduce the delay between bullets in each salvo by 25%.",
+      "Every 4th normal salvo fires twice its current bullet count, including Skill1. Extra bullets deal full damage and cost no ammo. Counter resets each battle; bonus bullets do not advance it.",
+      "Every 4th salvo fires twice as many bullets at no extra ammo cost."
+    ],
+    [
+      "5",
+      "AT Missile Pack",
+      "Special",
+      "+10 percentage points of armor penetration for this weapon (base 25% becomes 35%).",
+      "Increase armor penetration by 10%.",
+      "+25% damage to all missiles fired by this weapon.",
+      "Missiles deal 25% more damage.",
+      "On impact, each missile triggers 1 secondary detonation on the same target after 0.15s for 30% of that missile's pre-armor damage, including Skill2. Uses this weapon's armor penetration; no area damage or further detonations.",
+      "Missiles explode twice, dealing an extra 30% damage to their target."
+    ],
+    [
+      "6",
+      "AA Missile Pack",
+      "Special",
+      "+25% missile travel speed and +25% homing turn rate; missile lifetime is unchanged.",
+      "Missiles fly and turn 25% faster.",
+      "+1 homing missile per salvo at normal damage; the added missile consumes 1 ammo. Retain airborne-only targeting.",
+      "Launch 1 extra missile in every salvo.",
+      "Each missile impact creates a flak burst that hits up to 2 other airborne enemies within 2 world units for 30% normal missile damage each. Pick nearest enemies first; exclude the primary target and ground enemies. Burst damage cannot trigger more bursts.",
+      "Missile impacts hit up to 2 nearby flying enemies for 30% damage."
+    ]
+  ]
+}

@@ -33,8 +33,8 @@ namespace MegaTanks
             {
                 var cell=Instantiate(layout.equipmentInventoryItem!=null?layout.equipmentInventoryItem:layout.inventoryItem,content,false);cell.name="Item "+item.name;cell.gameObject.SetActive(true);
                 Click(cell,"$root",()=>{selected=item;DrawEquipment();});
-                var icon=cell.Get<Image>("Icon");icon.sprite=item.icon;icon.gameObject.SetActive(item.icon!=null);
-                ProgressionCell(cell,item);Text(cell,"Item Name",name(item));Active(cell,"Equipped Indicator",game.Equipment.IsEquipped(item));
+                var icon=cell.Get<Image>("Icon");icon.sprite=item.icon;icon.gameObject.SetActive(item.icon!=null);icon.color=game.Unlocks.IsUnlocked(item)?Color.white:Color.gray;
+                ProgressionCell(cell,item);Text(cell,"Item Name",name(item)+(game.Unlocks.IsUnlocked(item)?"":"\nLOCKED"));Active(cell,"Equipped Indicator",game.Equipment.IsEquipped(item));
                 cell.Get<Outline>("$root").enabled=selected==item;
                 var frame=cell.transform.Find("Selection");if(frame!=null)frame.gameObject.SetActive(selected==item);
             }
@@ -57,7 +57,7 @@ namespace MegaTanks
         }
         public void ChangeTank()
         {
-            var tanks=game.Frontend.tanks;
+            var tanks=game.Frontend.tanks?.Where(game.Unlocks.IsUnlocked).ToArray();
             if(tanks==null||tanks.Length<2||game.Deployed)return;
             int index=Array.IndexOf(tanks,game.TankProfile);
             if(!game.SelectTank(tanks[(index+1)%tanks.Length]))return;
@@ -103,12 +103,15 @@ namespace MegaTanks
             }
             if(combat!=null&&current!=null&&current!=selected)detail+="\n"+WeaponLevelDetail(selected);
             if (selected is GunDefinition missile && missile.stats.homingMissile)
-                detail += "\nTARGET "+(missile.stats.preferredTarget==EnemyKind.Ground?"GROUND ONLY":"AIR ONLY")+" | TURN "+missile.stats.missileTurnRate.ToString("0.#")+"°/s | FLIGHT "+missile.stats.missileLifetime.ToString("0.#")+"s";
+            {
+                var preview=(GunStats)combat;
+                detail += "\nTARGET "+(preview.preferredTarget==EnemyKind.Ground?"GROUND ONLY":"AIR ONLY")+" | TURN "+preview.missileTurnRate.ToString("0.#")+"°/s | FLIGHT "+preview.missileLifetime.ToString("0.#")+"s";
+            }
             v.Get<Text>("Item Stats").fontSize=selected is GunDefinition guided && guided.stats.homingMissile?16:18;
             if(selected is ArmorDefinition plate) detail=ArmorDetail(plate);
             if(selected is AccessoryDefinition accessory)detail=AccessoryDetail(accessory);
-            Text(v,"Item Stats",detail);var slot=activeSlot??selected.Type;bool compatible=selected.Type==slot;
-            Text(v,"Equip Item/Label",compatible?"EQUIP":"INCOMPATIBLE");v.Get<Button>("Equip Item").interactable=compatible;
+            Text(v,"Item Stats",game.Unlocks.IsUnlocked(selected)?detail:game.Unlocks.Requirement(selected)+"\n"+detail);var slot=activeSlot??selected.Type;bool compatible=selected.Type==slot;
+            Text(v,"Equip Item/Label",!game.Unlocks.IsUnlocked(selected)?"LOCKED":compatible?"EQUIP":"INCOMPATIBLE");v.Get<Button>("Equip Item").interactable=compatible&&game.Unlocks.IsUnlocked(selected)&&game.Equipment.IsSlotOpen(slot);
             Click(v,"Equip Item",()=>{if(game.Equipment.Equip(selected,slot,accessoryIndex))RefreshEquipmentArtwork();DrawEquipment();});
         }
         string WeaponLevelDetail(EquipmentDefinition weapon)

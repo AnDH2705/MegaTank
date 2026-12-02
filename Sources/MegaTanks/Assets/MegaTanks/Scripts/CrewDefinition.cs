@@ -51,6 +51,8 @@ namespace MegaTanks
             weapon.accuracy+=stats.accuracy.AtLevel(level,stars);weapon.damageBonus+=stats.damageBonus.AtLevel(level,stars);
             weapon.reloadSpeed+=stats.reloadSpeed.AtLevel(level,stars);weapon.criticalChance+=stats.criticalChance.AtLevel(level,stars);
             weapon.criticalDamage+=stats.criticalDamage.AtLevel(level,stars);
+            if(role==CrewRole.SubGunner&&stars>=5&&weapon is GunStats gun)gun.range*=1.15f;
+            if(role==CrewRole.WeaponSpecialist&&stars>=10)weapon.armorPenetration+=10;
         }
         public void ApplyHull(TankStats hull,int level,int stars=0)
         {
@@ -58,13 +60,13 @@ namespace MegaTanks
             hull.maxHull+=stats.hp.AtLevel(level,stars);hull.evasion+=stats.evasion.AtLevel(level,stars);hull.advanceSpeed+=stats.speed.AtLevel(level,stars);
         }
         public TankStats CommandoHull(int level,int stars=0)=>new TankStats {
-            maxHull=stats.hp.AtLevel(level,stars),advanceSpeed=stats.speed.AtLevel(level,stars),evasion=stats.evasion.AtLevel(level,stars),
+            maxHull=stats.hp.AtLevel(level,stars)*(role==CrewRole.Commando&&stars>=5?1.15f:1),advanceSpeed=stats.speed.AtLevel(level,stars),evasion=stats.evasion.AtLevel(level,stars),
             armor=stats.armor.AtLevel(level,stars),criticalChanceReduction=stats.criticalChanceReduction.AtLevel(level,stars),criticalDamageReduction=stats.criticalDamageReduction.AtLevel(level,stars)
         };
         public GunStats CommandoWeapon(int level,int stars=0)=>new GunStats {
             damage=stats.damage.AtLevel(level,stars),damageBonus=stats.damageBonus.AtLevel(level,stars),accuracy=stats.accuracy.AtLevel(level,stars),
             reloadSpeed=stats.reloadSpeed.AtLevel(level,stars),criticalChance=stats.criticalChance.AtLevel(level,stars),criticalDamage=stats.criticalDamage.AtLevel(level,stars),
-            armorPenetration=stats.armorPenetration.AtLevel(level,stars),range=stats.weaponRange.AtLevel(level,stars),reloadTime=stats.baseReloadTime.AtLevel(level),
+            armorPenetration=stats.armorPenetration.AtLevel(level,stars),range=stats.weaponRange.AtLevel(level,stars),reloadTime=stats.baseReloadTime.AtLevel(level)*(role==CrewRole.Commando&&stars>=10?.85f:1),
             projectileSpeed=stats.projectileSpeed.AtLevel(level,stars),gravity=0,salvoSize=1,reserveCapacity=0
         };
         void OnValidate() { if (string.IsNullOrWhiteSpace(id)) id = System.Guid.NewGuid().ToString("N"); }

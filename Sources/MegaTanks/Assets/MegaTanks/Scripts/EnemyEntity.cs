@@ -213,6 +213,7 @@ namespace MegaTanks
         public DamageResult ReceiveAttack(DamageAttack attack,float areaMultiplier=1)
         {
             if(!Alive)return new DamageResult(false,false,0,attack.DamageType);
+            if(attack.TankWeapon)attack=attack.Scaled(BattleGame.Instance.MarkDamageMultiplier(this));
             var result=CombatDamage.Resolve(attack,Data,areaMultiplier);
             if(!result.Hit)BattleGame.Instance.ShowDamageNumber(DamageNumberPosition,0,false,true);
             Damage(result.Damage);return result;

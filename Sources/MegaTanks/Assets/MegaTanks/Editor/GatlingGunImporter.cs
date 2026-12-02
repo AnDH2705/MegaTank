@@ -59,6 +59,7 @@ namespace MegaTanks.Editor
                 AssetDatabase.CreateAsset(definition,DefinitionPath);
             }
             definition.displayName="Gatling Gun";definition.icon=sprite;
+            definition.skillFamily=WeaponSkillFamily.Gatling;
             definition.artworkPrefab=AssetDatabase.LoadAssetAtPath<GunArtwork>(PrefabPath);
             var catalog=AssetDatabase.LoadAssetAtPath<FrontendCatalog>(CanvasUISetup.CatalogPath);
             if(!catalog.inventory.Contains(definition))catalog.inventory=catalog.inventory.Concat(new EquipmentDefinition[]{definition}).ToArray();

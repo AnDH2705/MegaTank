@@ -64,6 +64,7 @@ namespace MegaTanks.Editor
                 AssetDatabase.CreateAsset(item,path);
             }
             if(item.icon==null)item.icon=art;if(item.stats.projectileSprite==null)item.stats.projectileSprite=missile;
+            item.skillFamily=kind==EnemyKind.Ground?WeaponSkillFamily.AntiTankMissile:WeaponSkillFamily.AntiAirMissile;
             item.artworkPrefab=Launcher(Path.GetFileNameWithoutExtension(path),art);
             EditorUtility.SetDirty(item);return item;
         }

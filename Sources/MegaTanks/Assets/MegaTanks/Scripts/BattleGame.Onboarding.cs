@@ -162,6 +162,9 @@ namespace MegaTanks
             DismissOnboardingDialogue();
             var members = new List<CrewDefinition>(rescuedCrew.Values);
             StageRewards.SaveOnboardingCrew(members.ToArray(), OnboardingRecruit);
+            if (Lesson == OnboardingLesson.MachineGun)
+                PlayerPrefs.SetString(PendingMachineGunRevealKey, StageRewards.AccountProgress.Level.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            else ShowPermanentUpgradeReveal(OnboardingRecruit.role, StageRewards.AccountProgress.Level);
         }
     }
 }
