@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MegaTank · Supply Crate</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #071d36; color: white; font-family: Arial, sans-serif; display: grid; min-height: 100svh; place-items: center }
+main { width: min(100vw, 177.7778svh); position: relative; container-type: inline-size }
+canvas { width: 100%; aspect-ratio: 16/9; display: block }
+button { position: absolute; bottom: 7.4%; left: 50%; transform: translateX(-50%) skew(-5deg); padding: .65em 1.8em; border: .15em solid #081e34; border-radius: .2em; background: #ffc74f; color: #132538; font: italic 900 clamp(12px,1.5cqw,24px)/1.1 Arial,sans-serif; box-shadow: 0 .2em #071c31; cursor: pointer }
+button:hover { background: #ffdf7b }
+button:focus-visible { outline: 3px solid white; outline-offset: 3px }
+output { position: absolute; left: 50%; top: 77%; transform: translateX(-50%); width: 94%; text-align: center }
+</style>
+<main>
+  <canvas width="1280" height="720" role="img" aria-label="A military supply crate opens to reveal five Scout shards, three Chonk shards, and eight universal shards."></canvas>
+  <button type="button" hidden>OPEN AGAIN</button>
+  <output aria-live="polite"></output>
+</main>
+<script src="scene.js"></script>
+</html>

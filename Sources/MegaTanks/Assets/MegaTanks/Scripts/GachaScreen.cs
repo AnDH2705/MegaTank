@@ -8,6 +8,7 @@ namespace MegaTanks
     public sealed class GachaScreen : MonoBehaviour
     {
         public GameObject panel;
+        public GachaCaseReveal caseReveal;
         public Button launcher, close, equipmentTab, crewTab, single, multi;
         public Text title, balance, pity, wishlistStatus, rates, message, singleLabel, multiLabel;
         public Button[] wishButtons;
@@ -33,7 +34,7 @@ namespace MegaTanks
         void OnDestroy() { if (game == null) return; game.Gacha.Changed -= Refresh; game.Wallet.Changed -= Refresh; }
         void Update() { if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Hide(); }
         public void Open() { if (game.Deployed) return; game.UI.ClosePopup(); transform.SetAsLastSibling(); panel.SetActive(true); ClearResults(); Refresh(); }
-        public void Hide() => panel.SetActive(false);
+        public void Hide() { if(caseReveal!=null)caseReveal.Close(); panel.SetActive(false); }
         public void Select(string id) { gachaId = id; ClearResults(); Refresh(); }
         void ClearResults() { foreach (var label in rewardLabels) label.text = ""; foreach (var icon in rewardIcons) icon.gameObject.SetActive(false); message.text = "Select a supply pool, then roll for units or their fragments."; }
         void Refresh()
@@ -82,6 +83,7 @@ namespace MegaTanks
         }
         public void Roll(int count)
         {
+            if (caseReveal!=null && caseReveal.IsOpen) return;
             if (!game.Gacha.TryRoll(gachaId, count, out var results)) { message.text = "Not enough gems, or rolling is unavailable during battle."; return; }
             ClearResults();
             for (int i = 0; i < results.Length; i++)
@@ -93,6 +95,7 @@ namespace MegaTanks
                 rewardIcons[i].gameObject.SetActive(rewardIcons[i].sprite != null);
             }
             message.text = "Rewards saved. Spend " + game.Gacha.Config.unlockFragments + " matching fragments on a locked unit's UNLOCK button.";
+            if(caseReveal!=null)caseReveal.Begin(results.Length);
             Refresh();
         }
     }

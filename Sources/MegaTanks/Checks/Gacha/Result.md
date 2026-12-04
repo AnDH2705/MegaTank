@@ -20,3 +20,7 @@ Unity.exe -batchmode -projectPath Checks/UpgradePreviewProject -executeMethod Me
 ```
 
 The existing audit project shares the source Assets directory; it provides a separate Unity Library and editor session. Generated screen assets are intentional output. The full ignored audit log is Checks/gacha-audit.log.
+
+## Crew_Case artwork integration — 2026-12-04
+
+PASS. Imported the supplied crate atlas, four opening FX sheets, backdrop, shard frame/backing and sheen. The screen shows a closed crate before purchasing and actual committed rewards after its opening animation. Single reveals center one reward; x10 reveals ten cards. Natural completion, Skip, Continue, blocked repeated purchases during playback, and equipment/crew fragment-unlock input all passed in Unity. The full existing gacha model/rule suite also passed. Player save data was restored. Final screenshot inspection covered case-home.png, case-opening.png, equipment.png and crew.png. Full log: Checks/gacha-case-audit.log.

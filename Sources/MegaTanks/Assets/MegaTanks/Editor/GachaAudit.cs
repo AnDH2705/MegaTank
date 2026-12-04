@@ -118,10 +118,12 @@ namespace MegaTanks.Editor
             }
             catch(Exception e){Debug.LogException(e);Finish(1);}
         }
-        static void State(PlayModeStateChange state){if(state==PlayModeStateChange.EnteredPlayMode){phase=0;since=EditorApplication.timeSinceStartup;EditorApplication.update+=Tick;}}
+        static void State(PlayModeStateChange state){if(state==PlayModeStateChange.EnteredPlayMode){phase=0;openingCaptured=false;since=EditorApplication.timeSinceStartup;EditorApplication.update+=Tick;}}
         static void Log(string m,string stack,LogType type){if(type==LogType.Error||type==LogType.Exception)errors=true;}
         static EquipmentDefinition uiEquipment;
         static CrewDefinition uiCrew;
+        static int uiEquipmentFragments, uiCrewFragments;
+        static bool openingCaptured;
         static void Tick()
         {
             if(EditorApplication.timeSinceStartup-since<1)return;
@@ -132,25 +134,27 @@ namespace MegaTanks.Editor
                 switch(phase++)
                 {
                     case 0:
-                        Check(game!=null&&screen!=null,"Game and gacha screen created");ItemProgressionAudit.Press(screen.launcher);Check(screen.IsOpen,"Supplies launcher opens screen");break;
+                        Check(game!=null&&screen!=null,"Game and gacha screen created");ItemProgressionAudit.Press(screen.launcher);Check(screen.IsOpen,"Supplies launcher opens screen");Capture("case-home");break;
                     case 1:
-                        ItemProgressionAudit.Press(screen.multi);Check(game.Wallet.Gems==8200&&screen.rewardLabels.All(l=>!string.IsNullOrEmpty(l.text)),"x10 UI results");break;
+                        ItemProgressionAudit.Press(screen.multi);Check(screen.caseReveal.IsOpen&&screen.caseReveal.Playing,"Paid roll starts crate animation");screen.Roll(10);Check(game.Wallet.Gems==8200&&screen.rewardLabels.All(l=>!string.IsNullOrEmpty(l.text)),"x10 UI results");break;
                     case 2:
-                        Capture("equipment");ItemProgressionAudit.Press(screen.crewTab);Check(screen.wishlistStatus.text.Contains("Inactive")&&screen.wishLabels.All(l=>l.text.Contains("No Legendary")),"Incomplete wishlist visible");ItemProgressionAudit.Press(screen.single);Check(game.Wallet.Gems==8000,"Crew single UI cost");break;
+                        if(screen.caseReveal.Playing){if(!openingCaptured){Capture("case-opening");openingCaptured=true;}phase--;return;}
+                        Capture("equipment");ItemProgressionAudit.Press(screen.caseReveal.continueButton);ItemProgressionAudit.Press(screen.crewTab);Check(screen.wishlistStatus.text.Contains("Inactive")&&screen.wishLabels.All(l=>l.text.Contains("No Legendary")),"Incomplete wishlist visible");ItemProgressionAudit.Press(screen.single);Check(game.Wallet.Gems==8000,"Crew single UI cost");break;
                     case 3:
-                        Capture("crew");ItemProgressionAudit.Press(screen.close);Check(!screen.IsOpen,"Close gacha screen");
-                        uiEquipment=game.Frontend.inventory.First(i=>!game.Gacha.IsOwned(i));game.Progression.TryGrantFragments(uiEquipment,20);game.UI.OpenEquipment();
+                        if(screen.caseReveal.Playing){ItemProgressionAudit.Press(screen.caseReveal.skip);Check(game.Wallet.Gems==8000,"Skip does not buy another reward");phase--;return;}
+                        Capture("crew");ItemProgressionAudit.Press(screen.caseReveal.continueButton);ItemProgressionAudit.Press(screen.close);Check(!screen.IsOpen,"Close gacha screen");
+                        uiEquipment=game.Frontend.inventory.First(i=>!game.Gacha.IsOwned(i));uiEquipmentFragments=game.Progression.Get(uiEquipment).Fragments;game.Progression.TryGrantFragments(uiEquipment,20);game.UI.OpenEquipment();
                         var equipment=Object.FindObjectOfType<EquipmentHtmlScreen>();
                         int part=uiEquipment.Type==EquipmentType.MachineGun?0:uiEquipment.Type==EquipmentType.Cannon?1:uiEquipment.Type==EquipmentType.Mortar?2:uiEquipment.Type==EquipmentType.Armor?4:6;
                         equipment.SelectPart(part);equipment.SelectCandidate(Array.IndexOf(game.Frontend.inventory.Where(i=>i.Type==uiEquipment.Type).ToArray(),uiEquipment));break;
                     case 4:
                         var equipmentScreen=Object.FindObjectOfType<EquipmentHtmlScreen>();ItemProgressionAudit.Press(equipmentScreen.StarButton);
-                        Check(game.Gacha.IsOwned(uiEquipment)&&game.Progression.Get(uiEquipment).Stars==0&&game.Progression.Get(uiEquipment).Fragments==0,"Equipment UI unlock consumes 20 without star upgrade");game.UI.ClosePopup();
-                        uiCrew=game.Frontend.crew.members.First(m=>!game.Crew.IsAvailable(m));game.Progression.TryGrantFragments(uiCrew,20);game.UI.OpenPopup("Crew");
+                        Check(game.Gacha.IsOwned(uiEquipment)&&game.Progression.Get(uiEquipment).Stars==0&&game.Progression.Get(uiEquipment).Fragments==uiEquipmentFragments,"Equipment UI unlock consumes 20 without star upgrade");game.UI.ClosePopup();
+                        uiCrew=game.Frontend.crew.members.First(m=>!game.Crew.IsAvailable(m));uiCrewFragments=game.Progression.Get(uiCrew).Fragments;game.Progression.TryGrantFragments(uiCrew,20);game.UI.OpenPopup("Crew");
                         var crewScreen=Object.FindObjectOfType<CrewHtmlScreen>();crewScreen.SelectStation(uiCrew.role);crewScreen.SelectCandidate(Array.IndexOf(game.Frontend.crew.members.Where(m=>m.role==uiCrew.role).ToArray(),uiCrew));break;
                     case 5:
                         ItemProgressionAudit.Press(Object.FindObjectOfType<CrewHtmlScreen>().ascend);
-                        Check(game.Crew.IsAvailable(uiCrew)&&game.Progression.Get(uiCrew).Stars==0&&game.Progression.Get(uiCrew).Fragments==0,"Crew UI unlock consumes 20");game.UI.ClosePopup();
+                        Check(game.Crew.IsAvailable(uiCrew)&&game.Progression.Get(uiCrew).Stars==0&&game.Progression.Get(uiCrew).Fragments==uiCrewFragments,"Crew UI unlock consumes 20");game.UI.ClosePopup();
                         Check(!errors,"No runtime errors");Debug.Log("GACHA_UI_PASS");Finish(0);break;
                 }
             }
