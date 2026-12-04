@@ -47,7 +47,7 @@ namespace MegaTanks
             for(int i=0;i<skillIcons.Length;i++) { int index=i; skillIcons[i].GetComponentInParent<Button>().onClick.AddListener(()=>ShowSkill(index)); }
             equip.onClick.AddListener(Equip);
             levelUp.onClick.AddListener(()=> { if(game!=null && selected!=null && game.Crew.IsAvailable(selected) && !game.Deployed && game.Progression.TryLevelUp(selected)) { Refresh(); Message("LEVEL UP!"); } });
-            ascend.onClick.AddListener(()=> { if(game!=null && selected!=null && game.Crew.IsAvailable(selected) && !game.Deployed && game.Progression.TryStarUp(selected)) { Refresh(); Message("ASCENDED!"); } });
+            ascend.onClick.AddListener(()=> { if(game==null||selected==null||game.Deployed)return; bool owned=game.Crew.IsAvailable(selected); if(owned?game.Progression.TryStarUp(selected):game.Gacha.TryUnlock(selected)){Refresh();Message(owned?"ASCENDED!":"CREW UNLOCKED!");} });
         }
         void OnDisable() { if(tooltip!=null) tooltip.SetActive(false); selected=null; }
         void Update()
@@ -130,23 +130,25 @@ namespace MegaTanks
                 if(exists){bool unlocked=owned&&WeaponSkills.Unlocked(p.Stars,i);skillIcons[i].sprite=roleSkills[i].icon;skillIcons[i].material=unlocked?null:lockedMaterial;skillIcons[i].color=unlocked?Color.white:new Color(.65f,.65f,.65f,1);skillNames[i].Value="Rank "+WeaponSkills.UnlockRank(i)+"\n"+(unlocked?"Unlocked":"Locked");}
             }
             bool assigned=has&&game.Crew.Get(activeRole)==selected;
-            equip.interactable=owned&&!game.Deployed&&!assigned;
+            equip.interactable=game.Crew.CanEquip(selected,(int)activeRole)&&!game.Deployed&&!assigned;
             equipLabel.Value=assigned?"Equipped":"Equip";
             int cost=ProgressionRules.LevelCost(p.Level), fragments=ProgressionRules.StarCost(p.Stars);
-            if(!owned)equipLabel.Value="RESCUE FIRST";
+            if(!owned)equipLabel.Value="LOCKED";
+            else if(!game.Crew.CanEquip(selected,(int)activeRole))equipLabel.Value="SLOT LOCKED";
             levelUp.interactable=owned&&!game.Deployed&&game.Progression.CanLevelUp(selected);
             levelUpLabel.Value=cost>0?"LEVEL UP!":"MAX LEVEL";
             levelUp.GetComponent<Image>().color=levelUp.interactable?Color.white:new Color(.7f,.7f,.7f);
-            bool ready=owned&&game.Progression.CanStarUp(selected);
+            if(!owned)fragments=game.Gacha.Config.unlockFragments;
+            bool ready=owned?game.Progression.CanStarUp(selected):game.Gacha.CanUnlock(selected);
             ascend.interactable=ready&&!game.Deployed;ascend.image.sprite=ready?yellowButton:grayButton;
-            ascendLabel.Value=!has?"--":fragments<=0?"MAX":ready?"ASCEND":p.Fragments+"/"+fragments;
+            ascendLabel.Value=!has?"--":fragments<=0?"MAX":ready?(owned?"ASCEND":"UNLOCK"):p.Fragments+"/"+fragments;
             ascendLabel.color=ready?Color.black:Color.white;
             fragmentIcon.gameObject.SetActive(has&&!ready&&fragments>0);
             ascendProgress.gameObject.SetActive(has&&!ready&&fragments>0);
             ascendProgress.fillAmount=fragments>0?Mathf.Clamp01((float)p.Fragments/fragments):0;
             // Costs are live values; the reference's placeholder 9999 stats are never used.
             feedback.Value=has?owned?"LEVEL UP: "+(cost>0?cost.ToString("N0")+" PET FOOD":"MAX")+"   |   PET TAGS: "+p.Fragments:game.Unlocks.Requirement(selected)+" • RESCUE FIRST":"Select a crew member";
-            if(has&&!owned)feedback.Value="RESCUE THIS CREW AND CLEAR THE STAGE";
+            if(has&&!owned)feedback.Value="RESCUE OR UNLOCK: "+p.Fragments+"/"+game.Gacha.Config.unlockFragments+" FRAGMENTS";
             feedback.gameObject.SetActive(true);feedbackUntil=float.PositiveInfinity;
         }
         void Message(string value){feedback.Value=value;feedback.gameObject.SetActive(true);feedbackUntil=Time.unscaledTime+2;}

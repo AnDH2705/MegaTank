@@ -13,6 +13,7 @@ namespace MegaTanks
         {
             var panel = Image(transform, "Crew dialogue", null, Ink, 460, 180, 1000, 270);
             panel.raycastTarget = true;
+            PopupVisualStyle.Frame(panel);
             dialogue = panel.gameObject;
             speakerPortrait = Image(panel.transform, "Speaker portrait", null, Color.white, 25, 30, 150, 150);
             speakerName = Label(panel.transform, "Speaker", "", 200, 20, 740, 35, 28);
@@ -26,6 +27,9 @@ namespace MegaTanks
             button.targetGraphic = next;
             button.onClick.AddListener(() => BattleGame.Instance.DismissOnboardingDialogue());
             Label(next.transform, "Label", "CONTINUE", 0, 0, 230, 55, 24, TextAnchor.MiddleCenter).color = Ink;
+            PopupVisualStyle.Frame(next,true,false);
+            PopupVisualStyle.Typography(speakerName,true);
+            PopupVisualStyle.Typography(next.GetComponentInChildren<Text>());
             dialogue.SetActive(false);
         }
 

@@ -19,7 +19,9 @@ namespace MegaTanks
         float cooldown,activationRange;
         float healthRegeneration, regenerationTime;
         bool initialized,defeated;
-        bool rescuing;
+        bool rescuing, knockoutPosePlaced;
+        Renderer knockoutRenderer;
+        int standingSortingOrder;
         int integratedAttacks;
         public void ResetSkillCounter(){integratedAttacks=0;}
         public bool InsideTank => initialized&&!defeated&&!rescuing&&motion==CrewMotion.Aboard&&!Active;
@@ -65,7 +67,7 @@ namespace MegaTanks
             hitbox=gameObject.AddComponent<BoxCollider2D>();hitbox.size=new Vector2(.65f,.9f);hitbox.isTrigger=true;
             ResetForRun();
         }
-        void Stow(){artwork?.CancelAttack();visual.SetActive(false);hitbox.enabled=false;if(healthBar!=null)healthBar.gameObject.SetActive(false);Velocity=Vector2.zero;}
+        void Stow(){artwork?.CancelAttack();ResetKnockoutPlacement();visual.SetActive(false);hitbox.enabled=false;if(healthBar!=null)healthBar.gameObject.SetActive(false);Velocity=Vector2.zero;}
         public void ResetForRun()
         {
             initialized=defeated=rescuing=false;Health=0;cooldown=0;ShotsFired=MeleeAttacks=0;
@@ -81,14 +83,15 @@ namespace MegaTanks
         {
             // Match the hull after the tank's suspension animation has updated.
             if (motion == CrewMotion.Aboard && visual != null && visual.activeSelf && !Active)
-                transform.position = SeatPoint();
+                transform.position = IsUnconscious ? KnockoutFloorPoint() : SeatPoint();
         }
 
         public void Tick(float deltaTime)
         {
             if(game==null || rescuing)return;
             if (!game.IsWeaponSlotOpen(Role)) { Stow(); return; }
-            if(!game.Deployed||game.Hull<=0){Stow();return;}
+            if (!game.Deployed) { ShowHomeCrew(); return; }
+            if(game.Hull<=0){Stow();return;}
             if(!game.Running)
             {
                 Velocity=Vector2.zero;
@@ -227,30 +230,50 @@ namespace MegaTanks
             artwork?.ResetVisual();
         }
 
+        void ShowHomeCrew()
+        {
+            var sprite = game.Crew.Get(Role)?.equippedSprite;
+            if (sprite == null) { Stow(); return; }
+
+            transform.position = SeatPoint();
+            artwork?.SetVisible(false);
+            portrait.enabled = true;
+            SetCrewSprite(sprite, true);
+            visual.SetActive(true);
+        }
+
         void SetStationArtwork(bool aboard)
         {
             bool useEquippedSprite = aboard && !IsUnconscious && member.equippedSprite != null;
             artwork?.SetVisible(!useEquippedSprite);
             portrait.enabled = useEquippedSprite || artwork == null;
-            if (!portrait.enabled) return;
+            if (!portrait.enabled || knockoutPosePlaced) return;
 
-            portrait.sprite = useEquippedSprite ? member.equippedSprite : member.portrait;
+            SetCrewSprite(useEquippedSprite ? member.equippedSprite : member.portrait, useEquippedSprite);
+        }
+
+        void SetCrewSprite(Sprite sprite, bool seated)
+        {
+            portrait.sprite = sprite;
             portrait.flipX = false;
             Vector2 size = portrait.sprite != null ? portrait.sprite.bounds.size : Vector2.one;
             portrait.transform.localScale = Vector3.one
-                * ((useEquippedSprite ? SeatedSpriteSize : .85f) / Mathf.Max(size.x, size.y));
+                * ((seated ? SeatedSpriteSize : .85f) / Mathf.Max(size.x, size.y));
             Vector3 seatOffset = Vector3.zero;
-            if (useEquippedSprite)
+            if (seated)
             {
                 switch (Role)
                 {
+                    case CrewRole.Gunner: seatOffset = new Vector3(.18f, -.04f, 0); break;
+                    case CrewRole.SubGunner: seatOffset = new Vector3(.10f, -.10f, 0); break;
                     case CrewRole.Driver: seatOffset = new Vector3(0, -.46f, 0); break;
-                    case CrewRole.Commando: seatOffset = new Vector3(-.13f, -.83f, 0); break;
+                    case CrewRole.Commando: seatOffset = new Vector3(-.40f, -.83f, 0); break;
                 }
             }
             portrait.transform.localPosition = seatOffset;
             // Draw lower-deck crew above the interior fittings and beneath the hull frame.
-            portrait.sortingOrder = seatOffset == Vector3.zero ? CrewSortingOrder : LowerDeckCrewSortingOrder;
+            bool lowerDeck = seated && (Role == CrewRole.Driver || Role == CrewRole.Commando);
+            portrait.sortingOrder = lowerDeck ? LowerDeckCrewSortingOrder : CrewSortingOrder;
         }
 
         void SetTargetable(bool targetable)
@@ -292,16 +315,74 @@ namespace MegaTanks
             return new Vector3(front + spacing, BattleGame.GroundHeight + .55f, 0);
         }
 
+        Vector3 KnockoutFloorPoint()
+        {
+            // Keep three spaces on the upper deck and two on the lower deck.
+            Vector2 space = Role switch
+            {
+                CrewRole.WeaponSpecialist => new Vector2(.24f, .44f),
+                CrewRole.Gunner => new Vector2(.50f, .44f),
+                CrewRole.SubGunner => new Vector2(.76f, .44f),
+                CrewRole.Driver => new Vector2(.30f, .04f),
+                _ => new Vector2(.70f, .04f)
+            };
+            return game.HullHitbox.AnchorPoint(space);
+        }
+
+        void PlaceKnockoutPose()
+        {
+            if (knockoutPosePlaced) return;
+            knockoutPosePlaced = true;
+
+            Renderer renderer = portrait;
+            if (artwork != null)
+            {
+                // Lay the crew member down as soon as they are returned to the tank.
+                artwork.Advance(artwork.Die());
+                renderer = artwork.Animation.GetComponent<MeshRenderer>();
+            }
+            else visual.transform.localRotation = Quaternion.Euler(0, 0, -90);
+
+            knockoutRenderer = renderer;
+            standingSortingOrder = renderer.sortingOrder;
+            renderer.sortingOrder = LowerDeckCrewSortingOrder;
+            float hullWidth = game.HullHitbox.AnchorPoint(Vector2.right).x - game.HullHitbox.AnchorPoint(Vector2.zero).x;
+            float spaceWidth = hullWidth * (Role == CrewRole.Driver || Role == CrewRole.Commando ? .32f : .24f);
+            Bounds bounds = renderer.bounds;
+            if (bounds.size.x > spaceWidth)
+            {
+                visual.transform.localScale = Vector3.one * (spaceWidth / bounds.size.x);
+                bounds = renderer.bounds;
+            }
+            // Align the pose by its rendered footprint, including any offset in the Spine clip.
+            visual.transform.position += new Vector3(transform.position.x - bounds.center.x, transform.position.y - bounds.min.y, 0);
+        }
+
+        void ResetKnockoutPlacement()
+        {
+            if (!knockoutPosePlaced) return;
+            knockoutPosePlaced = false;
+            knockoutRenderer.sortingOrder = standingSortingOrder;
+            knockoutRenderer = null;
+            visual.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            visual.transform.localScale = Vector3.one;
+        }
+
         void FollowSeat(float deltaTime)
         {
-            transform.position = SeatPoint();
+            if (!IsUnconscious) ResetKnockoutPlacement();
+            transform.position = IsUnconscious ? KnockoutFloorPoint() : SeatPoint();
             ShowVisual();
             SetStationArtwork(true);
             // Seated animation physics follow motion relative to the hull.
             artwork?.SetPhysicsReference(game.HullHitbox.transform);
             artwork?.Face(1);
-            if (!IsUnconscious) artwork?.Sit();
-            artwork?.Advance(deltaTime);
+            if (IsUnconscious) PlaceKnockoutPose();
+            else
+            {
+                artwork?.Sit();
+                artwork?.Advance(deltaTime);
+            }
             SetHealthBarVisible(healthRegeneration > 0 && Health < MaxHealth);
         }
 
@@ -474,7 +555,6 @@ namespace MegaTanks
                 IsUnconscious = true;
                 regenerationTime = 0;
                 FollowSeat(0);
-                artwork?.Die();
             }
             return result;
         }

@@ -352,6 +352,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   stats:
+    criticalBonusMultiplier: 1
     armor: 0
     evasion: 0
     criticalChanceReduction: 0
@@ -364,7 +365,7 @@ MonoBehaviour:
     evasionGrow: 1
     criticalChanceReductionGrow: 0
     criticalDamageReductionGrow: 0
-    baseSpeed: 0.7
+    baseSpeed: 0.75
     baseSpeedGrow: 0
     advanceInsideRange: {x: 0.5, y: 2.5}
     advanceInsideRangeGrow: {x: 0, y: 0}

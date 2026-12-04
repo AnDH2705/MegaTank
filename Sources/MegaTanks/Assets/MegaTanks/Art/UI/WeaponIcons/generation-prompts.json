@@ -1,0 +1,12 @@
+{
+  "tool": "built-in image_gen",
+  "transparent_background": true,
+  "reference_assets": [
+    "Assets/MegaTanks/Art/Accessories/AutoLoader.png",
+    "Assets/MegaTanks/Art/Accessories/TargetingComputer.png"
+  ],
+  "prompts": {
+    "MachineGun.png": "Create a transparent inventory icon for a whimsical cartoon cat-tank video game: one stylized fictional tank machine-gun turret, complete receiver and one short perforated barrel, chunky toy-like proportions, three-quarter view pointing right. Olive green painted metal with dark steel accents and a few brass cartridges. Match the two provided inventory icons in hand-painted cartoon style, bold black outlines, broad cel shading, worn cream edge highlights, readable silhouette. This is illustrated game UI artwork, not a photograph or technical diagram. Centered object with transparent padding on all sides, no frame, no text, no background, no characters, no firing effect. Render genuine alpha transparency.",
+    "Mortar.png": "Create a transparent inventory icon for a whimsical cartoon cat-tank video game: one stylized fictional tank-mounted MORTAR launcher. A chunky short olive-green open-ended cylindrical tube tilted upward toward the upper right, with a thick cream-and-gunmetal rim showing the dark open bore clearly, riveted collar and sturdy compact mounting pivot on a small armored base. No projectile sticking out of the tube. Match reference images 1 and 2 in hand-painted cartoon style: olive painted metal, gunmetal trim, subtle brass details, bold dark outlines, broad cel shading, worn cream edge highlights, compact toy-like proportions and readable silhouette. Reference 3 is the old plain tube, provided only to clarify the subject; replace it with a complete attractive equipment icon. This is illustrated game UI artwork, not a photograph or technical diagram. Entire object centered with transparent padding on all sides, no frame, no tile, no text, no background, no characters, no firing effect. Render genuine alpha transparency."
+  }
+}

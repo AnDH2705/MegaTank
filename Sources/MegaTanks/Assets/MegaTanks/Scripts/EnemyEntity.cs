@@ -19,6 +19,8 @@ namespace MegaTanks
         bool UsesCommandoMovement => CommandoOwner != null || Data.melee;
         Vector2 commandoVelocity;
         bool diving;
+        bool helicopterRangeEntered, helicopterDeparting;
+        bool UsesHelicopterFlight => Data.id == "FlyingEnemyHelicopter1";
         Vector2 diveVelocity;
         float corpseTime;
         public int ScrapsReward => Data.baseScraps;
@@ -33,6 +35,8 @@ namespace MegaTanks
             get
             {
                 if (!Alive || !BattleGame.Instance.Running) return Vector2.zero;
+                if (UsesHelicopterFlight && (helicopterDeparting || (Weapon != null && Weapon.Ammo == 0)))
+                    return Vector2.right * (ApproachDirection * Speed);
                 if (diving) return diveVelocity;
                 if (UsesCommandoMovement) return commandoVelocity;
                 return (StoppingX - transform.position.x) * ApproachDirection > .0001f
@@ -40,6 +44,18 @@ namespace MegaTanks
             }
         }
         public float AdvanceInsideRange { get; private set; }
+        public Vector2 PredictPosition(float seconds)
+        {
+            Vector2 position = transform.position, velocity = Velocity;
+            Vector2 predicted = position + velocity * Mathf.Max(0, seconds);
+            bool fliesThrough = UsesHelicopterFlight && (helicopterDeparting || (Weapon != null && Weapon.Ammo == 0));
+            if (!diving && !fliesThrough && !UsesCommandoMovement)
+            {
+                if (velocity.x < 0) predicted.x = Mathf.Max(StoppingX, predicted.x);
+                else if (velocity.x > 0) predicted.x = Mathf.Min(StoppingX, predicted.x);
+            }
+            return predicted;
+        }
         float stoppingX;
         public float StoppingX
         {
@@ -149,7 +165,11 @@ namespace MegaTanks
                 if(CommandoArtwork!=null){CommandoArtwork.Advance(deltaTime);corpseTime-=deltaTime;if(corpseTime<=0)Destroy(gameObject);}
                 return;
             }
-            if (Kind == EnemyKind.Flyer && (diving || (Weapon != null && Weapon.ShotsFired > 0 && Weapon.Ammo == 0)))
+            if (UsesHelicopterFlight)
+            {
+                if (TickHelicopter(deltaTime)) return;
+            }
+            else if (Kind == EnemyKind.Flyer && (diving || (Weapon != null && Weapon.ShotsFired > 0 && Weapon.Ammo == 0)))
             {
                 diving = true;
                 Weapon.enabled = false;
@@ -208,6 +228,43 @@ namespace MegaTanks
             else if (Artwork != null) Artwork.SetHitFlash(Time.time < hitUntil);
             else if(CommandoArtwork!=null){if(!CommandoArtwork.IsAttacking)CommandoArtwork.Face(ApproachDirection);CommandoArtwork.Locomotion(Velocity.sqrMagnitude>.00001f);CommandoArtwork.Advance(deltaTime);}
             else body.color = Time.time < hitUntil ? Color.white : color;
+        }
+
+        bool TickHelicopter(float deltaTime)
+        {
+            var game = BattleGame.Instance;
+            helicopterDeparting |= Weapon != null && Weapon.Ammo == 0;
+            if (helicopterDeparting)
+            {
+                Weapon.enabled = false;
+                transform.position += Vector3.right * (ApproachDirection * Speed * Mathf.Max(0, deltaTime));
+                var body = GetComponent<Collider2D>();
+                // Use the current transform for the center; physics bounds may still reflect the previous simulation step.
+                float trailingEdge = transform.TransformPoint(body.offset).x - ApproachDirection * body.bounds.extents.x;
+                float edge = game.TankCamera.ViewportToWorldPoint(new Vector3(ApproachDirection < 0 ? 0 : 1, .5f, 0)).x;
+                if (ApproachDirection < 0 ? trailingEdge < edge : trailingEdge > edge)
+                {
+                    // Escaping is not a kill: remove it from the wave without damage, rewards or an explosion.
+                    Defeat(false);
+                    if (game.EnemyCount == 0) game.Stage.OnWaveCleared();
+                    return true;
+                }
+                return false;
+            }
+            if (!helicopterRangeEntered)
+            {
+                Vector2 target = game.TankAimPoint;
+                float height = transform.position.y - target.y;
+                float rangeEdge = target.x - ApproachDirection * Mathf.Sqrt(Mathf.Max(0, Data.weapon.range * Data.weapon.range - height * height));
+                // Follow the current range edge until first entry, then keep one stable drift destination.
+                StoppingX = (InWeaponRange ? transform.position.x : rangeEdge) + ApproachDirection * AdvanceInsideRange;
+                helicopterRangeEntered = InWeaponRange;
+            }
+            Vector3 position = transform.position;
+            position.x = Mathf.MoveTowards(position.x, StoppingX, Speed * Mathf.Max(0, deltaTime));
+            transform.position = position;
+            helicopterRangeEntered |= InWeaponRange;
+            return false;
         }
 
         public DamageResult ReceiveAttack(DamageAttack attack,float areaMultiplier=1)

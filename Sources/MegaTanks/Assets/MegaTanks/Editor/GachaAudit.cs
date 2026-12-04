@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+using Object=UnityEngine.Object;
+
+namespace MegaTanks.Editor
+{
+    public static class GachaAudit
+    {
+        static readonly string[] Keys={PlayerWallet.DefaultSaveKey,PlayerProgression.DefaultSaveKey,PlayerCrew.DefaultSaveKey,PlayerUnlocks.SaveKey,LocalGachaService.SaveKey,LocalGachaTransaction.JournalKey,StageCompletionRewards.DefaultSaveKey};
+        static StageRewardSaveScope scope;
+        static bool oldOptions, errors;static EnterPlayModeOptions options;static int phase;static double since;
+        static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
+        static void Reset(){foreach(var key in Keys)PlayerPrefs.DeleteKey(key);PlayerPrefs.Save();}
+        sealed class Models:IDisposable
+        {
+            public PlayerWallet wallet;public PlayerProgression progression;public PlayerCrew crew;public PlayerUnlocks unlocks;public StageCompletionRewards rewards;public LocalGachaService service;
+            public Models(FrontendCatalog catalog,GachaConfig config,IGachaRandom random)
+            {
+                wallet=new PlayerWallet();crew=new PlayerCrew(catalog.crew);progression=new PlayerProgression(catalog,wallet);
+                rewards=new StageCompletionRewards(wallet,crew:crew,progression:progression);
+                var loadout=AssetDatabase.LoadAssetAtPath<WeaponLoadout>(AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets("t:WeaponLoadout",new[]{"Assets/MegaTanks/Data"})[0]));
+                unlocks=new PlayerUnlocks(rewards,loadout,catalog,()=>catalog.tanks[0]);crew.Availability=unlocks.IsUnlocked;
+                progression.IsAvailable=item=>item is CrewDefinition member?crew.IsAvailable(member):unlocks.IsUnlocked(item);
+                service=new LocalGachaService(config,catalog,wallet,progression,unlocks,crew,random);
+            }
+            public void Dispose(){rewards.Dispose();}
+        }
+        static void ModelChecks()
+        {
+            GachaRuleChecks.Run();
+            var real=AssetDatabase.LoadAssetAtPath<FrontendCatalog>("Assets/MegaTanks/Data/UI/Frontend.asset");
+            var liveConfig=JsonUtility.FromJson<GachaConfig>(Resources.Load<TextAsset>("GachaConfig").text);liveConfig.Validate();
+            Check(real.inventory.All(i=>i.rarity==UnitRarity.Rare)&&real.crew.members.All(c=>c.rarity==UnitRarity.Rare),"All player equipment/crew are Rare");
+            Check(liveConfig.banners.First(b=>b.gachaId=="equipment").units.Length==real.inventory.Length,"Every equipment is in the banner");
+            Reset();using(var actual=new Models(real,liveConfig,new SeededGachaRandom(12))){}
+            var gun=ScriptableObject.CreateInstance<GunDefinition>();gun.id="gacha-audit-rare";gun.displayName="Temporary Rare";
+            var epic=ScriptableObject.CreateInstance<GunDefinition>();epic.id="gacha-audit-epic";epic.rarity=UnitRarity.Epic;
+            var legendary=ScriptableObject.CreateInstance<GunDefinition>();legendary.id="gacha-audit-legendary";legendary.rarity=UnitRarity.Legendary;
+            var member=ScriptableObject.CreateInstance<CrewDefinition>();member.id="gacha-audit-crew";member.role=CrewRole.Commando;member.requiresRescue=true;
+            var crewCatalog=Object.Instantiate(real.crew);crewCatalog.members=real.crew.members.Concat(new[]{member}).ToArray();
+            var catalog=Object.Instantiate(real);catalog.inventory=real.inventory.Concat(new EquipmentDefinition[]{gun,epic,legendary}).ToArray();catalog.crew=crewCatalog;
+            var config=JsonUtility.FromJson<GachaConfig>(JsonUtility.ToJson(liveConfig));
+            config.banners=new[]{new GachaBanner{id="equipment-test",gachaId="equipment",classes=new[]{"MachineGun"},units=new[]{new GachaUnit{id=LocalGachaService.UnitId(gun),classId="MachineGun",rarity=UnitRarity.Rare}}},
+                new GachaBanner{id="crew-test",gachaId="crew",classes=new[]{"Commando"},units=new[]{new GachaUnit{id=LocalGachaService.UnitId(member),classId="Commando",rarity=UnitRarity.Rare}}}};
+            try
+            {
+                Reset();using(var m=new Models(catalog,config,new GachaRuleChecks.Scripted(.99,0)))
+                {
+                    string before=PlayerPrefs.GetString(LocalGachaService.SaveKey,"");
+                    Check(!m.service.TryRoll("equipment",10,out _)&&m.wallet.Gems==0&&PlayerPrefs.GetString(LocalGachaService.SaveKey,"")==before,"Insufficient gems changes nothing");
+                    m.wallet.TryAdd(CurrencyType.Gems,10000);int events=0;m.wallet.Changed+=()=>{events++;Check(m.progression.Get(gun).Fragments==180&&m.unlocks.IsUnlocked(gun),"Events only observe committed multi results");};
+                    Check(m.service.TryRoll("equipment",10,out var results)&&results.Length==10&&m.wallet.Gems==8200,"x10 deducts 1800 once");
+                    Check(events==1&&results[0].unit&&!results[0].duplicate&&results.Skip(1).All(r=>r.duplicate&&r.fragments==20)&&m.progression.Get(gun).Fragments==180,"In-batch duplicate conversion grants 20");
+                    Check(m.service.State("crew").rollIndex==0&&m.service.State("equipment").rollIndex==10,"Separate gacha state");
+                }
+                using(var m=new Models(catalog,config,new GachaRuleChecks.Scripted(.99,0)))
+                {
+                    Check(m.wallet.Gems==8200&&m.unlocks.IsUnlocked(gun)&&m.progression.Get(gun).Fragments==180&&m.service.State("equipment").rollIndex==10,"Restart retains balances ownership fragments and pity");
+                    Check(m.service.TryRoll("crew",1,out var r)&&!r[0].duplicate&&m.crew.IsAvailable(member)&&m.unlocks.IsUnlocked(member)&&m.wallet.Gems==8000,"Full crew reward unlocks rescue and level gates");
+                    Check(m.service.TryRoll("crew",1,out r)&&r[0].duplicate&&m.progression.Get(member).Fragments==20&&m.wallet.Gems==7800,"Crew duplicates and single cost");
+                    Check(!m.service.TryUnlock(member)&&m.progression.Get(member).Fragments==20,"Owned units never spend fragments on unlock");
+                }
+                Reset();using(var m=new Models(catalog,config,new GachaRuleChecks.Scripted(0)))
+                {
+                    m.progression.TryGrantFragments(gun,19);Check(!m.service.TryUnlock(gun),"19 fragments cannot unlock");
+                    m.progression.TryGrantFragments(gun,6);Check(m.service.TryUnlock(gun)&&m.unlocks.IsUnlocked(gun)&&m.progression.Get(gun).Fragments==5,"Unlock consumes 20 and retains excess");
+                    m.progression.TryGrantFragments(member,20);Check(m.service.TryUnlock(member)&&m.crew.IsAvailable(member)&&m.progression.Get(member).Fragments==0,"Crew fragment unlock persists ownership");
+                    Check(m.progression.TryGrantFragments(epic,20)&&m.service.TryUnlock(epic)&&m.progression.Get(epic).Fragments==0,"Epic unlock cost remains 20");
+                    Check(m.progression.TryGrantFragments(legendary,20)&&m.service.TryUnlock(legendary)&&m.progression.Get(legendary).Fragments==0,"Legendary unlock cost remains 20");
+                }
+                Reset();using(var m=new Models(catalog,config,new GachaRuleChecks.Scripted(0)))
+                {
+                    m.wallet.TryAdd(CurrencyType.Gems,1800);m.progression.TryGrantFragments(gun,int.MaxValue);
+                    string p=PlayerPrefs.GetString(PlayerProgression.DefaultSaveKey);bool failed=false;
+                    try{m.service.TryRoll("equipment",10,out _);}catch(InvalidOperationException){failed=true;}
+                    Check(failed&&m.wallet.Gems==1800&&m.service.State("equipment").rollIndex==0&&PlayerPrefs.GetString(PlayerProgression.DefaultSaveKey)==p&&!PlayerPrefs.HasKey(LocalGachaTransaction.JournalKey),"Invalid reward aborts whole multi before spending");
+                }
+                Reset();using(var m=new Models(catalog,config,new GachaRuleChecks.Scripted(0)))
+                {
+                    m.wallet.TryAdd(CurrencyType.Gems,200);
+                    PlayerPrefs.SetString(LocalGachaTransaction.JournalKey,"{\"entries\":[{\"key\":\""+PlayerWallet.DefaultSaveKey+"\",\"value\":\"{\\\"parts\\\":0,\\\"petFood\\\":0,\\\"gems\\\":0}\"},{\"key\":\""+PlayerUnlocks.SaveKey+"\",\"value\":\"{\\\"items\\\":[\\\"weapon:"+gun.id+"\\\"]}\"}]}");PlayerPrefs.Save();
+                    LocalGachaTransaction.Recover();LocalGachaTransaction.Recover();
+                    Check(new PlayerWallet().Gems==0&&!PlayerPrefs.HasKey(LocalGachaTransaction.JournalKey),"Interrupted save replays idempotently");
+                }
+                Reset();GachaResult[] multiResults;
+                using(var m=new Models(catalog,config,new SeededGachaRandom(883)))
+                {m.wallet.TryAdd(CurrencyType.Gems,10000);Check(m.service.TryRoll("equipment",10,out multiResults),"Seeded multi purchase");}
+                Reset();using(var m=new Models(catalog,config,new SeededGachaRandom(883)))
+                {
+                    m.wallet.TryAdd(CurrencyType.Gems,10000);
+                    for(int i=0;i<10;i++){Check(m.service.TryRoll("equipment",1,out var single),"Seeded single purchase");Check(JsonUtility.ToJson(single[0])==JsonUtility.ToJson(multiResults[i]),"Multi equals ten sequential singles including duplicates and state");}
+                    Check(m.wallet.Gems==8000,"Ten single prices are independent of multi discount");
+                }
+                Debug.Log("GACHA_MODEL_PASS costs duplicates persistence fragment-unlocks atomic-failure recovery");
+            }
+            finally{Object.DestroyImmediate(catalog);Object.DestroyImmediate(crewCatalog);Object.DestroyImmediate(gun);Object.DestroyImmediate(epic);Object.DestroyImmediate(legendary);Object.DestroyImmediate(member);}
+        }
+        [MenuItem("MegaTanks/Gacha/Run Audit")]
+        public static void Run()
+        {
+            try
+            {
+                scope=new StageRewardSaveScope(PlayerUnlocks.SaveKey,LocalGachaService.SaveKey,LocalGachaTransaction.JournalKey);
+                oldOptions=EditorSettings.enterPlayModeOptionsEnabled;options=EditorSettings.enterPlayModeOptions;
+                ModelChecks();GachaSetup.Install();Reset();
+                new PlayerWallet().TryAdd(CurrencyType.Gems,10000);
+                PlayerPrefs.SetString(StageCompletionRewards.DefaultSaveKey,"{\"version\":2,\"totalAccountExperience\":13050}");PlayerPrefs.Save();
+                EditorSceneManager.OpenScene("Assets/MegaTanks/Scenes/MainBattle.unity");
+                oldOptions=EditorSettings.enterPlayModeOptionsEnabled;options=EditorSettings.enterPlayModeOptions;
+                EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
+                Application.logMessageReceived+=Log;EditorApplication.playModeStateChanged+=State;EditorApplication.isPlaying=true;
+            }
+            catch(Exception e){Debug.LogException(e);Finish(1);}
+        }
+        static void State(PlayModeStateChange state){if(state==PlayModeStateChange.EnteredPlayMode){phase=0;since=EditorApplication.timeSinceStartup;EditorApplication.update+=Tick;}}
+        static void Log(string m,string stack,LogType type){if(type==LogType.Error||type==LogType.Exception)errors=true;}
+        static EquipmentDefinition uiEquipment;
+        static CrewDefinition uiCrew;
+        static void Tick()
+        {
+            if(EditorApplication.timeSinceStartup-since<1)return;
+            since=EditorApplication.timeSinceStartup;
+            try
+            {
+                var game=Object.FindObjectOfType<BattleGame>();var screen=Object.FindObjectOfType<GachaScreen>();
+                switch(phase++)
+                {
+                    case 0:
+                        Check(game!=null&&screen!=null,"Game and gacha screen created");ItemProgressionAudit.Press(screen.launcher);Check(screen.IsOpen,"Supplies launcher opens screen");break;
+                    case 1:
+                        ItemProgressionAudit.Press(screen.multi);Check(game.Wallet.Gems==8200&&screen.rewardLabels.All(l=>!string.IsNullOrEmpty(l.text)),"x10 UI results");break;
+                    case 2:
+                        Capture("equipment");ItemProgressionAudit.Press(screen.crewTab);Check(screen.wishlistStatus.text.Contains("Inactive")&&screen.wishLabels.All(l=>l.text.Contains("No Legendary")),"Incomplete wishlist visible");ItemProgressionAudit.Press(screen.single);Check(game.Wallet.Gems==8000,"Crew single UI cost");break;
+                    case 3:
+                        Capture("crew");ItemProgressionAudit.Press(screen.close);Check(!screen.IsOpen,"Close gacha screen");
+                        uiEquipment=game.Frontend.inventory.First(i=>!game.Gacha.IsOwned(i));game.Progression.TryGrantFragments(uiEquipment,20);game.UI.OpenEquipment();
+                        var equipment=Object.FindObjectOfType<EquipmentHtmlScreen>();
+                        int part=uiEquipment.Type==EquipmentType.MachineGun?0:uiEquipment.Type==EquipmentType.Cannon?1:uiEquipment.Type==EquipmentType.Mortar?2:uiEquipment.Type==EquipmentType.Armor?4:6;
+                        equipment.SelectPart(part);equipment.SelectCandidate(Array.IndexOf(game.Frontend.inventory.Where(i=>i.Type==uiEquipment.Type).ToArray(),uiEquipment));break;
+                    case 4:
+                        var equipmentScreen=Object.FindObjectOfType<EquipmentHtmlScreen>();ItemProgressionAudit.Press(equipmentScreen.StarButton);
+                        Check(game.Gacha.IsOwned(uiEquipment)&&game.Progression.Get(uiEquipment).Stars==0&&game.Progression.Get(uiEquipment).Fragments==0,"Equipment UI unlock consumes 20 without star upgrade");game.UI.ClosePopup();
+                        uiCrew=game.Frontend.crew.members.First(m=>!game.Crew.IsAvailable(m));game.Progression.TryGrantFragments(uiCrew,20);game.UI.OpenPopup("Crew");
+                        var crewScreen=Object.FindObjectOfType<CrewHtmlScreen>();crewScreen.SelectStation(uiCrew.role);crewScreen.SelectCandidate(Array.IndexOf(game.Frontend.crew.members.Where(m=>m.role==uiCrew.role).ToArray(),uiCrew));break;
+                    case 5:
+                        ItemProgressionAudit.Press(Object.FindObjectOfType<CrewHtmlScreen>().ascend);
+                        Check(game.Crew.IsAvailable(uiCrew)&&game.Progression.Get(uiCrew).Stars==0&&game.Progression.Get(uiCrew).Fragments==0,"Crew UI unlock consumes 20");game.UI.ClosePopup();
+                        Check(!errors,"No runtime errors");Debug.Log("GACHA_UI_PASS");Finish(0);break;
+                }
+            }
+            catch(Exception e){Debug.LogException(e);Finish(1);}
+        }
+        static void Capture(string name)
+        {
+            Directory.CreateDirectory("Checks/Gacha");var game=Object.FindObjectOfType<BattleGame>();
+            var canvas=game.UI.GetComponent<Canvas>();var camera=game.TankCamera;var target=RenderTexture.GetTemporary(1920,1080,24);
+            var previous=camera.targetTexture;var active=RenderTexture.active;var mode=canvas.renderMode;var world=canvas.worldCamera;float plane=canvas.planeDistance;
+            var safe=game.UI.GetComponent<UICanvasLayout>().safeArea;var scale=safe.localScale;var position=safe.anchoredPosition;
+            try
+            {
+                camera.targetTexture=target;canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=camera;canvas.planeDistance=1;
+                safe.localScale=Vector3.one;safe.anchoredPosition=Vector2.zero;Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=target;
+                var image=new Texture2D(1920,1080,TextureFormat.RGB24,false);image.ReadPixels(new Rect(0,0,1920,1080),0,0);image.Apply();
+                File.WriteAllBytes("Checks/Gacha/"+name+".png",image.EncodeToPNG());Object.DestroyImmediate(image);
+            }
+            finally{camera.targetTexture=previous;RenderTexture.active=active;canvas.renderMode=mode;canvas.worldCamera=world;canvas.planeDistance=plane;safe.localScale=scale;safe.anchoredPosition=position;RenderTexture.ReleaseTemporary(target);}
+        }
+        static void Finish(int code)
+        {
+            EditorApplication.update-=Tick;EditorApplication.playModeStateChanged-=State;Application.logMessageReceived-=Log;
+            if(EditorApplication.isPlaying)EditorApplication.isPlaying=false;
+            EditorSettings.enterPlayModeOptionsEnabled=oldOptions;EditorSettings.enterPlayModeOptions=options;
+            scope?.Dispose();scope=null;EditorApplication.Exit(code);
+        }
+    }
+}

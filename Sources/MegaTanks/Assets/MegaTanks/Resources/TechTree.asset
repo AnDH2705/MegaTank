@@ -1,0 +1,615 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a98e54d0eb254b62bbbf8ce07478e4d9, type: 3}
+  m_Name: TechTree
+  m_EditorClassIdentifier:
+  nodes:
+  - id: tech-001
+    requiredLevel: 1
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-002
+    requiredLevel: 2
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-003
+    requiredLevel: 3
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-004
+    requiredLevel: 4
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-005
+    requiredLevel: 5
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-006
+    requiredLevel: 6
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-007
+    requiredLevel: 7
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-008
+    requiredLevel: 8
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-009
+    requiredLevel: 9
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-010
+    requiredLevel: 10
+    partsCost: -1
+    stat: 2
+    amount: 1
+    milestone: 1
+  - id: tech-011
+    requiredLevel: 11
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-012
+    requiredLevel: 12
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-013
+    requiredLevel: 13
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-014
+    requiredLevel: 14
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-015
+    requiredLevel: 15
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-016
+    requiredLevel: 16
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-017
+    requiredLevel: 17
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-018
+    requiredLevel: 18
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-019
+    requiredLevel: 19
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-020
+    requiredLevel: 20
+    partsCost: -1
+    stat: 3
+    amount: 1
+    milestone: 1
+  - id: tech-021
+    requiredLevel: 21
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-022
+    requiredLevel: 22
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-023
+    requiredLevel: 23
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-024
+    requiredLevel: 24
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-025
+    requiredLevel: 25
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-026
+    requiredLevel: 26
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-027
+    requiredLevel: 27
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-028
+    requiredLevel: 28
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-029
+    requiredLevel: 29
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-030
+    requiredLevel: 30
+    partsCost: -1
+    stat: 4
+    amount: 1
+    milestone: 1
+  - id: tech-031
+    requiredLevel: 31
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-032
+    requiredLevel: 32
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-033
+    requiredLevel: 33
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-034
+    requiredLevel: 34
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-035
+    requiredLevel: 35
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-036
+    requiredLevel: 36
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-037
+    requiredLevel: 37
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-038
+    requiredLevel: 38
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-039
+    requiredLevel: 39
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-040
+    requiredLevel: 40
+    partsCost: -1
+    stat: 2
+    amount: 1
+    milestone: 1
+  - id: tech-041
+    requiredLevel: 41
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-042
+    requiredLevel: 42
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-043
+    requiredLevel: 43
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-044
+    requiredLevel: 44
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-045
+    requiredLevel: 45
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-046
+    requiredLevel: 46
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-047
+    requiredLevel: 47
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-048
+    requiredLevel: 48
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-049
+    requiredLevel: 49
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-050
+    requiredLevel: 50
+    partsCost: -1
+    stat: 3
+    amount: 1
+    milestone: 1
+  - id: tech-051
+    requiredLevel: 51
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-052
+    requiredLevel: 52
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-053
+    requiredLevel: 53
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-054
+    requiredLevel: 54
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-055
+    requiredLevel: 55
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-056
+    requiredLevel: 56
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-057
+    requiredLevel: 57
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-058
+    requiredLevel: 58
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-059
+    requiredLevel: 59
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-060
+    requiredLevel: 60
+    partsCost: -1
+    stat: 4
+    amount: 1
+    milestone: 1
+  - id: tech-061
+    requiredLevel: 61
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-062
+    requiredLevel: 62
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-063
+    requiredLevel: 63
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-064
+    requiredLevel: 64
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-065
+    requiredLevel: 65
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-066
+    requiredLevel: 66
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-067
+    requiredLevel: 67
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-068
+    requiredLevel: 68
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-069
+    requiredLevel: 69
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-070
+    requiredLevel: 70
+    partsCost: -1
+    stat: 2
+    amount: 1
+    milestone: 1
+  - id: tech-071
+    requiredLevel: 71
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-072
+    requiredLevel: 72
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-073
+    requiredLevel: 73
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-074
+    requiredLevel: 74
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-075
+    requiredLevel: 75
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-076
+    requiredLevel: 76
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-077
+    requiredLevel: 77
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-078
+    requiredLevel: 78
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-079
+    requiredLevel: 79
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-080
+    requiredLevel: 80
+    partsCost: -1
+    stat: 3
+    amount: 1
+    milestone: 1
+  - id: tech-081
+    requiredLevel: 81
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-082
+    requiredLevel: 82
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-083
+    requiredLevel: 83
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-084
+    requiredLevel: 84
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-085
+    requiredLevel: 85
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-086
+    requiredLevel: 86
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-087
+    requiredLevel: 87
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-088
+    requiredLevel: 88
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-089
+    requiredLevel: 89
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-090
+    requiredLevel: 90
+    partsCost: -1
+    stat: 4
+    amount: 1
+    milestone: 1
+  - id: tech-091
+    requiredLevel: 91
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-092
+    requiredLevel: 92
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-093
+    requiredLevel: 93
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-094
+    requiredLevel: 94
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-095
+    requiredLevel: 95
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-096
+    requiredLevel: 96
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-097
+    requiredLevel: 97
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-098
+    requiredLevel: 98
+    partsCost: -1
+    stat: 0
+    amount: 10
+    milestone: 0
+  - id: tech-099
+    requiredLevel: 99
+    partsCost: -1
+    stat: 1
+    amount: 1
+    milestone: 0
+  - id: tech-100
+    requiredLevel: 100
+    partsCost: -1
+    stat: 2
+    amount: 1
+    milestone: 1

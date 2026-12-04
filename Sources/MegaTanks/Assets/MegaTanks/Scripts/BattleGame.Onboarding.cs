@@ -13,16 +13,24 @@ namespace MegaTanks
         float lessonBattleTime;
         int lessonStartingShots;
         OnboardingLesson Lesson => Stage.Definition.onboardingLesson;
-        internal CrewDefinition OnboardingRecruit => OnboardingMember(Lesson switch
+        internal CrewDefinition OnboardingRecruit
         {
-            OnboardingLesson.Mortar => CrewRole.WeaponSpecialist,
-            OnboardingLesson.Frontline => CrewRole.Commando,
-            _ => CrewRole.SubGunner
-        });
+            get
+            {
+                string id = Lesson switch
+                {
+                    OnboardingLesson.Mortar => "mochi",
+                    OnboardingLesson.Frontline => "olive",
+                    _ => "ember"
+                };
+                return System.Array.Find(Frontend.crew.members, member => member != null && member.id == id)
+                    ?? throw new System.InvalidOperationException("The introduction stage requires " + id + " in the crew catalog.");
+            }
+        }
         internal string OnboardingUnlockName => Lesson switch
         {
             OnboardingLesson.Mortar => "MORTAR SLOT",
-            OnboardingLesson.Frontline => "FRONTLINE",
+            OnboardingLesson.Frontline => "COMMANDO'S SLOT",
             _ => "MG SLOT"
         };
 
@@ -35,7 +43,7 @@ namespace MegaTanks
 
         void PrepareOnboarding()
         {
-            OnboardingActive = Stage.Definition.playerOnboarding && !StageRewards.HasCleared(Stage.Definition.stageNumber);
+            OnboardingActive = Stage.Definition.playerOnboarding;
             explainedBattle = false;
             lessonBattleTime = 0;
             if (!OnboardingActive) return;
@@ -109,8 +117,7 @@ namespace MegaTanks
                     ShowOnboardingDialogue(CrewRole.Driver, "The mortar slot is open! We need a specialist to fire it. Let's rescue Mochi up ahead.");
                     break;
                 case OnboardingLesson.Frontline:
-                    BeginCrewRescue(OnboardingRecruit);
-                    ShowOnboardingDialogue(CrewRole.Commando, "I'm Olive! I'll hold the frontline and block those melee attackers while you cover me.");
+                    ShowOnboardingDialogue(CrewRole.Driver, "The commando's slot is open! Let's rescue Olive to block those melee attackers.");
                     break;
             }
         }
@@ -121,15 +128,7 @@ namespace MegaTanks
             lessonStartingShots = MainGun.ShotsFired;
             if (Lesson == OnboardingLesson.Frontline)
             {
-                float carrierX = Artwork.transform.position.x + 14f;
-                CameraPan.SetEnemySpawn(carrierX);
-                for (int i = 0; i < 2; i++)
-                {
-                    var carrier = enemyDataManager.Get(TrojanScrapCat.EnemyId).AtDifficulty(0);
-                    carrier.baseHealth = 140;
-                    carrier.baseSpeed = 1.5f;
-                    SpawnEnemy(carrier, new Vector2(carrierX + i * 3f, GroundHeight + .7f), 0);
-                }
+                SpawnTrojanCatIntroductionWave();
                 return;
             }
             int ground = Lesson == OnboardingLesson.Mortar ? (round == 1 ? 6 : 10) : round == 2 ? 0 : 2;
@@ -139,7 +138,20 @@ namespace MegaTanks
             for (int i = 0; i < ground; i++)
                 SpawnOnboardingEnemy(EnemyKind.Ground, new Vector2(spawnX + i * 1.8f, GroundHeight + .7f));
             for (int i = 0; i < flyers; i++)
-                SpawnOnboardingEnemy(EnemyKind.Flyer, new Vector2(spawnX + i * 2.5f, GroundHeight + 4f));
+                SpawnOnboardingEnemy(EnemyKind.Flyer, new Vector2(spawnX + i * 2.5f, flyingEnemyHeight + i % 2 * flyingEnemyLaneSpacing));
+        }
+
+        void SpawnTrojanCatIntroductionWave()
+        {
+            float carrierX = Artwork.transform.position.x + 14f;
+            CameraPan.SetEnemySpawn(carrierX);
+            for (int i = 0; i < 2; i++)
+            {
+                var carrier = enemyDataManager.Get(TrojanScrapCat.EnemyId).AtDifficulty(0);
+                carrier.baseHealth = 140;
+                carrier.baseSpeed = 1.5f;
+                SpawnEnemy(carrier, new Vector2(carrierX + i * 3f, GroundHeight + .7f), 0);
+            }
         }
 
         void SpawnOnboardingEnemy(EnemyKind kind, Vector2 position)
@@ -164,6 +176,8 @@ namespace MegaTanks
             StageRewards.SaveOnboardingCrew(members.ToArray(), OnboardingRecruit);
             if (Lesson == OnboardingLesson.MachineGun)
                 PlayerPrefs.SetString(PendingMachineGunRevealKey, StageRewards.AccountProgress.Level.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            else if (Lesson == OnboardingLesson.Mortar)
+                PlayerPrefs.SetString(PendingMortarRevealKey, StageRewards.AccountProgress.Level.ToString(System.Globalization.CultureInfo.InvariantCulture));
             else ShowPermanentUpgradeReveal(OnboardingRecruit.role, StageRewards.AccountProgress.Level);
         }
     }

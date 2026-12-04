@@ -20,7 +20,7 @@ namespace MegaTanks
         readonly HashSet<string> rescuedIds = new HashSet<string>();
         public Func<CrewDefinition, bool> Availability { private get; set; }
         public int SlotCount=>slots.Length;
-        public int AssignedCount=>slots.Count(IsAvailable);
+        public int AssignedCount=>slots.Count(CanUseStation);
         public PlayerCrew(CrewCatalog available,string preferenceKey=DefaultSaveKey, bool assignStarterGunner=false)
         {
             catalog=available;saveKey=preferenceKey;slots=new CrewDefinition[catalog!=null?5:0];
@@ -46,20 +46,21 @@ namespace MegaTanks
                 if(member!=null&&!IsEquipped(member)) { int target=(int)member.role;if(target>=0&&target<slots.Length&&slots[target]==null){slots[target]=member;rescuedIds.Add(member.id);} }
             }
         }
-        public CrewDefinition Get(int station)=>station>=0&&station<slots.Length&&IsAvailable(slots[station])?slots[station]:null;
+        public CrewDefinition Get(int station)=>station>=0&&station<slots.Length&&CanUseStation(slots[station])?slots[station]:null;
         public string StationName(int station)=>station>=0&&station<slots.Length?CrewDefinition.RoleLabel((CrewRole)station):"";
         public CrewDefinition Get(CrewRole role)=>Get((int)role);
         public event Action Changed;
         internal bool IsCatalogMember(CrewDefinition member) => member != null && !string.IsNullOrWhiteSpace(member.id)
             && (int)member.role >= 0 && (int)member.role < slots.Length && catalog?.members != null && catalog.members.Contains(member);
         public bool IsAvailable(CrewDefinition member) => IsCatalogMember(member)
-            && (Availability == null || Availability(member))
             && (!member.requiresRescue || rescuedIds.Contains(member.id));
+        bool CanUseStation(CrewDefinition member) => IsAvailable(member)
+            && (Availability == null || Availability(member));
         internal void UnlockRescuedMember(CrewDefinition member)
         {
             if (rescuedIds.Add(member.id)) SavePending();
         }
-        public bool CanEquip(CrewDefinition member,int station) => IsAvailable(member) && (int)member.role == station;
+        public bool CanEquip(CrewDefinition member,int station) => CanUseStation(member) && (int)member.role == station;
         public int FindSlot(CrewDefinition member)=>member==null?-1:Array.IndexOf(slots,member);
         public bool IsEquipped(CrewDefinition member)=>FindSlot(member)>=0;
         public bool Equip(CrewDefinition member,int station)
@@ -81,6 +82,23 @@ namespace MegaTanks
             SavePending();
         }
 
+        internal string PreferenceKey => saveKey;
+        internal string SnapshotWithUnlocks(IEnumerable<CrewDefinition> members)
+        {
+            var acquired = new HashSet<string>(rescuedIds);
+            foreach (var member in members)
+            {
+                if (!IsCatalogMember(member)) throw new ArgumentException("Unknown crew unit.");
+                acquired.Add(member.id);
+            }
+            return JsonUtility.ToJson(new SaveData { memberIds = slots.Select(m => m != null ? m.id : "").ToArray(), rescuedIds = acquired.OrderBy(id => id).ToArray() });
+        }
+        internal void ReloadAfterGacha()
+        {
+            rescuedIds.Clear();
+            rescuedIds.UnionWith(JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(saveKey)).rescuedIds);
+        }
+        internal void NotifyGachaChanged() => Changed?.Invoke();
         void SavePending() => PlayerPrefs.SetString(saveKey, JsonUtility.ToJson(new SaveData
         {
             memberIds = slots.Select(member => member != null ? member.id : "").ToArray(),

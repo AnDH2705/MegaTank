@@ -7,6 +7,7 @@ namespace MegaTanks
 
     public sealed class Projectile2D : MonoBehaviour
     {
+        public const float HeavyCollisionRadius = .14f;
         Vector2 velocity, launchOrigin;
         float radius, maxRange, gravity;
         public DamageAttack Attack { get; private set; }
@@ -141,7 +142,7 @@ namespace MegaTanks
             gravity = Mathf.Max(0, downwardGravity);
             Attack = new DamageAttack(hitDamage,combatStats??new WeaponCombatStats());
             color = tint;
-            radius = heavy ? .14f : .055f;
+            radius = heavy ? HeavyCollisionRadius : .055f;
             SpriteRenderer visual;
             var game = BattleGame.Instance;
             Sprite sprite = projectileSprite != null ? projectileSprite : heavy && inheritCannonArt ? game.CannonProjectileSprite : null;

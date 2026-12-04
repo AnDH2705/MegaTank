@@ -62,6 +62,8 @@ namespace MegaTanks
         public bool IsUnlocked(Object item)
         {
             if (item == null) return false;
+            string acquiredKey = ItemKey(item);
+            if (acquiredKey != null && acquired.Contains(acquiredKey)) return true;
             int required = RequiredLevel(item);
             if (required > 0) return Mathf.Max(selectedTank().startingLevel, rewards.AccountProgress.Level) >= required;
             if (item == catalog.tanks?.FirstOrDefault(tank => tank != null)) return true;
@@ -83,6 +85,7 @@ namespace MegaTanks
 
         bool InCatalog(Object item) => item is TankDefinition tank
             ? catalog.tanks != null && catalog.tanks.Contains(tank)
+            : item is CrewDefinition member ? catalog.crew?.members != null && catalog.crew.members.Contains(member)
             : item is EquipmentDefinition equipment && catalog.inventory != null && catalog.inventory.Contains(equipment);
 
         static string ItemKey(Object item)
@@ -95,11 +98,27 @@ namespace MegaTanks
                 case ArmorDefinition armor: id = armor.id; category = "armor"; break;
                 case AccessoryDefinition accessory: id = accessory.id; category = "accessory"; break;
                 case TankDefinition tank: id = tank.id; category = "tank"; break;
+                case CrewDefinition crew: id = crew.id; category = "crew"; break;
                 default: return null;
             }
             return string.IsNullOrWhiteSpace(id) ? null : category + ":" + id;
         }
 
+        internal string SnapshotWithUnlocks(IEnumerable<Object> units)
+        {
+            var result = new HashSet<string>(acquired);
+            foreach (var unit in units)
+            {
+                if (!InCatalog(unit) || ItemKey(unit) == null) throw new ArgumentException("Unknown unlock unit.");
+                result.Add(ItemKey(unit));
+            }
+            return JsonUtility.ToJson(new SaveData { items = result.OrderBy(id => id).ToList() });
+        }
+        internal void ReloadAfterGacha()
+        {
+            acquired.Clear();
+            acquired.UnionWith(JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(SaveKey)).items);
+        }
         public string Requirement(Object item)
         {
             int level = RequiredLevel(item);

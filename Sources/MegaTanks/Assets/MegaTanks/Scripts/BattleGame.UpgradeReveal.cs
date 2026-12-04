@@ -8,6 +8,7 @@ namespace MegaTanks
     public sealed partial class BattleGame
     {
         public const string PendingMachineGunRevealKey = "MegaTanks.PendingMachineGunReveal";
+        public const string PendingMortarRevealKey = "MegaTanks.PendingMortarReveal";
         public UpgradeRevealStep UpgradeStep { get; private set; }
         public bool UpgradeRevealOpen => UpgradeStep != UpgradeRevealStep.None;
         public bool PermanentUpgradeReveal { get; private set; }
@@ -41,7 +42,7 @@ namespace MegaTanks
             CrewRole.Gunner => "CANNON",
             CrewRole.SubGunner => "MG",
             CrewRole.WeaponSpecialist => "MORTAR",
-            CrewRole.Commando => "FRONTLINE",
+            CrewRole.Commando => "COMMANDO'S",
             _ => "TANK"
         };
 
@@ -61,7 +62,7 @@ namespace MegaTanks
             if (OnboardingActive && Lesson == OnboardingLesson.Frontline)
             {
                 UpgradeRole = CrewRole.Commando;
-                upgradeSlots.Add("FRONTLINE");
+                upgradeSlots.Add(UpgradeRoleName(CrewRole.Commando));
             }
             UpgradeRevealProgress = 0;
             UpgradeStep = UpgradeRevealStep.Offer;
@@ -79,13 +80,15 @@ namespace MegaTanks
             }
             if (UpgradeStep != UpgradeRevealStep.Result && UpgradeStep != UpgradeRevealStep.Ready) return;
             bool explain = UpgradeStep == UpgradeRevealStep.Result && !PermanentUpgradeReveal && OnboardingActive;
-            if (PermanentUpgradeReveal && UpgradeRole == CrewRole.SubGunner && !deployed)
+            if (PermanentUpgradeReveal && !deployed
+                && (UpgradeRole == CrewRole.SubGunner || UpgradeRole == CrewRole.WeaponSpecialist))
             {
-                PlayerPrefs.DeleteKey(PendingMachineGunRevealKey);
+                PlayerPrefs.DeleteKey(UpgradeRole == CrewRole.SubGunner ? PendingMachineGunRevealKey : PendingMortarRevealKey);
                 PlayerPrefs.Save();
             }
             UpgradeStep = UpgradeRevealStep.None;
             if (explain) ExplainOnboardingUnlock();
+            else if (PermanentUpgradeReveal && !deployed) ShowPendingHomeUpgrade();
         }
 
         internal void ShowWeaponReady(CrewRole role)
@@ -103,9 +106,14 @@ namespace MegaTanks
 
         void ShowPendingHomeUpgrade()
         {
-            if (!int.TryParse(PlayerPrefs.GetString(PendingMachineGunRevealKey, ""), out int level)
-                || level < 2 || deployed) return;
-            ShowPermanentUpgradeReveal(CrewRole.SubGunner, level);
+            if (deployed) return;
+            if (int.TryParse(PlayerPrefs.GetString(PendingMachineGunRevealKey, ""), out int level) && level >= 2)
+            {
+                ShowPermanentUpgradeReveal(CrewRole.SubGunner, level);
+                return;
+            }
+            if (int.TryParse(PlayerPrefs.GetString(PendingMortarRevealKey, ""), out level) && level >= 3)
+                ShowPermanentUpgradeReveal(CrewRole.WeaponSpecialist, level);
         }
 
         void ShowPermanentUpgradeReveal(CrewRole role, int accountLevel)

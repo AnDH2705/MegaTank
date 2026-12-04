@@ -74,7 +74,7 @@ namespace MegaTanks
         public void Equip()
         {if(game==null||game.Deployed||Selected==null)return;bool ok=Selected is TankDefinition h?game.SelectTank(h):game.Equipment.Equip((EquipmentDefinition)Selected,Type,Slot);if(ok){game.UI.RefreshEquipmentArtwork();Refresh();}}
         public void Upgrade(){if(game!=null&&!game.Deployed&&Selected!=null)game.Progression.TryLevelUp(Selected);}
-        public void Ascend(){if(game!=null&&!game.Deployed&&Selected!=null)game.Progression.TryStarUp(Selected);}
+        public void Ascend(){if(game==null||game.Deployed||Selected==null)return;if(!game.Gacha.IsOwned(Selected))game.Gacha.TryUnlock(Selected);else game.Progression.TryStarUp(Selected);Refresh();}
         public void Refresh()
         {
             if(game==null)return;
@@ -112,7 +112,9 @@ namespace MegaTanks
             if (!unlocked)
             {
                 Set("Level Up/Label", "LOCKED");
-                Set("Ascend/Label", "LOCKED");
+                StarButton.interactable=!game.Deployed&&game.Gacha.CanUnlock(Selected);
+                Set("Ascend/Label", supported?(StarButton.interactable?"UNLOCK":state.Fragments+"/"+game.Gacha.Config.unlockFragments):"LOCKED");
+                StarButton.image.sprite=StarButton.interactable?template.yellowButton:template.grayButton;
             }
             DrawStats(state);Find("Back").SetAsLastSibling();
         }

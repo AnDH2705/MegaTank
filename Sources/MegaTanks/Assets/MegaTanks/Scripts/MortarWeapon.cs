@@ -39,12 +39,12 @@ namespace MegaTanks
         public Vector2 LastIntendedTarget { get; private set; }
         public Vector2 LastAimPoint { get; private set; }
         public Vector2 LastLaunchVelocity { get; private set; }
-        public void Configure(MortarArtwork visual, MortarDefinition definition, PlayerProgression progression = null, float crewDamage = 0,float reloadSpeedBonus=0,float accuracyBonus=0,CrewDefinition crewMember=null)
-        { MissileDefinition=null; artwork = visual; Definition = definition; stats = definition.stats.Copy(); stats.reloadSpeed+=Mathf.Max(0,reloadSpeedBonus); stats.accuracy+=Mathf.Max(0,accuracyBonus); if (progression != null) stats.damage = progression.Damage(definition); if(crewMember!=null)crewMember.ApplyWeapon(stats,progression!=null?progression.Get(crewMember).Level:1,progression!=null?progression.Get(crewMember).Stars:0); SkillTier=WeaponSkills.Tier(progression!=null?progression.Get(definition).Stars:0); WeaponSkills.Apply(definition,stats,progression!=null?progression.Get(definition).Stars:0); if(BattleGame.Instance!=null)BattleGame.Instance.ApplyAccessoryWeaponSkills(stats); projectileSprite = definition.projectileSprite; ResetWeapon(); }
-        public void ConfigureMissile(GunArtwork visual,GunDefinition definition,PlayerProgression progression,float reloadBonus,float accuracyBonus,CrewDefinition crew)
+        public void Configure(MortarArtwork visual, MortarDefinition definition, PlayerProgression progression = null, float crewDamage = 0,float reloadSpeedBonus=0,float accuracyBonus=0,CrewDefinition crewMember=null,PlayerTech tech=null)
+        { MissileDefinition=null; artwork = visual; Definition = definition; stats = definition.stats.Copy(); stats.reloadSpeed+=Mathf.Max(0,reloadSpeedBonus); stats.accuracy+=Mathf.Max(0,accuracyBonus); if (progression != null) stats.damage = progression.Damage(definition); if(crewMember!=null)crewMember.ApplyWeapon(stats,progression!=null?progression.Get(crewMember).Level:1,progression!=null?progression.Get(crewMember).Stars:0); SkillTier=WeaponSkills.Tier(progression!=null?progression.Get(definition).Stars:0); WeaponSkills.Apply(definition,stats,progression!=null?progression.Get(definition).Stars:0); if(BattleGame.Instance!=null)BattleGame.Instance.ApplyAccessoryWeaponSkills(stats); tech?.ApplyWeapon(stats); projectileSprite = definition.projectileSprite; ResetWeapon(); }
+        public void ConfigureMissile(GunArtwork visual,GunDefinition definition,PlayerProgression progression,float reloadBonus,float accuracyBonus,CrewDefinition crew,PlayerTech tech=null)
         {
             if(MissileLauncher==null)MissileLauncher=gameObject.AddComponent<AutoTurret>();
-            MissileLauncher.enabled=false;MissileLauncher.BindArtwork(visual);MissileLauncher.Configure(definition,progression,0,reloadBonus,accuracyBonus,crew);
+            MissileLauncher.enabled=false;MissileLauncher.BindArtwork(visual);MissileLauncher.Configure(definition,progression,0,reloadBonus,accuracyBonus,crew,tech);
             MissileDefinition=definition;stats=JsonUtility.FromJson<MortarStats>(JsonUtility.ToJson(MissileLauncher.Stats));
         }
         public void ResetWeapon()
@@ -94,6 +94,35 @@ namespace MegaTanks
             else member.ApplyWeapon(stats, state.Level, state.Stars);
         }
 
+        public static bool TryTargetedShot(Vector2 origin, EnemyEntity target, MortarStats tuning, float scatter,
+            out Vector2 intended, out Vector2 aim, out Vector2 launch, out float flightTime)
+        {
+            intended = aim = launch = Vector2.zero; flightTime = 0;
+            float angle = Mathf.Clamp(tuning.launchAngle, 46, 85), gravity = Mathf.Max(.1f, tuning.gravity);
+            // Include scatter in the flight-time solve. Solve for first ground contact at the shell's lower edge.
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                float time = 0;
+                for (int i = 0; i < 40; i++)
+                {
+                    Vector2 predicted = target.PredictPosition(time);
+                    float height = Mathf.Abs(predicted.y - BattleGame.GroundHeight);
+                    float radius = Mathf.Max(0, tuning.fullDamageRadius);
+                    if (height > radius) return false;
+                    float horizontalRadius = Mathf.Sqrt(Mathf.Max(0, radius * radius - height * height));
+                    // Leave room for simulation-step timing; the primary must fit inside the full circle, not just its X extent.
+                    float offset = attempt == 0 ? Mathf.Clamp(scatter, -horizontalRadius * .9f, horizontalRadius * .9f) : 0;
+                    intended = new Vector2(predicted.x, BattleGame.GroundHeight);
+                    aim = intended + Vector2.right * offset;
+                    if (!TryHighArc(origin, aim + Vector2.up * Projectile2D.HeavyCollisionRadius, angle, gravity, out launch, out flightTime)) return false;
+                    if (Mathf.Abs(flightTime - time) < .0001f) break;
+                    time = Mathf.Lerp(time, flightTime, .5f);
+                }
+                if (Vector2.Distance(aim, target.PredictPosition(flightTime)) <= tuning.fullDamageRadius) return true;
+            }
+            return false;
+        }
+
         void Update()
         {
             var game = BattleGame.Instance;
@@ -102,22 +131,11 @@ namespace MegaTanks
             cooldown = Mathf.Max(0, cooldown - Time.deltaTime);
             if (cooldown > 0 || Ammo <= 0) return;
             Vector2 origin = artwork.Muzzle.position;
-            var target = game.FindMortarTarget(origin, stats.range, stats.halfDamageRadius);
+            var target = game.FindMortarTarget(origin, stats.range, stats.halfDamageRadius, stats.fullDamageRadius);
             if (target == null) return;
-            float angle = Mathf.Clamp(stats.launchAngle, 46, 85), gravity = Mathf.Max(.1f, stats.gravity);
-            Vector2 aim = target.transform.position;
-            // Lead the formation's motion before sampling scatter once for this shot.
-            for (int i = 0; i < 8; i++)
-            {
-                if (!TryHighArc(origin, aim, angle, gravity, out _, out float time)) return;
-                float predictedX = target.transform.position.x;
-                if (target.Velocity.x < 0) predictedX = Mathf.Max(target.StoppingX, predictedX + target.Velocity.x * time);
-                else if (target.Velocity.x > 0) predictedX = Mathf.Min(target.StoppingX, predictedX + target.Velocity.x * time);
-                aim = new Vector2(predictedX, target.Kind == EnemyKind.Ground ? BattleGame.GroundHeight : target.transform.position.y);
-            }
-            LastIntendedTarget = aim;
-            aim.x += SampleDeviation(stats.deviation);
-            if (!TryHighArc(origin, aim, angle, gravity, out Vector2 launch, out _)) return;
+            if (!TryTargetedShot(origin, target, stats, SampleDeviation(stats.deviation), out Vector2 intended, out Vector2 aim, out Vector2 launch, out _)) return;
+            float gravity = Mathf.Max(.1f, stats.gravity);
+            LastIntendedTarget = intended;
             LastAimPoint = aim; LastLaunchVelocity = launch;
             if(!game.PreserveNormalAmmo())Ammo--; ShotsFired++;BattleSalvosFired++;
             cooldown=game.SkillReloadDuration(CrewRole.WeaponSpecialist,BattleSalvosFired,stats.EffectiveReloadTime);

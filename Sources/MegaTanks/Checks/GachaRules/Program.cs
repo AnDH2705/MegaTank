@@ -1,0 +1,1 @@
+MegaTanks.Editor.GachaRuleChecks.Run();

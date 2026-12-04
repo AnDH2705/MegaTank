@@ -1121,6 +1121,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   stats:
+    criticalBonusMultiplier: 1
     armor: 3
     evasion: 0
     criticalChanceReduction: 0
@@ -1133,7 +1134,7 @@ MonoBehaviour:
     evasionGrow: 0
     criticalChanceReductionGrow: 0
     criticalDamageReductionGrow: 0
-    baseSpeed: 1.1
+    baseSpeed: 0.8
     baseSpeedGrow: 0
     advanceInsideRange: {x: 0, y: 0}
     advanceInsideRangeGrow: {x: 0, y: 0}
@@ -1193,6 +1194,7 @@ MonoBehaviour:
   releaseDistance: 3
   shell: {fileID: 150714422047197812}
   dog:
+    criticalBonusMultiplier: 1
     armor: 0
     evasion: 5
     criticalChanceReduction: 0

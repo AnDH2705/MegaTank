@@ -12,15 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 659a8319414b40d1be05f2f1070e1c5f, type: 3}
   m_Name: Stage7
   m_EditorClassIdentifier: 
+  playerOnboarding: 0
+  onboardingLesson: 0
+  firstClearAccountExperience: 0
+  completeAfterRescuing: {fileID: 0}
   stageName: Stage 7
   stageNumber: 7
-  stageDifficulty: 60
+  stageDifficulty: 30
   backgroundId: 
   spawnableEnemies:
   - {fileID: 1739948587163343259, guid: bcd6c8d21d2f1bb4b8f954ae00edf34a, type: 3}
   - {fileID: 1044248449838714769, guid: 3b507aaf765a67b48ae65ee7a1d7b791, type: 3}
   - {fileID: 4251595565385478542, guid: b2fa2674db874fd0bf482d9d558cae49, type: 3}
-  - {fileID: 9160034688147613997, guid: 79fcb1717d159fc41b072b4591b5eb4c, type: 3}
   - {fileID: 3643522347934908431, guid: 6d9d4ebd17232f44389846a54e2637cc, type: 3}
   boss:
     template: {fileID: 11400000, guid: 880d4f0610d20bb43954666ff0a4c977, type: 2}
@@ -72,6 +75,29 @@ MonoBehaviour:
   repairWeight: 12
   randomWeight: 11
   shopWeight: 10
+  eventMode: 0
+  fixedEvents: []
+  randomEvents:
+  - type: 0
+    crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
+  - type: 1
+    crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
+  - type: 2
+    crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
+  - type: 4
+    crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
+  - type: 5
+    crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
   waveBreakSeconds: 1.25
   randomizeSeed: 1
   seed: 10427

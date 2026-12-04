@@ -16,11 +16,16 @@ MonoBehaviour:
   displayName: Heavy Tank
   artworkPrefab: {fileID: 5669496337232274860, guid: 899865886f9c61e4fad1444be6996cb2, type: 3}
   armorSlots: 2
+  startingLevel: 1
+  mainGunUnlockLevel: 1
+  subGunUnlockLevel: 2
+  specialWeaponUnlockLevel: 3
   stats:
+    criticalBonusMultiplier: 1
     armor: 2
     evasion: 0
     criticalChanceReduction: 0
     criticalDamageReduction: 0
     maxHull: 300
-    advanceSpeed: 0.5
+    advanceSpeed: 0.6
     scale: 0.75

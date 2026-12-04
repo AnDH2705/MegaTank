@@ -12,15 +12,21 @@ namespace MegaTanks
         public TentType type;
         [Tooltip("Crew member for Rescue Crew. Leave empty to draw from the crew catalog.")]
         public CrewDefinition crew;
+        [Min(0), Tooltip("Ground enemies removed from each regular wave before this fixed event.")]
+        public int groundEnemyReduction;
+        [Min(0), Tooltip("Flying enemies removed from each regular wave before this fixed event.")]
+        public int flyingEnemyReduction;
     }
 
     public sealed class StageDefinition : ScriptableObject
     {
-        [Tooltip("Teach cannon upgrades, slot unlocks and crew rescue on the first completion.")]
+        [Tooltip("Run the dedicated crew and slot introduction on every attempt.")]
         public bool playerOnboarding;
         public OnboardingLesson onboardingLesson;
         [Min(0), Tooltip("Override first-clear account XP. Zero uses the stage default.")]
         public int firstClearAccountExperience;
+        [Tooltip("Plays one final battle after this crew member is rescued and aboard, then completes the stage.")]
+        public CrewDefinition completeAfterRescuing;
         public int OnboardingRounds => onboardingLesson == OnboardingLesson.MachineGun ? 4 : 2;
         public string stageName = "Stage 1";
         [Min(1)] public int stageNumber = 1;
@@ -49,7 +55,7 @@ namespace MegaTanks
         public CurrencyRewards FirstCompletionRewards => new CurrencyRewards(RewardValue(firstClearPartsBase,firstClearResourcesPerStage),RewardValue(firstClearPetFoodBase,firstClearResourcesPerStage),Mathf.Max(0,firstClearGems));
         int RewardValue(int initial,int step) => checked(Mathf.Max(0,initial) + (Mathf.Max(1,stageNumber)-1)*Mathf.Max(0,step));
         [Header("Stage length")]
-        [Min(3), Tooltip("Number of battles including the opening battle and final boss. Tent stops do not count as rounds.")]
+        [Min(2), Tooltip("Number of battles, including the final boss for regular stages. Introduction stages use their authored battle count. Tent stops do not count as rounds.")]
         public int rounds = 5;
         [Header("Encounter weights")]
         [Min(0)] public int battleWeight = 45;

@@ -40,23 +40,32 @@ namespace MegaTanks
             Image(upgradePadlock, "Keyhole", null, Ink, 31, 47, 10, 22);
             slotLock = Label(upgradeOverlay, "Slot lock", "", 0, 0, 360, 44, 26, TextAnchor.MiddleCenter);
             slotLock.color = Gold;
-            var panel = Image(upgradeOverlay, "Upgrade panel", null, new Color(Ink.r, Ink.g, Ink.b, 1), 1060, 235, 790, 535);
-            upgradeTitle = Label(panel.transform, "Title", "", 40, 25, 710, 90, 34);
+            var panel = Image(upgradeOverlay, "Upgrade panel", null, Color.white, 1000, 215, 850, 640);
+            PopupVisualStyle.Frame(panel);
+            var badge=Image(panel.transform,"Duration badge",null,Gold,210,-24,430,68);
+            PopupVisualStyle.Frame(badge,true,false);
+            upgradeTitle = Label(panel.transform, "Title", "", 50, 65, 750, 100, 44,TextAnchor.MiddleCenter);
             upgradeTitle.horizontalOverflow = HorizontalWrapMode.Wrap;
-            upgradeLevel = Label(panel.transform, "Level", "", 40, 125, 710, 55, 40);
+            upgradeLevel = Label(panel.transform, "Level", "", 60, 170, 730, 55, 34,TextAnchor.MiddleCenter);
             upgradeLevel.color = Gold;
-            upgradeIcon = Image(panel.transform, "Weapon icon", null, Color.white, 40, 205, 140, 140);
-            upgradeDescription = Label(panel.transform, "Description", "", 215, 205, 525, 140, 28);
+            var slot=Image(panel.transform,"Weapon display frame",null,Gold,55,255,235,225);
+            PopupVisualStyle.Frame(slot,true,false);
+            upgradeIcon = Image(panel.transform, "Weapon icon", null, Color.white, 78, 275, 190, 182);
+            upgradeDescription = Label(panel.transform, "Description", "", 330, 260, 450, 210, 30);
+            upgradeDescription.fontStyle=FontStyle.BoldAndItalic;
             upgradeDescription.horizontalOverflow = HorizontalWrapMode.Wrap;
-            upgradeCaption = Label(panel.transform, "Duration", "", 40, 365, 710, 55, 24);
-            upgradeCaption.color = Gold;
-            var action = Image(panel.transform, "Continue", null, Gold, 390, 445, 360, 60);
+            upgradeCaption = Label(badge.transform, "Duration", "", 15, 10, 400, 45, 25,TextAnchor.MiddleCenter);
+            upgradeCaption.color = Ink;
+            var action = Image(panel.transform, "Continue", null, Gold, 55, 515, 740, 83);
+            PopupVisualStyle.Frame(action,true,false);
             action.raycastTarget = true;
             upgradeButton = action.gameObject.AddComponent<Button>();
             upgradeButton.targetGraphic = action;
             upgradeButton.onClick.AddListener(() => BattleGame.Instance.ContinueUpgradeReveal());
-            upgradeButtonLabel = Label(action.transform, "Label", "", 0, 0, 360, 60, 27, TextAnchor.MiddleCenter);
+            upgradeButtonLabel = Label(action.transform, "Label", "", 25, 10, 690, 63, 30, TextAnchor.MiddleCenter);
             upgradeButtonLabel.color = Ink;
+            PopupVisualStyle.Typography(upgradeTitle,true);PopupVisualStyle.Typography(upgradeLevel,true);
+            PopupVisualStyle.Typography(upgradeCaption);PopupVisualStyle.Typography(upgradeButtonLabel);
             upgradeOverlay.gameObject.SetActive(false);
         }
 
@@ -85,9 +94,9 @@ namespace MegaTanks
             bool newSlot = !string.IsNullOrEmpty(weapon);
             var member = game.ActiveCrew(game.UpgradeRole);
 
-            upgradeTitle.text = permanent ? weapon + (game.UpgradeRole == CrewRole.Commando ? "" : " SLOT") + " PERMANENTLY UNLOCKED"
+            upgradeTitle.text = permanent ? weapon + " SLOT PERMANENTLY UNLOCKED"
                 : ready ? weapon + " READY"
-                : offer ? "TEMPORARY TANK UPGRADE"
+                : offer ? newSlot ? weapon + (game.UpgradeRole == CrewRole.Commando ? " SLOT" : "") + " UNLOCKED!" : "TANK LEVEL UP!"
                 : opening ? "OPENING " + (newSlot ? weapon + " SLOT" : "TANK UPGRADE")
                 : newSlot ? weapon + " SLOT OPEN" : "TANK LEVEL INCREASED";
             upgradeLevel.text = permanent ? "ACCOUNT LEVEL " + game.UpgradeToLevel
@@ -97,13 +106,12 @@ namespace MegaTanks
             upgradeDescription.text = permanent ? "Available from the start of future stages."
                 : ready ? (member != null ? member.displayName : "Your crew") + " is manning the " + weapon + ".\nReady to fight with the tank."
                 : !newSlot ? "Your tank gains one level for the rest of this stage."
-                : game.UpgradeRole == CrewRole.Commando ? "Opens the frontline position.\nOlive will join the fight."
-                : offer ? "Opens the " + weapon + " slot and equips its default weapon for this stage."
+                : game.UpgradeRole == CrewRole.Commando ? "Opens the commando's slot.\nOlive will join the fight."
+                : offer ? "Unlock the " + weapon.ToLowerInvariant() + " slot and equip the default weapon."
                 : "Default " + weapon + " equipped.\n" + (member == null ? "Crew needed to fire." : "Crew ready to fire.");
-            upgradeCaption.text = permanent ? game.OnboardingMember(game.UpgradeRole).displayName.ToUpperInvariant() + " JOINED YOUR CREW"
-                : ready ? "MANNED AND READY TO FIRE"
-                : "LASTS UNTIL THIS STAGE ENDS";
-            upgradeButtonLabel.text = offer ? "APPLY UPGRADE" : opening ? "UNLOCKING..." : "CONTINUE";
+            upgradeCaption.text = permanent ? "PERMANENT UNLOCK"
+                : ready ? "CREW READY" : "THIS STAGE ONLY";
+            upgradeButtonLabel.text = offer ? newSlot && game.UpgradeRole!=CrewRole.Commando ? "EQUIP " + weapon + " & CONTINUE" : "APPLY UPGRADE & CONTINUE" : opening ? "UNLOCKING..." : "CONTINUE";
             upgradeButton.interactable = !opening;
             upgradeIcon.sprite = permanentSlotIcon.sprite = game.UpgradeIcon;
             upgradeIcon.gameObject.SetActive(upgradeIcon.sprite != null);

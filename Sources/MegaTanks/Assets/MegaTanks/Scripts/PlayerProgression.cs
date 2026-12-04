@@ -114,6 +114,26 @@ namespace MegaTanks
             var e = Find(definition); e.fragments -= ProgressionRules.StarCost(e.stars); e.stars++;
             SavePending(); PlayerPrefs.Save(); Changed?.Invoke(); return true;
         }
+        internal string PreferenceKey => saveKey;
+        internal string SnapshotWithFragments(IReadOnlyDictionary<Object, int> changes)
+        {
+            var copy = entries.ToDictionary(pair => pair.Key, pair => new Entry { id = pair.Value.id, level = pair.Value.level, stars = pair.Value.stars, fragments = pair.Value.fragments });
+            foreach (var change in changes)
+            {
+                if (!owned.TryGetValue(change.Key, out var id)) throw new ArgumentException("Unknown fragment unit.");
+                if (!copy.TryGetValue(id, out var entry)) copy.Add(id, entry = new Entry { id = id });
+                long value = (long)entry.fragments + change.Value;
+                if (value < 0 || value > int.MaxValue) throw new InvalidOperationException("Invalid fragment balance.");
+                entry.fragments = (int)value;
+            }
+            return JsonUtility.ToJson(new SaveData { entries = copy.Values.OrderBy(e => e.id).ToList() });
+        }
+        internal void ReloadAfterGacha()
+        {
+            entries.Clear();
+            foreach (var entry in JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(saveKey)).entries) entries.Add(entry.id, entry);
+        }
+        internal void NotifyGachaChanged() => Changed?.Invoke();
         void SavePending() => PlayerPrefs.SetString(saveKey, JsonUtility.ToJson(new SaveData { entries = entries.Values.OrderBy(e => e.id).ToList() }));
         public static float BaseDamage(Object definition) => definition is GunDefinition gun ? gun.stats.damage : definition is MortarDefinition mortar ? mortar.stats.damage : definition is CrewDefinition crew ? crew.stats.damage.value : 0;
         public float Damage(Object definition)

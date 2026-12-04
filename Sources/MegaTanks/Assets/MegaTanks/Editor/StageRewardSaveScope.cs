@@ -11,7 +11,7 @@ namespace MegaTanks.Editor
         readonly HashSet<string> existed=new HashSet<string>();
         public StageRewardSaveScope(params string[] additionalKeys)
         {
-            foreach(string key in new[]{PlayerWallet.DefaultSaveKey,PlayerProgression.DefaultSaveKey,StageCompletionRewards.DefaultSaveKey,PlaytestResources.SaveKey,PlaytestResources.ArmorSaveKey,PlayerCrew.DefaultSaveKey}.Concat(additionalKeys))
+            foreach(string key in new[]{PlayerWallet.DefaultSaveKey,PlayerProgression.DefaultSaveKey,StageCompletionRewards.DefaultSaveKey,PlaytestResources.SaveKey,PlaytestResources.ArmorSaveKey,PlayerCrew.DefaultSaveKey,CanvasGameUI.SelectedStageSaveKey,BattleGame.PendingMortarRevealKey}.Concat(additionalKeys))
             {if(PlayerPrefs.HasKey(key))existed.Add(key);values[key]=PlayerPrefs.GetString(key,"");}
         }
         public void Dispose()

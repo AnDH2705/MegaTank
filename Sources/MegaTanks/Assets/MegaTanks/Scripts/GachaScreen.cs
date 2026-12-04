@@ -1,0 +1,99 @@
+using System;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace MegaTanks
+{
+    public sealed class GachaScreen : MonoBehaviour
+    {
+        public GameObject panel;
+        public Button launcher, close, equipmentTab, crewTab, single, multi;
+        public Text title, balance, pity, wishlistStatus, rates, message, singleLabel, multiLabel;
+        public Button[] wishButtons;
+        public Text[] wishLabels, rewardLabels;
+        public Image[] rewardIcons;
+        BattleGame game;
+        string gachaId = "equipment";
+        public bool IsOpen => panel.activeSelf;
+        public void Bind(BattleGame owner, Transform home)
+        {
+            game = owner;
+            launcher.transform.SetParent(home, false);
+            launcher.onClick.AddListener(Open);
+            close.onClick.AddListener(Hide);
+            equipmentTab.onClick.AddListener(() => Select("equipment"));
+            crewTab.onClick.AddListener(() => Select("crew"));
+            single.onClick.AddListener(() => Roll(1)); multi.onClick.AddListener(() => Roll(10));
+            for (int i = 0; i < wishButtons.Length; i++) { int index = i; wishButtons[i].onClick.AddListener(() => CycleWish(index)); }
+            game.Gacha.Changed += Refresh;
+            game.Wallet.Changed += Refresh;
+            Hide();
+        }
+        void OnDestroy() { if (game == null) return; game.Gacha.Changed -= Refresh; game.Wallet.Changed -= Refresh; }
+        void Update() { if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Hide(); }
+        public void Open() { if (game.Deployed) return; game.UI.ClosePopup(); transform.SetAsLastSibling(); panel.SetActive(true); ClearResults(); Refresh(); }
+        public void Hide() => panel.SetActive(false);
+        public void Select(string id) { gachaId = id; ClearResults(); Refresh(); }
+        void ClearResults() { foreach (var label in rewardLabels) label.text = ""; foreach (var icon in rewardIcons) icon.gameObject.SetActive(false); message.text = "Select a supply pool, then roll for units or their fragments."; }
+        void Refresh()
+        {
+            if (game == null) return;
+            var service = game.Gacha; var state = service.State(gachaId); var banner = service.Banner(gachaId); var config = service.Config;
+            title.text = gachaId == "crew" ? "CREW RECRUITMENT" : "EQUIPMENT SUPPLY";
+            balance.text = "GEMS  " + game.Wallet.Gems.ToString("N0");
+            bool legendary = banner.units.Any(u => u.rarity == UnitRarity.Legendary);
+            pity.text = "Guaranteed unit in " + (config.unitPity - state.rollsSinceUnit) + " rolls\n" +
+                (legendary ? "Guaranteed Legendary in " + (config.legendaryPity - state.rollsSinceLegendary) + " rolls" : "Legendary rewards unavailable. Pity progress is retained.");
+            var missing = service.MissingClasses(gachaId);
+            wishlistStatus.text = "WISHLIST STEERING  " + config.wishlistChances[state.wishlistLevel] + "%\n" +
+                (missing.Length == 0 ? "Active when a Legendary unit drops" : "Inactive - missing: " + string.Join(", ", missing.Select(ClassLabel)));
+            for (int i = 0; i < wishButtons.Length; i++)
+            {
+                bool exists = i < banner.classes.Length; wishButtons[i].gameObject.SetActive(exists); if (!exists) continue;
+                string classId = banner.classes[i]; var wish = state.wishlist.FirstOrDefault(w => w.classId == classId);
+                wishLabels[i].text = ClassLabel(classId) + "\n" + (wish == null ? "No selection" : Name(service.Definition(wish.unitId)));
+                wishButtons[i].interactable = !game.Deployed && banner.units.Any(u => u.classId == classId && u.rarity == UnitRarity.Legendary);
+                if (!wishButtons[i].interactable) wishLabels[i].text = ClassLabel(classId) + "\nNo Legendary available";
+                wishLabels[i].color = wishButtons[i].interactable ? new Color(.07f,.09f,.13f) : new Color(.85f,.87f,.9f);
+            }
+            var eligible = config.baseTable.Where(o => banner.units.Any(u => u.rarity == o.rarity)).ToArray();
+            float total = eligible.Sum(o => o.weight);
+            rates.text = "CURRENT BASE ODDS (before pity)\n" + string.Join("   |   ", eligible.Select(o => o.rarity + (o.unit ? " unit " : " fragment ") + (o.weight * 100f / total).ToString("0.##") + "%")) +
+                "\nEmpty rarity pools reroll. Duplicate units: " + config.duplicateFragments + " matching fragments. Fragment result: " + config.fragmentAmount + ". Unlock: " + config.unlockFragments + ".";
+            singleLabel.text = "ROLL x1\n" + config.singleCost.ToString("N0") + " GEMS";
+            multiLabel.text = "ROLL x10\n" + config.multiCost.ToString("N0") + " GEMS";
+            single.interactable = !game.Deployed && game.Wallet.Gems >= config.singleCost;
+            multi.interactable = !game.Deployed && game.Wallet.Gems >= config.multiCost;
+            equipmentTab.interactable = gachaId != "equipment"; crewTab.interactable = gachaId != "crew";
+            equipmentTab.GetComponentInChildren<Text>().color = equipmentTab.interactable ? Color.black : Color.white;
+            crewTab.GetComponentInChildren<Text>().color = crewTab.interactable ? Color.black : Color.white;
+        }
+        static string ClassLabel(string id) => id == "MachineGun" ? "Machine gun" : id == "SubGunner" ? "Sub gunner" : id == "WeaponSpecialist" ? "Weapon specialist" : id;
+        static string Name(UnityEngine.Object unit) => unit is CrewDefinition c ? c.displayName : ((EquipmentDefinition)unit).displayName;
+        void CycleWish(int index)
+        {
+            var service = game.Gacha; var banner = service.Banner(gachaId); string classId = banner.classes[index];
+            var choices = banner.units.Where(u => u.rarity == UnitRarity.Legendary && u.classId == classId).ToArray();
+            if (choices.Length == 0) return;
+            var current = service.State(gachaId).wishlist.FirstOrDefault(w => w.classId == classId);
+            int at = Array.FindIndex(choices, u => u.id == current?.unitId);
+            service.SetWishlist(gachaId, classId, at == choices.Length - 1 ? null : choices[at + 1].id);
+        }
+        public void Roll(int count)
+        {
+            if (!game.Gacha.TryRoll(gachaId, count, out var results)) { message.text = "Not enough gems, or rolling is unavailable during battle."; return; }
+            ClearResults();
+            for (int i = 0; i < results.Length; i++)
+            {
+                var result = results[i]; var unit = game.Gacha.Definition(result.unitId);
+                rewardLabels[i].text = result.rarity.ToString().ToUpperInvariant() + "\n" + Name(unit) + "\n" +
+                    (result.unit && !result.duplicate ? "UNLOCKED" : "+" + result.fragments + (result.fragments == 1 ? " fragment" : " fragments") + (result.duplicate ? "\nDuplicate" : ""));
+                rewardIcons[i].sprite = unit is CrewDefinition c ? c.portrait : ((EquipmentDefinition)unit).icon;
+                rewardIcons[i].gameObject.SetActive(rewardIcons[i].sprite != null);
+            }
+            message.text = "Rewards saved. Spend " + game.Gacha.Config.unlockFragments + " matching fragments on a locked unit's UNLOCK button.";
+            Refresh();
+        }
+    }
+}

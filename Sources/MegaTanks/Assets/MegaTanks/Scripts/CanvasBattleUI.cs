@@ -101,7 +101,12 @@ namespace MegaTanks
         UIView Show(UIScreen screen){var v=View(screen);v.gameObject.SetActive(true);return v;}
         void Result(UIScreen screen,string detail)
         {
-            var v=Show(screen);Text(v,"Result Detail",detail);Click(v,"Play Again",()=>game.StartBattle());Click(v,"Result Home",()=>game.ReturnHome());
+            var v=Show(screen);Text(v,"Result Detail",detail);
+            bool returnHomeOnly = screen == UIScreen.Victory && game.Stage.Definition.playerOnboarding;
+            Active(v,"Play Again",!returnHomeOnly);
+            v.Get<Button>("Play Again").interactable=!returnHomeOnly;
+            Click(v,"Play Again",()=>{if(!returnHomeOnly)game.StartBattle();});
+            Click(v,"Result Home",()=>game.ReturnHome());
             if(screen==UIScreen.Victory)DrawStageCompletionRewards();
             if(screen==UIScreen.Defeat)Click(v,"Result Garage",()=>{game.ReturnHome();screenKey="";Refresh();OpenEquipment();});
         }
@@ -129,6 +134,7 @@ namespace MegaTanks
                 if(prefab==null)throw new InvalidOperationException("The field camp needs its event panel.");
                 campCards=Instantiate(prefab,View(UIScreen.Rewards).transform.parent,false).GetComponent<UIView>();
                 campCards.name="Camp Event";
+                PopupVisualStyle.Apply(campCards);
             }
             campCards.gameObject.SetActive(true);
             return campCards;

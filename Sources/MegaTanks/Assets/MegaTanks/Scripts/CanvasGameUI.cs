@@ -8,6 +8,7 @@ namespace MegaTanks
     [RequireComponent(typeof(UICanvasLayout))]
     public sealed partial class CanvasGameUI : MonoBehaviour
     {
+        public const string SelectedStageSaveKey = "MegaTanks.SelectedStage";
         public const string DesignUrl="https://docs.google.com/presentation/d/1wYHK3rKs4jGDTON6XZ8SG-Dip3ueG96ekwUVsSqcGwk/edit";
         [SerializeField] CanvasUISkin skin;
         [SerializeField] EquipmentUISkin equipmentSkin;
@@ -16,6 +17,7 @@ namespace MegaTanks
         public EquipmentUISkin EquipmentSkin=>equipmentSkin;
         public RouteUISkin RouteSkin=>routeSkin;
         BattleGame game;
+        GachaScreen gachaScreen;
         UICanvasLayout layout;
         RectTransform root;
         string popup="",screenKey="";
@@ -45,8 +47,20 @@ namespace MegaTanks
             var ui=FindObjectOfType<CanvasGameUI>();
             if(ui==null)throw new InvalidOperationException("The scene needs the MegaTanksCanvas UI prefab.");
             ui.game=battle;ui.layout=ui.GetComponent<UICanvasLayout>();ui.root=ui.layout.safeArea;
+            PopupVisualStyle.Configure(ui.layout.View(UIScreen.Crew).GetComponent<CrewHtmlScreen>()?.nameLabel);
+            foreach(var screen in new[]{UIScreen.Pause,UIScreen.Defeat,UIScreen.Victory,UIScreen.Rewards,UIScreen.Shop,UIScreen.Service,UIScreen.Reveal,UIScreen.WaveBreak,UIScreen.Settings,UIScreen.LeaveRun})
+                PopupVisualStyle.Apply(ui.layout.View(screen));
             ui.layout.HideScreens();ui.MakePortrait();ui.BindHome();ui.BindHud();ui.BindSettings();ui.BindCurrencies();ui.BindProgression();
-            ui.FitSafeArea();ui.RefreshStage();ui.Refresh();return ui;
+            ui.View(UIScreen.Tech).GetComponent<TechTreeScreen>().Bind(battle, ui.View(UIScreen.Crew).GetComponent<CrewHtmlScreen>()?.nameLabel);
+            int.TryParse(PlayerPrefs.GetString(SelectedStageSaveKey, "1"), out int savedStage);
+            ui.stageIndex = Mathf.Max(0, Array.FindIndex(battle.Frontend?.stages ?? Array.Empty<StageDefinition>(),
+                stage => stage != null && stage.stageNumber == savedStage));
+            var gachaPrefab=Resources.Load<GachaScreen>("GachaScreen");
+            if(gachaPrefab!=null){ui.gachaScreen=Instantiate(gachaPrefab,ui.root);ui.gachaScreen.Bind(battle,ui.View(UIScreen.Home).transform);}
+            ui.FitSafeArea();ui.RefreshStage();ui.Refresh();
+            ButtonSurfaceEffect.DisabledMaterial=ui.layout.View(UIScreen.Crew).GetComponent<CrewHtmlScreen>()?.lockedMaterial;
+            if(ui.GetComponent<CanvasButtonFeedback>()==null)ui.gameObject.AddComponent<CanvasButtonFeedback>();
+            return ui;
         }
         void BindHome()
         {
@@ -74,10 +88,25 @@ namespace MegaTanks
             lastSafe=safe;lastSize=new Vector2(Screen.width,Screen.height);
         }
         public void ChangeStage(int delta){int count=game.Frontend?.stages?.Length??1;stageIndex=Mathf.Clamp(stageIndex+delta,0,Mathf.Max(0,count-1));RefreshStage();}
+        internal void SelectStageAfterIntroduction(StageDefinition completed)
+        {
+            var stages = game.Frontend?.stages;
+            if (stages == null || stages.Length == 0) return;
+            int completedIndex = Array.FindIndex(stages, stage => stage != null && stage.stageNumber == completed.stageNumber);
+            if (completedIndex < 0) return;
+            stageIndex = Mathf.Min(completedIndex + 1, stages.Length - 1);
+            RefreshStage();
+        }
+
         void RefreshStage()
         {
             var v=View(UIScreen.Home);var stages=game.Frontend?.stages;
-            if(stages!=null&&stages.Length>0)game.SelectStage(stages[stageIndex]);
+            if(stages!=null&&stages.Length>0)
+            {
+                game.SelectStage(stages[stageIndex]);
+                PlayerPrefs.SetString(SelectedStageSaveKey, stages[stageIndex].stageNumber.ToString());
+                PlayerPrefs.Save();
+            }
             string title=stages!=null&&stages.Length>0?stages[stageIndex].stageName:"Stage 1";
             Text(v,"Stage Swipe Area/Route Name",title);
             RefreshHomeAccount();
@@ -106,11 +135,13 @@ namespace MegaTanks
             Click(v,"Close Popup",ClosePopup);
             if(value=="Equipment")DrawEquipment();
             else if(value=="Crew"){crewStation=-1;crewSelected=null;crewFilter=0;DrawCrew();}
+            else if(value=="Tech"){Click(v,"Dismiss Backdrop",ClosePopup);v.GetComponent<TechTreeScreen>().Open();}
             else { Click(v,"Dismiss Backdrop",ClosePopup);if(value=="Settings")SyncSettings(); }
             if(value=="Crew"||value=="Equipment")AnimateFrontend(v);
         }
         public void ClosePopup()
         {
+            gachaScreen?.Hide();
             ResetFrontendMotion();
             popup="";if(layout==null)return;
             foreach(var s in new[]{UIScreen.Equipment,UIScreen.Settings,UIScreen.Crew,UIScreen.Tech,UIScreen.LeaveRun})View(s).gameObject.SetActive(false);

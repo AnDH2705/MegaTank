@@ -34,6 +34,9 @@ namespace MegaTanks
         }
 
         // Sum the costs of all preceding levels. Decimal keeps the search exact even above long.MaxValue.
+        internal static long MinimumExperienceForLevel(int level) =>
+            (long)Math.Min(long.MaxValue, ExperienceBeforeLevel(Math.Max(1, level)));
+
         static decimal ExperienceBeforeLevel(int level)
         {
             long preceding = level - 1L;
@@ -79,6 +82,7 @@ namespace MegaTanks
         readonly List<(CrewDefinition member, bool fled)> rescues = new List<(CrewDefinition, bool)>();
         int currentStage;
         long firstAccountExperience;
+        int rescueUnlockLevel;
         CurrencyRewards repeat,bonus;
         bool active,collecting;
         public StageRewardReceipt LastReceipt { get; private set; }
@@ -109,6 +113,7 @@ namespace MegaTanks
             repeat=stage.RepeatCompletionRewards;bonus=stage.FirstCompletionRewards;
             firstAccountExperience = stage.FirstCompletionAccountExperience;
             rescues.Clear();
+            rescueUnlockLevel = 1;
             LastReceipt=null;active=true;
         }
         internal void SaveOnboardingCrew(CrewDefinition[] members, CrewDefinition recruit)
@@ -123,10 +128,13 @@ namespace MegaTanks
                 LastReceipt.crew.Add(new CrewRescueReward { memberId = recruit.id, displayName = recruit.displayName, recruited = true });
         }
 
-        internal void RecordRescue(CrewDefinition member, bool fled)
+        internal void RecordRescue(CrewDefinition member, bool fled, int minimumAccountLevel = 1)
         {
             if (active && LastReceipt == null && crew != null && crew.IsCatalogMember(member))
+            {
                 rescues.Add((member, fled));
+                rescueUnlockLevel = Math.Max(rescueUnlockLevel, minimumAccountLevel);
+            }
         }
 
         void GrantRescues(StageRewardReceipt receipt)
@@ -135,6 +143,7 @@ namespace MegaTanks
             {
                 bool recruited = !crew.IsAvailable(member);
                 if (recruited) crew.UnlockRescuedMember(member);
+                if (!fled) crew.AssignPending(member);
                 if (!fled && !recruited) continue;
 
                 int fragments = !recruited && progression != null && progression.AddFragmentsToPendingSave(member, 1) ? 1 : 0;
@@ -153,6 +162,9 @@ namespace MegaTanks
             if(!active||LastReceipt!=null)return LastReceipt;
             bool first=cleared.Add(currentStage);
             long earnedExperience = first ? Math.Min(firstAccountExperience, long.MaxValue - TotalAccountExperience) : 0;
+            // A rescued introductory crew member must remain usable after temporary levels expire.
+            long rescueExperience = Math.Max(0, PlayerAccountProgress.MinimumExperienceForLevel(rescueUnlockLevel) - TotalAccountExperience);
+            earnedExperience = Math.Max(earnedExperience, rescueExperience);
             TotalAccountExperience += earnedExperience;
             LastReceipt=new StageRewardReceipt{id=Guid.NewGuid().ToString("N"),stageNumber=currentStage,firstClear=first,repeat=repeat,bonus=first?bonus:default,accountExperience=earnedExperience};
             GrantRescues(LastReceipt);

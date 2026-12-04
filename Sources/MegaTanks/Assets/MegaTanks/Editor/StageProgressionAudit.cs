@@ -18,6 +18,40 @@ namespace MegaTanks.Editor
         static int shops, battleStartScraps;
         static float battleCameraOffset, departureX, departureTime;
 
+        public static void CheckHardBattleUnlock()
+        {
+            var definition = ScriptableObject.CreateInstance<StageDefinition>();
+            try
+            {
+                definition.rounds = 10;
+                definition.battleWeight = 0;
+                definition.hardBattleWeight = 100;
+                definition.shopWeight = definition.supplyWeight = definition.repairWeight = definition.randomWeight = 0;
+                foreach (int level in new[] { 1, 2, 3, 4, 5, 6 })
+                for (int seed = 0; seed < 200; seed++)
+                {
+                    foreach (var route in new[] {
+                        StageRoute.GenerateBattleSequence(definition, seed, level),
+                        StageRoute.Generate(definition, seed, level) })
+                    {
+                        bool hasHard = route.rounds.SelectMany(column => column).Any(node => node.type == StageNodeType.HardBattle);
+                        Require(hasHard == (level >= 5), "Hard battles unlock at account level 5 in both route generators.");
+                        Require(route.rounds[0][0].type == StageNodeType.Battle
+                            && route.rounds.Last()[0].type == StageNodeType.Boss, "Level gating preserves the opening battle and final boss.");
+                    }
+                }
+                definition.hardBattleWeight = 0;
+                Require(StageRoute.GenerateBattleSequence(definition, 42, 5).rounds
+                    .SelectMany(column => column).All(node => node.type != StageNodeType.HardBattle),
+                    "Unlocked hard battles still respect stage weights.");
+                Require(StageRoute.GenerateBattleSequence(definition, 42).rounds
+                    .SelectMany(column => column).All(node => node.type != StageNodeType.HardBattle),
+                    "Routes without player progress default to the locked state.");
+                Debug.Log("HARD_BATTLE_LEVEL_GATE_PASS: 2400 routes, levels 1-6, stage weights and endpoints.");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(definition); }
+        }
+
         public static void CaptureCamp() { captureCamp = true; Run(); }
 
         public static void Run()
@@ -35,6 +69,7 @@ namespace MegaTanks.Editor
                     var game = BattleGame.Instance;
                     var definition = UnityEngine.Object.Instantiate(game.Stage.Definition);
                     definition.playerOnboarding = false;
+                    definition.completeAfterRescuing = null;
                     definition.rounds = 7;
                     definition.hardBattleWeight = 0;
                     definition.waveBreakSeconds = .1f;

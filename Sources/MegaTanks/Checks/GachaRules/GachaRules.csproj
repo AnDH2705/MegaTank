@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+ <ItemGroup>
+  <Compile Include="../../Assets/MegaTanks/Scripts/GachaRules.cs" Link="GachaRules.cs" />
+  <Compile Include="../../Assets/MegaTanks/Editor/GachaRuleChecks.cs" Link="GachaRuleChecks.cs" />
+  <Compile Include="Program.cs" />
+ </ItemGroup>
+</Project>

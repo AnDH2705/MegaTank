@@ -46,7 +46,7 @@ namespace MegaTanks
 
         public void BindArtwork(GunArtwork visual) { artwork = visual; artwork.ResetVisual(); }
 
-        public void Configure(GunDefinition definition, PlayerProgression progression = null, float crewDamage = 0,float reloadSpeedBonus=0,float accuracyBonus=0,CrewDefinition crewMember=null)
+        public void Configure(GunDefinition definition, PlayerProgression progression = null, float crewDamage = 0,float reloadSpeedBonus=0,float accuracyBonus=0,CrewDefinition crewMember=null,PlayerTech tech=null)
         {
             Definition = definition;
             displayName = definition.displayName;
@@ -58,6 +58,7 @@ namespace MegaTanks
             SkillTier = WeaponSkills.Tier(progression != null ? progression.Get(definition).Stars : 0);
             WeaponSkills.Apply(definition, stats, progression != null ? progression.Get(definition).Stars : 0);
             if(TankSkillSource)BattleGame.Instance.ApplyAccessoryWeaponSkills(stats);
+            tech?.ApplyWeapon(stats);
             initialDamageBonus = stats.damageBonus;
             ReserveCapacity = Mathf.Max(0, stats.reserveCapacity);
             shotColor = stats.heavyProjectile ? new Color(1, .72f, .28f) : new Color(.34f, .91f, 1);

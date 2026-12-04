@@ -19,15 +19,16 @@ namespace MegaTanks
     public sealed class StageRoute
     {
         public readonly List<List<StageNode>> rounds = new List<List<StageNode>>();
+        public const int HardBattleUnlockLevel = 5;
         public int Seed { get; private set; }
         public StageNode Get(int id) => rounds.SelectMany(round => round).First(node => node.id == id);
-        public static StageRoute GenerateBattleSequence(StageDefinition definition, int seed)
+        public static StageRoute GenerateBattleSequence(StageDefinition definition, int seed, int playerLevel = 1)
         {
             var random = new Random(seed);
             var route = new StageRoute { Seed = seed };
             int count = Math.Max(definition.playerOnboarding ? definition.OnboardingRounds : 3, definition.rounds);
             int regular = Math.Max(0, definition.battleWeight);
-            int hard = Math.Max(0, definition.hardBattleWeight);
+            int hard = playerLevel >= HardBattleUnlockLevel ? Math.Max(0, definition.hardBattleWeight) : 0;
             for (int round = 0; round < count; round++)
             {
                 var type = round == count - 1 ? StageNodeType.Boss
@@ -40,14 +41,14 @@ namespace MegaTanks
             return route;
         }
 
-        public static StageRoute Generate(StageDefinition definition, int seed)
+        public static StageRoute Generate(StageDefinition definition, int seed, int playerLevel = 1)
         {
             var random = new Random(seed);
             var route = new StageRoute { Seed = seed };
             int count = Math.Max(3, definition.rounds), id = 0, lastShopRound = -3;
             // Explicit types preserve the serialized Boss enum value when adding Shop.
             var types = new[] { StageNodeType.Battle, StageNodeType.HardBattle, StageNodeType.Supply, StageNodeType.Repair, StageNodeType.Random, StageNodeType.Shop };
-            int[] weights = { definition.battleWeight, definition.hardBattleWeight, definition.supplyWeight, definition.repairWeight, definition.randomWeight, 0 };
+            int[] weights = { definition.battleWeight, playerLevel >= HardBattleUnlockLevel ? definition.hardBattleWeight : 0, definition.supplyWeight, definition.repairWeight, definition.randomWeight, 0 };
             for (int round = 0; round < count; round++)
             {
                 int nodes = round == 0 || round == count - 1 ? 1 : random.Next(2, 5);

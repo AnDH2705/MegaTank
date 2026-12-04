@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MegaTanks
+{
+    public enum TechStat { HitPoints, Damage, Armor, Accuracy, Evasion }
+
+    [Serializable]
+    public sealed class TechNode
+    {
+        [Tooltip("Permanent save identity. Keep IDs and prerequisite order stable; append new nodes when extending the path.")]
+        public string id;
+        [Min(1)] public int requiredLevel = 1;
+        [Tooltip("-1 uses 100 x required level. Positive values override the price.")]
+        public int partsCost = -1;
+        public TechStat stat;
+        [Min(0)] public float amount = 1;
+        public bool milestone;
+        public int Cost => partsCost == -1
+            ? (requiredLevel > 0 && requiredLevel <= int.MaxValue / 100 ? requiredLevel * 100 : -1)
+            : partsCost > 0 ? partsCost : -1;
+        public string StatName => stat == TechStat.HitPoints ? "HP" : stat == TechStat.Damage ? "DAMAGE" : stat.ToString().ToUpperInvariant();
+        public string Reward => "+" + amount.ToString("0.##") + (stat == TechStat.HitPoints || stat == TechStat.Armor ? " " : "% ") + StatName;
+    }
+
+    [CreateAssetMenu(menuName = "MegaTanks/Progression/Tech Tree")]
+    public sealed class TechTreeDefinition : ScriptableObject
+    {
+        [Tooltip("Ordered path: each node requires the previous entry. Extend with new permanent IDs.")]
+        public List<TechNode> nodes = new List<TechNode>();
+
+        public void Validate()
+        {
+            if (nodes == null || nodes.Count == 0) throw new InvalidOperationException("Tech tree needs at least one node.");
+            var ids = new HashSet<string>();
+            foreach (var node in nodes)
+                if (node == null || string.IsNullOrWhiteSpace(node.id) || !ids.Add(node.id)
+                    || node.requiredLevel < 1 || node.Cost <= 0 || !Enum.IsDefined(typeof(TechStat), node.stat)
+                    || float.IsNaN(node.amount) || float.IsInfinity(node.amount) || node.amount <= 0)
+                    throw new InvalidOperationException("Tech nodes need unique IDs, valid levels, positive costs and finite positive rewards.");
+        }
+
+        public void SetTestDefaults(int count = 100)
+        {
+            nodes.Clear();
+            int regular = 0;
+            for (int level = 1; level <= count; level++)
+            {
+                bool special = level % 10 == 0;
+                TechStat stat = special ? new[] { TechStat.Armor, TechStat.Accuracy, TechStat.Evasion }[(level / 10 - 1) % 3]
+                    : regular++ % 2 == 0 ? TechStat.HitPoints : TechStat.Damage;
+                nodes.Add(new TechNode { id = "tech-" + level.ToString("000"), requiredLevel = level,
+                    stat = stat, amount = stat == TechStat.HitPoints ? 10 : 1, milestone = special });
+            }
+        }
+    }
+}

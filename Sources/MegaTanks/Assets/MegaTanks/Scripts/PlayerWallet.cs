@@ -72,6 +72,14 @@ namespace MegaTanks
             SetBalance(currency, GetBalance(currency) - amount);
             return true;
         }
+        internal string PreferenceKey => saveKey;
+        internal string SnapshotAfterGemSpend(int amount)
+        {
+            if (amount < 0 || !CanAfford(CurrencyType.Gems, amount)) throw new InvalidOperationException("Insufficient gems.");
+            return JsonUtility.ToJson(new SaveData { parts = Parts, petFood = PetFood, gems = Gems - amount });
+        }
+        internal void ReloadAfterGacha() { data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(saveKey)); }
+        internal void NotifyGachaChanged() => Changed?.Invoke();
         void SetBalance(CurrencyType currency, int balance)
         {
             switch (currency)

@@ -14,10 +14,10 @@ namespace MegaTanks.Editor
         static readonly System.Collections.Generic.HashSet<string> revealCaptures = new System.Collections.Generic.HashSet<string>();
         static string revealKey;
         static float revealSince;
-        static bool returnedHome;
+        static bool returnedHome, mortarReturnedHome;
         static int round;
         static int introduction = 1;
-        static bool heavyFirepower, mortarUnlock, mochi, frontline, olive, meleeEnemies, blockedMelee;
+        static bool heavyFirepower, mortarUnlock, mochi, frontline, olive, oliveRescueSeen, meleeEnemies, blockedMelee;
         static bool milo, pip, upgrade;
         static bool previousEnabled;
         static EnterPlayModeOptions previousOptions;
@@ -28,8 +28,10 @@ namespace MegaTanks.Editor
                 "MegaTanks.Equipment.Cannon", "MegaTanks.Equipment.MachineGun", "MegaTanks.Equipment.Mortar",
                 "MegaTanks.Equipment.Armor", "MegaTanks.Equipment.Armor.1", "MegaTanks.Accessory.1", "MegaTanks.Accessory.2");
             PlayerPrefs.DeleteKey(StageCompletionRewards.DefaultSaveKey);
+            PlayerPrefs.DeleteKey(CanvasGameUI.SelectedStageSaveKey);
             PlayerPrefs.DeleteKey(PlayerUnlocks.SaveKey);
             PlayerPrefs.DeleteKey(BattleGame.PendingMachineGunRevealKey);
+            PlayerPrefs.DeleteKey(BattleGame.PendingMortarRevealKey);
             PlayerPrefs.DeleteKey(PlayerCrew.DefaultSaveKey);
             PlayerPrefs.DeleteKey(PlayerProgression.DefaultSaveKey);
             PlayerPrefs.SetString(BattleGame.SelectedTankSaveKey, AssetDatabase.LoadAssetAtPath<TankDefinition>("Assets/MegaTanks/Data/Tanks/HeavyTank.asset").id);
@@ -73,6 +75,17 @@ namespace MegaTanks.Editor
                 var game = BattleGame.Instance;
                 if (game.UpgradeRevealOpen) { CheckUpgradeReveal(game); return; }
                 if (returnedHome) { CheckMachineGunHome(game); return; }
+                if (mortarReturnedHome)
+                {
+                    Require(!game.Deployed && !PlayerPrefs.HasKey(BattleGame.PendingMortarRevealKey),
+                        "Acknowledging the home mortar reveal consumes its saved notice.");
+                    game.ReturnHome();
+                    Require(!game.UpgradeRevealOpen, "The acknowledged mortar notice does not repeat.");
+                    mortarReturnedHome = false;
+                    Debug.Log("MEGATANKS_MORTAR_HOME_REVEAL_OK");
+                    StartIntroduction(game, 3);
+                    return;
+                }
                 Require(EditorApplication.timeSinceStartup < deadline, "Onboarding timed out in " + game.Stage.Mode + " round " + game.Stage.CurrentRoundNumber + " enemies " + game.EnemyCount);
                 Require(game.Hull > 0, "Tutorial must be survivable.");
                 if (introduction > 1) { CheckAdvanced(game); return; }
@@ -131,7 +144,7 @@ namespace MegaTanks.Editor
                     "Victory queues the MG notice for home.");
                 Require(!victory.Get<Text>("Result Detail").text.Contains("PERMANENTLY UNLOCKED"),
                     "Victory keeps the stage reward summary.");
-                game.ReturnHome();
+                CompleteIntroductionReturnHome(game, 1);
                 Require(!game.Deployed && game.PermanentUpgradeReveal && game.UpgradeRevealOpen,
                     "The permanent MG unlock appears on returning home.");
                 returnedHome = true;
@@ -144,10 +157,11 @@ namespace MegaTanks.Editor
             Require(!game.Deployed && !PlayerPrefs.HasKey(BattleGame.PendingMachineGunRevealKey),
                 "Acknowledging the home reveal consumes the pending notice.");
             game.ReturnHome();
-            Require(!game.UpgradeRevealOpen, "The acknowledged MG notice is not repeated.");
-            game.StartBattle();
-            Require(!game.OnboardingActive && game.TankLevel == 2 && game.IsWeaponManned(CrewRole.SubGunner),
-                "The next attempt has the permanent MG and crew.");
+            Require(!game.UpgradeRevealOpen && game.UI.StageIndex == 1 && game.Stage.Definition.stageNumber == 2,
+                "Home retains Stage 2 as the default after the MG reveal.");
+            Require(!game.Crew.IsAvailable(game.Frontend.crew.members.Single(member => member.id == "mochi"))
+                && !game.Crew.IsAvailable(game.Frontend.crew.members.Single(member => member.id == "olive")),
+                "Stage 1 recruits only Ember; Mochi and Olive belong to their own stages.");
             returnedHome = false;
             Debug.Log("MEGATANKS_MG_ONBOARDING_OK");
             StartIntroduction(game, 2);
@@ -164,11 +178,14 @@ namespace MegaTanks.Editor
             if (!overlay.gameObject.activeInHierarchy || Time.unscaledTime - revealSince < .35f) return;
             var button = overlay.Find("Upgrade panel/Continue").GetComponent<Button>();
             var description = overlay.Find("Upgrade panel/Description").GetComponent<Text>();
+            if (game.UpgradeRole == CrewRole.Commando)
+                Require(overlay.Find("Upgrade panel/Title").GetComponent<Text>().text.Contains("COMMANDO'S SLOT"),
+                    "Olive's temporary and permanent unlock popups name the commando's slot.");
             if (revealCaptures.Add(key))
                 ItemProgressionAudit.Capture(game, "Upgrade-Reveal-" + key);
-            if (game.PermanentUpgradeReveal && game.UpgradeRole == CrewRole.SubGunner)
+            if (game.PermanentUpgradeReveal && (game.UpgradeRole == CrewRole.SubGunner || game.UpgradeRole == CrewRole.WeaponSpecialist))
                 Require(!game.Deployed && overlay.parent == game.UI.GetComponent<UICanvasLayout>().View(UIScreen.Home).transform,
-                    "The permanent MG reveal is visible over the home screen.");
+                    "Permanent weapon unlock reveals are visible over the home screen.");
             if (!game.PermanentUpgradeReveal)
             {
                 var position = game.TankCamera.WorldToViewportPoint(game.UpgradeFocusPoint);
@@ -187,7 +204,7 @@ namespace MegaTanks.Editor
             if (game.UpgradeStep == UpgradeRevealStep.Offer)
             {
                 Require(game.TankLevel == game.UpgradeFromLevel, "An offer waits for Apply Upgrade.");
-                Require(overlay.Find("Upgrade panel/Duration").GetComponent<Text>().text.Contains("THIS STAGE"),
+                Require(overlay.Find("Upgrade panel/Duration badge/Duration").GetComponent<Text>().text.Contains("THIS STAGE"),
                     "The temporary duration is explicit before applying.");
                 int before = game.TankLevel;
                 button.onClick.Invoke();
@@ -285,8 +302,13 @@ namespace MegaTanks.Editor
             introduction = number;
             round = 0;
             var stage = AssetDatabase.LoadAssetAtPath<StageDefinition>("Assets/MegaTanks/Data/Stages/Stage" + number + ".asset");
-            game.SelectStage(stage);
-            game.StartBattle();
+            if (number == 3)
+                Require(stage.spawnableEnemies.Any(profile => profile != null && profile.stats.id == TrojanScrapCat.EnemyId),
+                    "Olive's introduction stage includes the Trojan Cat enemy profile.");
+            Require(game.UI.StageIndex == number - 1 && game.Stage.Definition == stage,
+                "Home defaults to the next dedicated introduction stage.");
+            game.UI.Play();
+            if (number == 3) CheckOliveRescueSelection(game);
             Time.timeScale = 8;
             deadline = EditorApplication.timeSinceStartup + 110;
         }
@@ -308,14 +330,44 @@ namespace MegaTanks.Editor
                 if (round == 2)
                     Require(mortarLesson ? game.IsWeaponManned(CrewRole.WeaponSpecialist) : CrewAt(game, CrewRole.Commando) != null,
                         "The final wave uses the newly introduced crew member.");
+                if (!mortarLesson && round == 2)
+                    Require(game.Stage.IsRescueFinalBattle && game.Stage.Route.rounds.Count == 2
+                        && game.Stage.Current.next.Count == 0 && game.StageRewards.LastReceipt == null,
+                        "Olive joins exactly one final Trojan Cat wave before stage rewards are granted.");
                 Debug.Log("ONBOARDING_STAGE " + introduction + " ROUND " + round);
             }
 
             if (mortarLesson && game.TankLevel == 3 && CrewAt(game, CrewRole.WeaponSpecialist) == null)
             {
+                if (!mortarUnlock)
+                {
+                    var picker = typeof(BattleGame).GetMethod("PickRescueCrew", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    for (int seed = 0; seed < 32; seed++)
+                    {
+                        var rescued = (CrewDefinition)picker.Invoke(game, new object[] { new System.Random(seed) });
+                        Require(rescued != null && rescued.id == "mochi" && rescued.role == CrewRole.WeaponSpecialist,
+                            "An automatic rescue after the mortar unlock must select the vacant specialist station.");
+                    }
+                    Debug.Log("MEGATANKS_MORTAR_RESCUE_SELECTION_OK");
+                }
                 mortarUnlock = true;
                 Require(!game.Crew.IsAvailable(game.Frontend.crew.members.Single(member => member.role == CrewRole.WeaponSpecialist)),
-                    "The temporary unlock does not recruit Mochi before victory.");
+                    "Mochi is recruited exclusively through Stage 2, after victory.");
+            }
+            if (mortarLesson && game.Stage.CampType == TentType.RescueCrew && game.Stage.Mode == StageMode.ApproachingEvent)
+            {
+                var member = (CrewDefinition)typeof(StageProgression).GetProperty("RescueMember",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(game.Stage);
+                Require(member != null && member.id == "mochi" && member.role == CrewRole.WeaponSpecialist,
+                    "The authored mortar rescue must show Mochi in the cage.");
+            }
+            if (!mortarLesson && game.Stage.CampType == TentType.RescueCrew && game.Stage.Mode == StageMode.ApproachingEvent)
+            {
+                var member = (CrewDefinition)typeof(StageProgression).GetProperty("RescueMember",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(game.Stage);
+                Require(member != null && member.id == "olive" && CrewAt(game, CrewRole.Commando) == null && game.TankLevel == 4,
+                    "Olive has a separate rescue stop after unlocking the frontline in the following stage.");
+                oliveRescueSeen = true;
             }
             foreach (var enemy in UnityEngine.Object.FindObjectsOfType<EnemyEntity>())
             {
@@ -342,27 +394,153 @@ namespace MegaTanks.Editor
             Require(game.StageRewards.AccountProgress.Level == introduction + 1, "The introduction permanently advances account unlocks.");
             CrewRole role = mortarLesson ? CrewRole.WeaponSpecialist : CrewRole.Commando;
             Require(new PlayerCrew(game.Frontend.crew).Get(role) == CrewAt(game, role), "The new crew member persists.");
-            Require(victory.Get<Text>("Result Detail").text.Contains(mortarLesson ? "MORTAR SLOT" : "FRONTLINE"), "Victory explains the permanent unlock.");
+            Require(mortarLesson
+                ? !victory.Get<Text>("Result Detail").text.Contains("PERMANENTLY UNLOCKED")
+                : victory.Get<Text>("Result Detail").text.Contains("COMMANDO'S SLOT"),
+                "Mortar victory keeps its reward summary; the permanent unlock message waits for Home.");
             if (mortarLesson)
             {
                 Require(game.Unlocks.IsUnlocked(game.StartingLoadout.mortar), "The mortar weapon unlocks on the stage 2 clear.");
-                Require(heavyFirepower && mortarUnlock && mochi && game.Mortar.ShotsFired > 0,
-                    "Mortar lesson includes heavy-firepower dialogue, an unmanned unlock, rescue and live mortar fire.");
+                Require(heavyFirepower && mortarUnlock && mochi && game.IsWeaponManned(CrewRole.WeaponSpecialist)
+                    && game.Mortar.ShotsFired > 0 && round == 2 && game.Wave == 2 && CrewAt(game, CrewRole.Commando) == null,
+                    "Mochi fires the mortar in exactly one post-rescue battle before the stage ends.");
+                Require(!game.UpgradeRevealOpen && PlayerPrefs.HasKey(BattleGame.PendingMortarRevealKey),
+                    "Mortar victory saves a pending notice without showing the permanent unlock popup.");
+                CompleteIntroductionReturnHome(game, 2);
+                Require(game.UpgradeRevealOpen && game.PermanentUpgradeReveal
+                    && game.UpgradeRole == CrewRole.WeaponSpecialist && !game.Deployed,
+                    "The permanent mortar reveal opens after returning Home.");
+                var savedMochi = new PlayerCrew(game.Frontend.crew) { Availability = game.Unlocks.IsUnlocked };
+                Require(savedMochi.Get(CrewRole.WeaponSpecialist)?.id == "mochi"
+                    && game.Unlocks.IsUnlocked(game.StartingLoadout.mortar), "Mochi and her mortar stay unlocked at home.");
+                Debug.Log("MEGATANKS_MOCHI_HOME_OWNERSHIP_OK");
                 Debug.Log("MEGATANKS_MORTAR_ONBOARDING_OK");
-                StartIntroduction(game, 3);
+                mortarReturnedHome = true;
             }
             else
             {
-                Require(frontline && olive && meleeEnemies && blockedMelee && game.Commando.MeleeAttacks > 0,
+                Require(frontline && olive && oliveRescueSeen && meleeEnemies && blockedMelee && game.Commando.MeleeAttacks > 0,
                     "Frontline lesson includes both dialogue moments, real melee attackers and Olive fighting them.");
+                Require(game.Wave == 2 && game.Stage.IsRescueFinalBattle,
+                    "The stage ends immediately after Olive fights the post-rescue Trojan Cat wave.");
+                CompleteIntroductionReturnHome(game, 3);
+                game.UI.Play();
+                Require(!game.OnboardingActive && game.Stage.Definition.stageNumber == 4
+                    && game.TankLevel == 4 && game.Crew.Get(CrewRole.Commando) != null,
+                    "Stage 4 starts with all three permanent crew and slot unlocks.");
                 game.ReturnHome();
-                game.StartBattle();
-                Require(!game.OnboardingActive && game.TankLevel == 4 && game.Crew.Get(CrewRole.Commando) != null,
-                    "Frontline unlock and crew survive another attempt.");
+                Require(game.UI.StageIndex == 3, "Leaving an unfinished stage does not advance selection.");
+                CheckDedicatedMissionReplays(game);
                 CheckLaterUnlocks(game);
                 Debug.Log("MEGATANKS_ONBOARDING_OK");
                 Finish(0);
             }
+        }
+
+        static void CheckOliveRescueSelection(BattleGame game)
+        {
+            var resolve = typeof(BattleGame).GetMethod("ResolveRescueCrew",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var oliveMember = game.Frontend.crew.members.Single(member => member.id == "olive");
+            foreach (var configured in game.Frontend.crew.members.Concat(new CrewDefinition[] { null }))
+            for (int seed = 0; seed < 64; seed++)
+            {
+                var rescueEvent = new StageEvent { type = TentType.RescueCrew, crew = configured };
+                Require(resolve.Invoke(game, new object[] { rescueEvent, new System.Random(seed) }) == (object)oliveMember,
+                    "Olive's mission always selects Olive, including missing or incorrect event crew and every random seed.");
+            }
+        }
+
+        static void CompleteIntroductionReturnHome(BattleGame game, int completedNumber)
+        {
+            var victory = game.UI.GetComponent<UICanvasLayout>().View(UIScreen.Victory);
+            Require(!victory.Get<Button>("Play Again").gameObject.activeSelf
+                && !victory.Get<Button>("Play Again").interactable
+                && victory.Get<Button>("Result Home").gameObject.activeInHierarchy,
+                "Introduction victories only allow continuing through Home.");
+            victory.Get<Button>("Play Again").onClick.Invoke();
+            Require(game.Stage.Mode == StageMode.Victory, "The hidden retry action cannot bypass Home.");
+            victory.Get<Button>("Result Home").onClick.Invoke();
+            Require(!game.Deployed && game.UI.StageIndex == completedNumber
+                && game.Stage.Definition.stageNumber == completedNumber + 1
+                && PlayerPrefs.GetString(CanvasGameUI.SelectedStageSaveKey) == (completedNumber + 1).ToString(),
+                "Returning Home selects and saves the next stage.");
+        }
+
+        static void CheckDedicatedMissionReplays(BattleGame game)
+        {
+            var advance = typeof(StageProgression).GetMethod("Advance",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var tickReveal = typeof(BattleGame).GetMethod("TickUpgradeReveal",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var refresh = typeof(CanvasGameUI).GetMethod("Refresh",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            game.UI.ChangeStage(-game.UI.StageIndex);
+            long experienceBefore = game.StageRewards.TotalAccountExperience;
+            foreach (int stageNumber in new[] { 1, 2, 3 })
+            {
+                game.UI.Play();
+                Require(game.OnboardingActive && game.Stage.Definition.stageNumber == stageNumber,
+                    "Replaying an introduction retains its dedicated lesson.");
+                string expectedMember = stageNumber == 1 ? "ember" : stageNumber == 2 ? "mochi" : "olive";
+                bool rescueSeen = false;
+                for (int step = 0; step < 128 && game.Stage.Mode != StageMode.Victory; step++)
+                {
+                    if (game.OnboardingDialogueOpen) game.DismissOnboardingDialogue();
+                    else if (game.UpgradeRevealOpen)
+                    {
+                        if (game.UpgradeStep == UpgradeRevealStep.Offer) game.ContinueUpgradeReveal();
+                        if (game.UpgradeStep == UpgradeRevealStep.Opening) tickReveal.Invoke(game, new object[] { 2f });
+                        game.ContinueUpgradeReveal();
+                    }
+                    else if (game.Rewards.IsOpen) game.Rewards.ChooseReward(0);
+                    else if (game.Stage.Mode == StageMode.Combat)
+                    {
+                        if (stageNumber == 1)
+                            Require(CrewAt(game, CrewRole.WeaponSpecialist) == null && CrewAt(game, CrewRole.Commando) == null,
+                                "The Ember mission never introduces Mochi or Olive.");
+                        if (stageNumber == 2)
+                            Require(CrewAt(game, CrewRole.Commando) == null, "The Mochi mission never introduces Olive.");
+                        if (stageNumber == 3)
+                        {
+                            var enemies = UnityEngine.Object.FindObjectsOfType<EnemyEntity>().Where(enemy => enemy.Alive).ToArray();
+                            Require(enemies.Length == 2 && enemies.All(enemy => enemy.Data.id == TrojanScrapCat.EnemyId),
+                                "Both Olive mission battles use two Trojan Cats.");
+                        }
+                        StageProgressionAudit.ClearWave(game, false);
+                    }
+                    else
+                    {
+                        if (game.Stage.Mode == StageMode.ApproachingEvent && game.Stage.CampType == TentType.RescueCrew)
+                        {
+                            var member = (CrewDefinition)typeof(StageProgression).GetProperty("RescueMember",
+                                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(game.Stage);
+                            Require(member?.id == expectedMember, "Each stage rescues only its dedicated crew member.");
+                            rescueSeen = true;
+                        }
+                        advance.Invoke(game.Stage, new object[] { 10f });
+                    }
+                }
+                Require(rescueSeen && game.Stage.Mode == StageMode.Victory
+                    && game.Wave == (stageNumber == 1 ? 4 : 2)
+                    && game.StageRewards.TotalAccountExperience == experienceBefore,
+                    "Dedicated replays finish after their own final wave without awarding duplicate account XP.");
+                if (game.UpgradeRevealOpen)
+                {
+                    tickReveal.Invoke(game, new object[] { 2f });
+                    game.ContinueUpgradeReveal();
+                }
+                refresh.Invoke(game.UI, null);
+                CompleteIntroductionReturnHome(game, stageNumber);
+                if (game.UpgradeRevealOpen)
+                {
+                    tickReveal.Invoke(game, new object[] { 2f });
+                    game.ContinueUpgradeReveal();
+                }
+            }
+            Require(PlayerPrefs.GetString(CanvasGameUI.SelectedStageSaveKey) == "4",
+                "The next stage remains saved after all three introductions.");
+            Debug.Log("MEGATANKS_SEPARATE_MISSIONS_AND_HOME_OK");
         }
 
         static CrewDefinition CrewAt(BattleGame game, CrewRole role) =>

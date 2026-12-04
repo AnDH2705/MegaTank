@@ -281,19 +281,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   stats:
+    criticalBonusMultiplier: 1
     armor: 0
-    evasion: 30
+    evasion: 40
     criticalChanceReduction: 0
     criticalDamageReduction: 0
     id: FlyingEnemyPropeller1
     kind: 1
-    baseHealth: 30
-    baseHealthGrow: 1.5
+    baseHealth: 18
+    baseHealthGrow: 0.9
     armorGrow: 0
     evasionGrow: 1
     criticalChanceReductionGrow: 0
     criticalDamageReductionGrow: 0
-    baseSpeed: 0.8
+    baseSpeed: 1
     baseSpeedGrow: 0
     advanceInsideRange: {x: 0.5, y: 2.5}
     advanceInsideRangeGrow: {x: 0, y: 0}

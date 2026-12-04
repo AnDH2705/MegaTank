@@ -23,6 +23,7 @@ namespace MegaTanks
             {
                 var legacy=box.transform.Find("Text").GetComponent<Text>();legacy.enabled=false;
                 var image=box.GetComponent<Image>();image.sprite=skin.panel;image.type=Image.Type.Sliced;image.color=new Color(.10f,.12f,.16f,1);
+                PopupVisualStyle.Frame(image);
                 popup.Title=popup.Label("Skill Title",reference,14,new Color(1,.85f,.35f));
                 popup.Status=popup.Label("Skill Status",reference,10,Color.white);
                 popup.Body=popup.Label("Skill Description",reference,12,new Color(.94f,.94f,.88f));

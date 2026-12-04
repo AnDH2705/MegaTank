@@ -16,11 +16,16 @@ MonoBehaviour:
   displayName: Medium Tank
   artworkPrefab: {fileID: 83713285497036217, guid: 722be6232e4b1244598ce47959408a8d, type: 3}
   armorSlots: 1
+  startingLevel: 1
+  mainGunUnlockLevel: 1
+  subGunUnlockLevel: 2
+  specialWeaponUnlockLevel: 3
   stats:
+    criticalBonusMultiplier: 1
     armor: 1
     evasion: 0
     criticalChanceReduction: 0
     criticalDamageReduction: 0
-    maxHull: 200
-    advanceSpeed: 0.75
+    maxHull: 250
+    advanceSpeed: 0.8
     scale: 0.75

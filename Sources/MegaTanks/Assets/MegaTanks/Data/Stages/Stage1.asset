@@ -15,6 +15,7 @@ MonoBehaviour:
   stageName: Stage 1
   stageNumber: 1
   playerOnboarding: 1
+  completeAfterRescuing: {fileID: 11400000, guid: 5c05d5d29f13c5b47a90e3251774ff4b, type: 2}
   stageDifficulty: 0
   backgroundId: 
   spawnableEnemies:
@@ -63,7 +64,7 @@ MonoBehaviour:
   firstClearPartsBase: 500
   firstClearPetFoodBase: 500
   firstClearResourcesPerStage: 50
-  rounds: 5
+  rounds: 4
   battleWeight: 45
   hardBattleWeight: 20
   supplyWeight: 12
@@ -72,14 +73,12 @@ MonoBehaviour:
   shopWeight: 10
   eventMode: 1
   fixedEvents:
+  - type: 0
+    crew: {fileID: 0}
   - type: 5
     crew: {fileID: 0}
   - type: 4
     crew: {fileID: 11400000, guid: 5c05d5d29f13c5b47a90e3251774ff4b, type: 2}
-  - type: 5
-    crew: {fileID: 0}
-  - type: 4
-    crew: {fileID: 11400000, guid: 35ef72e115b8b24449d3a1f44950e498, type: 2}
   waveBreakSeconds: 1.25
   randomizeSeed: 1
   seed: 10427

@@ -18,6 +18,7 @@ namespace MegaTanks
         System.Random eventRandom;
         StageEvent campEvent;
         CrewDefinition rescueMember;
+        int rescueFinalBattleRound = -1;
         internal CrewDefinition RescueMember => rescueMember;
         public string EventMessage { get; private set; }
         public StageDefinition Definition => definition;
@@ -32,6 +33,8 @@ namespace MegaTanks
             (Mode == StageMode.ApproachingEvent ? game.CampApproachProgress :
              Mode == StageMode.Advancing ? 1f + game.CampDepartureProgress :
              Mode == StageMode.Reward || Mode == StageMode.Shop || Mode == StageMode.Event || Mode == StageMode.ResolvingEvent ? 1f : 0f);
+        public bool EndsAtCrewRescue => definition.completeAfterRescuing != null;
+        public bool IsRescueFinalBattle => Current != null && Current.round == rescueFinalBattleRound;
         public int EncounterWave { get; private set; }
         public int EncounterWaves => Current != null && Current.EncounterType == StageNodeType.HardBattle ? 3 : 1;
         public CardDefinition FreeServiceCard { get; private set; }
@@ -47,10 +50,11 @@ namespace MegaTanks
         public void EndRun() { game.StageRewards?.EndRun(); game.HideCamp(); Mode = StageMode.Inactive; Current = null; }
         public void BeginRun()
         {
+            rescueFinalBattleRound = -1;
             game.StageRewards.BeginRun(definition);
             game.HideCamp();
             int seed = definition.randomizeSeed ? UnityEngine.Random.Range(0, int.MaxValue) : definition.seed;
-            Route = StageRoute.GenerateBattleSequence(definition, seed);
+            Route = StageRoute.GenerateBattleSequence(definition, seed, game.StageRewards.AccountProgress.Level);
             if (game.OnboardingActive)
             {
                 int count = definition.OnboardingRounds;
@@ -83,6 +87,9 @@ namespace MegaTanks
             {
                 // Boss nodes remain exclusive to the final round; random nodes cannot reveal another random node.
                 node.revealedType = (StageNodeType)UnityEngine.Random.Range(0, 4);
+                if (node.revealedType == StageNodeType.HardBattle
+                    && game.StageRewards.AccountProgress.Level < StageRoute.HardBattleUnlockLevel)
+                    node.revealedType = StageNodeType.Battle;
                 Mode = StageMode.Reveal;
             }
             else BeginEncounter();
@@ -140,21 +147,49 @@ namespace MegaTanks
             {
                 waveBreak = Mathf.Max(.1f, definition.waveBreakSeconds); Mode = StageMode.WaveBreak;
             }
-            else if (Current.EncounterType == StageNodeType.Boss || (game.OnboardingActive && CurrentRoundNumber == definition.OnboardingRounds))
+            else if (Current.round == rescueFinalBattleRound || Current.EncounterType == StageNodeType.Boss || (game.OnboardingActive && !EndsAtCrewRescue && CurrentRoundNumber == definition.OnboardingRounds))
             {
-                Current.completed = true; Mode = StageMode.Victory;
-                game.StageRewards.CompleteRun(game.CompleteOnboarding);
+                CompleteStage();
             }
             else
             {
                 game.ExplainOnboardingBattle();
                 campEvent = SelectCampEvent(Current.round);
                 CampType = campEvent.type;
-                rescueMember = CampType == TentType.RescueCrew ? campEvent.crew ?? game.PickRescueCrew(eventRandom) : null;
+                rescueMember = CampType == TentType.RescueCrew ? game.ResolveRescueCrew(campEvent, eventRandom) : null;
                 Mode = StageMode.ApproachingEvent;
             }
         }
-        StageEvent FixedCampAt(int round) => definition.eventMode == StageEventMode.Fixed && definition.fixedEvents != null
+        void BeginRescueFinalBattle()
+        {
+            int nextRound = Current.round + 1;
+            if (nextRound == Route.rounds.Count)
+                Route.rounds.Add(new List<StageNode> {
+                    new StageNode { id = Current.id + 1, round = nextRound, height = .5f, type = StageNodeType.Battle }
+                });
+            var final = Route.rounds[nextRound][0];
+            final.type = StageNodeType.Battle;
+            final.revealedType = null;
+            final.entered = final.completed = false;
+            final.next.Clear();
+            int remaining = Route.rounds.Count - nextRound - 1;
+            if (remaining > 0) Route.rounds.RemoveRange(nextRound + 1, remaining);
+            Current.next.Clear();
+            Current.next.Add(final.id);
+            rescueFinalBattleRound = nextRound;
+            BeginAdvance();
+        }
+
+        void CompleteStage()
+        {
+            Current.completed = true;
+            game.HideCamp();
+            game.ClearEncounterTransient();
+            Mode = StageMode.Victory;
+            game.StageRewards.CompleteRun(game.CompleteOnboarding);
+        }
+
+        internal StageEvent FixedCampAt(int round) => definition.eventMode == StageEventMode.Fixed && definition.fixedEvents != null
             && round >= 0 && round < definition.fixedEvents.Length ? definition.fixedEvents[round] : null;
 
         internal bool IsScheduledVendor(int round) => FixedCampAt(round)?.type == TentType.Vendor
@@ -163,6 +198,8 @@ namespace MegaTanks
         StageEvent SelectCampEvent(int round)
         {
             if (game.OnboardingActive) return game.OnboardingCamp(round);
+            if (game.IsOliveRescueMission)
+                return new StageEvent { type = TentType.RescueCrew, crew = game.ResolveRescueCrew(null, eventRandom) };
             var fixedCamp = FixedCampAt(round);
             if (fixedCamp != null) return fixedCamp;
             if (IsScheduledVendor(round)) return new StageEvent { type = TentType.Vendor };
@@ -189,6 +226,8 @@ namespace MegaTanks
                     Mode = StageMode.ResolvingEvent;
                     var member = rescueMember;
                     EventMessage = game.BeginCrewRescue(member);
+                    if (game.OnboardingActive && definition.onboardingLesson == OnboardingLesson.Frontline)
+                        game.ShowOnboardingDialogue(CrewRole.Commando, "I'm Olive! I'll hold the frontline and block those melee attackers while you cover me.");
                     eventRemaining = 1.25f;
                     break;
                 case TentType.TemporaryLevelUp:
@@ -235,13 +274,20 @@ namespace MegaTanks
                 if (game.AdvanceCrewRescue(deltaTime) && eventRemaining <= 0)
                 {
                     if (game.UpgradeRevealOpen) return;
-                    if (game.OnboardingActive && definition.onboardingLesson == OnboardingLesson.Mortar
+                    if (EndsAtCrewRescue && CampType == TentType.RescueCrew
+                        && rescueMember == definition.completeAfterRescuing
+                        && game.ActiveCrew(rescueMember.role) == rescueMember)
+                    {
+                        BeginRescueFinalBattle();
+                        return;
+                    }
+                    if (game.OnboardingActive && definition.onboardingLesson != OnboardingLesson.MachineGun
                         && CampType == TentType.TemporaryLevelUp)
                     {
                         game.HideCamp();
-                        campEvent = new StageEvent { type = TentType.RescueCrew, crew = game.OnboardingMember(CrewRole.WeaponSpecialist) };
+                        campEvent = new StageEvent { type = TentType.RescueCrew, crew = game.OnboardingRecruit };
                         CampType = campEvent.type;
-                        rescueMember = campEvent.crew;
+                        rescueMember = game.ResolveRescueCrew(campEvent, eventRandom);
                         Mode = StageMode.ApproachingEvent;
                     }
                     else BeginAdvance();

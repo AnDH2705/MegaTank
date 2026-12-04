@@ -1,0 +1,175 @@
+{
+  "baseTable": [
+    {
+      "rarity": 0,
+      "weight": 40,
+      "unit": false
+    },
+    {
+      "rarity": 1,
+      "weight": 33,
+      "unit": false
+    },
+    {
+      "rarity": 2,
+      "weight": 10,
+      "unit": false
+    },
+    {
+      "rarity": 0,
+      "weight": 8,
+      "unit": true
+    },
+    {
+      "rarity": 1,
+      "weight": 7,
+      "unit": true
+    },
+    {
+      "rarity": 2,
+      "weight": 2,
+      "unit": true
+    }
+  ],
+  "unlockFragments": 20,
+  "banners": [
+    {
+      "gachaId": "equipment",
+      "id": "equipment-standard",
+      "units": [
+        {
+          "rarity": 0,
+          "id": "weapon:5bba7f54361a4b7b945d80b71a62ef8e",
+          "classId": "Cannon"
+        },
+        {
+          "rarity": 0,
+          "id": "weapon:1cbbff209dc84fe5a1281d72f4c39026",
+          "classId": "MachineGun"
+        },
+        {
+          "rarity": 0,
+          "id": "weapon:8de06fffdbd84c79a2bd38aecc64b647",
+          "classId": "MachineGun"
+        },
+        {
+          "rarity": 0,
+          "id": "weapon:weapon.missile-pack.aa",
+          "classId": "Mortar"
+        },
+        {
+          "rarity": 0,
+          "id": "weapon:weapon.missile-pack.at",
+          "classId": "Mortar"
+        },
+        {
+          "rarity": 0,
+          "id": "weapon:d6085aa1276049a8b4a82c6789205c01",
+          "classId": "Mortar"
+        },
+        {
+          "rarity": 0,
+          "id": "armor:armor.basic",
+          "classId": "Armor"
+        },
+        {
+          "rarity": 0,
+          "id": "armor:armor.heavy",
+          "classId": "Armor"
+        },
+        {
+          "rarity": 0,
+          "id": "armor:armor.light",
+          "classId": "Armor"
+        },
+        {
+          "classId": "Accessory",
+          "id": "accessory:accessory.autoloader",
+          "rarity": 0
+        },
+        {
+          "classId": "Accessory",
+          "id": "accessory:accessory.camo-paint",
+          "rarity": 0
+        },
+        {
+          "classId": "Accessory",
+          "id": "accessory:accessory.medikit",
+          "rarity": 0
+        },
+        {
+          "classId": "Accessory",
+          "id": "accessory:accessory.repair-kit",
+          "rarity": 0
+        },
+        {
+          "classId": "Accessory",
+          "id": "accessory:accessory.targeting-computer",
+          "rarity": 0
+        }
+      ],
+      "classes": [
+        "MachineGun",
+        "Cannon",
+        "Mortar",
+        "Armor",
+        "Accessory"
+      ]
+    },
+    {
+      "gachaId": "crew",
+      "id": "crew-standard",
+      "units": [
+        {
+          "rarity": 0,
+          "id": "crew:ember",
+          "classId": "SubGunner"
+        },
+        {
+          "rarity": 0,
+          "id": "crew:milo",
+          "classId": "Gunner"
+        },
+        {
+          "rarity": 0,
+          "id": "crew:mochi",
+          "classId": "WeaponSpecialist"
+        },
+        {
+          "rarity": 0,
+          "id": "crew:olive",
+          "classId": "Commando"
+        },
+        {
+          "rarity": 0,
+          "id": "crew:pip",
+          "classId": "Driver"
+        }
+      ],
+      "classes": [
+        "Gunner",
+        "Driver",
+        "SubGunner",
+        "WeaponSpecialist",
+        "Commando"
+      ]
+    }
+  ],
+  "fragmentAmount": 1,
+  "wishlistChances": [
+    30,
+    40,
+    55,
+    80,
+    100
+  ],
+  "legendaryPity": 60,
+  "duplicateFragments": 20,
+  "singleCost": 200,
+  "multiCost": 1800,
+  "unitPityWeights": [
+    60,
+    40
+  ],
+  "unitPity": 10
+}

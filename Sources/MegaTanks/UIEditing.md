@@ -34,6 +34,12 @@ Everything is under `Assets/MegaTanks/Prefabs/UI`.
 
 ## Live values and moving displays
 
+### Technology screen
+
+The **Tech** prefab contains `TechTreeScreen`, an authored viewport and scroll bar, a selected-node purchase panel, the account-bonus summary, and inactive `Tech Node Template` / `Tech Connection Template` objects. Edit these templates for repeated visuals; runtime creates only the repeated nodes and connections. The screen's `spacing` and `columns` control the connected path layout. Milestone nodes are larger, gold, and outlined; selecting any node shows its level, prerequisite and Parts requirements. Costs, stat rewards and milestone flags come from `Assets/MegaTanks/Resources/TechTree.asset`.
+
+### Other screens
+
 Gameplay updates ammunition, health, scraps, stats, card data, item icons, selected states, and route availability. Those values will change during a run; positions, sizes, fonts, and other authored layout settings are retained.
 
 Ammo/health bars use Image **Fill Amount**, preserving their authored dimensions. **BattleHUD > Hull Anchor** follows the tank; move or resize its Hull/Empty/Bar children to change the health display. **UICanvasLayout > World UI** exposes its world offset and health/damage colors. The Settings vibration switch has editable **On Position** and **Off Position** anchors.
@@ -41,3 +47,9 @@ Ammo/health bars use Image **Fill Amount**, preserving their authored dimensions
 UIView stores references with stable binding IDs. You can rename or reparent existing controls without breaking their bindings. Keep bound objects/components when changing their appearance; deleting a required control requires updating its binding and behavior. Adding decorative Images or labels needs no code.
 
 Existing artwork skin assets remain the source of state-dependent sprites, such as selected equipment slots and route-node states. Their references are exposed on CanvasGameUI. Import/setup commands do not regenerate the authored layouts.
+
+## Gacha screen
+
+`Assets/MegaTanks/Resources/GachaScreen.prefab` contains the Supplies launcher, full-screen roll panel, equipment/crew tabs, five wishlist slots, ten reward cards, pity and inactive-wishlist notices, live odds, and x1/x10 Gem-cost buttons. Runtime instantiates it beneath the Canvas safe area and attaches its launcher to Home. Its `GachaScreen` references are editable in the prefab Inspector. The screen uses the UI layer (5) for rendering and pointer input.
+
+Locked equipment/crew selections show fragment progress toward 20 on the existing Ascend control; once affordable it reads **UNLOCK**. Owned selections continue to use Ascend for stars. Change layout in the authored prefabs; `MegaTanks > Gacha > Install Screen` regenerates only the new gacha prefab.

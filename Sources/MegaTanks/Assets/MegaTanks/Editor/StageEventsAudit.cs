@@ -55,6 +55,7 @@ namespace MegaTanks.Editor
             var stage = UnityEngine.Object.Instantiate(game.Stage.Definition);
             stage.hardBattleWeight = 0;
             stage.playerOnboarding = false;
+            stage.completeAfterRescuing = null;
             var roster = game.Frontend.crew;
             var ember = roster.members.Single(member => member.role == CrewRole.SubGunner);
             var mochi = roster.members.Single(member => member.role == CrewRole.WeaponSpecialist);
