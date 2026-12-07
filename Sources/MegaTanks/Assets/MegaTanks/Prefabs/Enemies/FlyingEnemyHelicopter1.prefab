@@ -1179,8 +1179,8 @@ MonoBehaviour:
     criticalDamageReduction: 0
     id: FlyingEnemyHelicopter1
     kind: 1
-    baseHealth: 30
-    baseHealthGrow: 1.5
+    baseHealth: 15
+    baseHealthGrow: 0.75
     armorGrow: 0
     evasionGrow: 0
     criticalChanceReductionGrow: 0
@@ -1208,10 +1208,10 @@ MonoBehaviour:
       criticalDamage: 0
       damageType: 0
       type: 0
-      damage: 5
-      damageGrow: 0.25
+      damage: 3
+      damageGrow: 0.15
       damageBonusGrow: 0
-      accuracyGrow: 1
+      accuracyGrow: 0
       armorPenetrationGrow: 0.25
       criticalChanceGrow: 0
       criticalDamageGrow: 0

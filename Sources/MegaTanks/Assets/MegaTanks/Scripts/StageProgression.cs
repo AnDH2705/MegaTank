@@ -193,7 +193,7 @@ namespace MegaTanks
         {
             var camp = definition.eventMode == StageEventMode.Fixed && definition.fixedEvents != null
                 && round >= 0 && round < definition.fixedEvents.Length ? definition.fixedEvents[round] : null;
-            return camp?.type == TentType.RescueCrew && !definition.AllowsCrewRescue ? null : camp;
+            return camp != null && !definition.AllowsCampEvent(camp.type) ? null : camp;
         }
 
         internal bool IsScheduledVendor(int round) => FixedCampAt(round)?.type == TentType.Vendor
@@ -210,7 +210,7 @@ namespace MegaTanks
             if (definition.eventMode == StageEventMode.Random)
             {
                 var options = definition.randomEvents?.Where(option => option != null
-                    && (option.type != TentType.RescueCrew || definition.AllowsCrewRescue)).ToArray();
+                    && definition.AllowsCampEvent(option.type)).ToArray();
                 if (options?.Length > 0) return options[eventRandom.Next(options.Length)];
             }
             return new StageEvent { type = (TentType)eventRandom.Next((int)TentType.Vendor) };

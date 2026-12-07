@@ -30,7 +30,11 @@ namespace MegaTanks
         public readonly float Damage;
         public readonly DamageType DamageType;
         public DamageResult(bool hit,bool critical,float damage,DamageType type)
-        {Hit=hit;Critical=critical;Damage=damage;DamageType=type;}
+        {
+            Hit=hit;Critical=critical;
+            // Apply to final results too, so armor, reductions and shields cannot turn a hit into zero HP damage.
+            Damage=hit?Mathf.Max(1,damage):0;DamageType=type;
+        }
     }
     public static class CombatDamage
     {

@@ -108,6 +108,13 @@ namespace MegaTanks
                 detail += "\nTARGET "+(preview.preferredTarget==EnemyKind.Ground?"GROUND ONLY":"AIR ONLY")+" | TURN "+preview.missileTurnRate.ToString("0.#")+"°/s | FLIGHT "+preview.missileLifetime.ToString("0.#")+"s";
             }
             v.Get<Text>("Item Stats").fontSize=selected is GunDefinition guided && guided.stats.homingMissile?16:18;
+            if (selected is GunDefinition main && main.stats.fireMode != GunFireMode.Ballistic)
+            {
+                var preview = (GunStats)combat;
+                detail += "\nBURST " + preview.salvoSize + " | SHOT DELAY " + preview.shotDelay.ToString("0.##") + "s";
+                if (preview.fireMode == GunFireMode.Tesla)
+                    detail += "\nCHAIN " + preview.chainTargets + " jumps / " + preview.chainRange.ToString("0.#") + " range / " + (preview.chainDamageMultiplier * 100).ToString("0") + "% per jump\nOVERLOAD every " + preview.overloadHits + " hits: +" + (preview.overloadDamageMultiplier * 100).ToString("0") + "%";
+            }
             if(selected is ArmorDefinition plate) detail=ArmorDetail(plate);
             if(selected is AccessoryDefinition accessory)detail=AccessoryDetail(accessory);
             Text(v,"Item Stats",game.Unlocks.IsUnlocked(selected)?detail:game.Unlocks.Requirement(selected)+"\n"+detail);var slot=activeSlot??selected.Type;bool compatible=selected.Type==slot;

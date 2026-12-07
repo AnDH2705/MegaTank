@@ -20,7 +20,7 @@ MonoBehaviour:
   stats:
     reloadSpeed: 100
     damageBonus: 0
-    accuracy: 110
+    accuracy: 120
     armorPenetration: 0
     criticalChance: 0
     criticalDamage: 0
@@ -35,6 +35,12 @@ MonoBehaviour:
     gravity: 0.35
     reserveCapacity: 150
     heavyProjectile: 0
+    fireMode: 0
+    chainTargets: 3
+    chainRange: 3
+    chainDamageMultiplier: 0.65
+    overloadHits: 4
+    overloadDamageMultiplier: 1.5
     homingMissile: 0
     missileTurnRate: 240
     missileLifetime: 5

@@ -447,8 +447,8 @@ MonoBehaviour:
     criticalDamageReduction: 0
     id: GroundEnemyTankette
     kind: 0
-    baseHealth: 80
-    baseHealthGrow: 4
+    baseHealth: 40
+    baseHealthGrow: 2
     armorGrow: 0
     evasionGrow: 0
     criticalChanceReductionGrow: 0
@@ -477,10 +477,10 @@ MonoBehaviour:
       damageType: 0
       type: 1
       damage: 15
-      damageGrow: 0.5
+      damageGrow: 0.75
       damageBonusGrow: 0
-      accuracyGrow: 1
-      armorPenetrationGrow: 0.5
+      accuracyGrow: 0
+      armorPenetrationGrow: 0
       criticalChanceGrow: 0
       criticalDamageGrow: 0
       reserveCapacity: 30

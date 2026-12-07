@@ -1128,8 +1128,8 @@ MonoBehaviour:
     criticalDamageReduction: 0
     id: GroundEnemyTrojanCat
     kind: 0
-    baseHealth: 100
-    baseHealthGrow: 5
+    baseHealth: 50
+    baseHealthGrow: 2.5
     armorGrow: 0
     evasionGrow: 0
     criticalChanceReductionGrow: 0
@@ -1201,8 +1201,8 @@ MonoBehaviour:
     criticalDamageReduction: 0
     id: TrojanMeleeDog
     kind: 0
-    baseHealth: 50
-    baseHealthGrow: 2
+    baseHealth: 25
+    baseHealthGrow: 2.5
     armorGrow: 0
     evasionGrow: 0
     criticalChanceReductionGrow: 0

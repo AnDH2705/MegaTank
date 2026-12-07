@@ -36,7 +36,7 @@ namespace MegaTanks.Editor
             Near(CombatDamage.Calculate(new DamageAttack(100,weapon),new UnitDefenseStats{criticalDamageReduction=200},1,1).Damage,120,"Critical reduction must never make a critical weaker than an ordinary hit");
             Require(!CombatDamage.Calculate(new DamageAttack(100,weapon),new UnitDefenseStats{evasion=100},0,0).Hit,"100 evasion must negate 100 accuracy.");
             weapon.armorPenetration=0;
-            Near(CombatDamage.Calculate(new DamageAttack(100,weapon),new UnitDefenseStats{armor=1000},0,0).Damage,0,"Armor must not heal the target");
+            Near(CombatDamage.Calculate(new DamageAttack(100,weapon),new UnitDefenseStats{armor=1000},0,0).Damage,1,"Successful hits must deal at least 1 HP through armor");
             Near(attack.WeaponDamage,120,"In-flight attacks must retain their original bonus snapshot");
             var high=new WeaponCombatStats{accuracy=170,criticalChance=180,damageBonus=150,criticalDamage=250,armorPenetration=150};
             var highDefense=new UnitDefenseStats{evasion=130,criticalChanceReduction=130,criticalDamageReduction=125,armor=100};
@@ -59,6 +59,62 @@ namespace MegaTanks.Editor
             PureCalculations();EditorSceneManager.OpenScene(MegaTanksSetup.ScenePath);
             EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
             EditorApplication.playModeStateChanged+=Entered;EditorApplication.isPlaying=true;
+        }
+        public static void CheckMinimumDamage()
+        {
+            PureCalculations();
+            foreach(DamageType type in Enum.GetValues(typeof(DamageType)))
+            foreach(float baseDamage in new[]{0f,.1f,1f,100f})
+            foreach(float area in new[]{0f,.5f,1f})
+            {
+                var attack=new DamageAttack(baseDamage,new WeaponCombatStats{accuracy=100,damageType=type});
+                var hit=CombatDamage.Calculate(attack,new UnitDefenseStats{armor=1000},0,0,area);
+                Require(hit.Hit&&hit.Damage==1&&hit.DamageType==type,"All successful normal/area hits must retain their type and deal at least 1");
+                var miss=CombatDamage.Calculate(attack,new UnitDefenseStats{evasion=100},0,0,area);
+                Require(!miss.Hit&&miss.Damage==0,"Missed attacks must remain zero damage");
+            }
+            Near(new DamageResult(true,false,.2f,DamageType.Normal).Damage,1,"Fractional final damage floor");
+            Near(new DamageResult(true,false,0,DamageType.Normal).Damage,1,"Fully absorbed final damage floor");
+            Near(new DamageResult(false,false,100,DamageType.Normal).Damage,0,"Miss result cannot carry HP damage");
+            Near(new DamageResult(true,false,1.25f,DamageType.Normal).Damage,1.25f,"Damage above the minimum retains fractions");
+            Debug.Log("MINIMUM_DAMAGE_FORMULA_OK: existing formulas, both damage types, zero/fractional base damage, armor, area scaling, final mitigation and zero-damage misses.");
+        }
+        public static void RunMinimumDamage()
+        {
+            CheckMinimumDamage();
+            var saves=new StageRewardSaveScope();var random=UnityEngine.Random.state;
+            bool previousEnabled=EditorSettings.enterPlayModeOptionsEnabled;var previousOptions=EditorSettings.enterPlayModeOptions;
+            EditorSceneManager.OpenScene(MegaTanksSetup.ScenePath);
+            EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;
+            EditorApplication.playModeStateChanged+=CheckHP;EditorApplication.isPlaying=true;
+            void CheckHP(PlayModeStateChange state)
+            {
+                if(state!=PlayModeStateChange.EnteredPlayMode)return;
+                EditorApplication.playModeStateChanged-=CheckHP;int code=0;
+                try
+                {
+                    var game=BattleGame.Instance;var fixture=UnityEngine.Object.Instantiate(game.Stage.Definition);fixture.playerOnboarding=false;
+                    game.SelectStage(fixture);game.StartBattle();StageProgressionAudit.DisableWeapons(game);
+                    foreach(var enemy in UnityEngine.Object.FindObjectsOfType<EnemyEntity>()){enemy.enabled=false;if(enemy.Weapon!=null)enemy.Weapon.enabled=false;}
+                    var target=Dummy(game,game.TankAimPoint+Vector2.right*12);target.Data.armor=10000;target.Data.evasion=0;
+                    var hit=new DamageAttack(.1f,new WeaponCombatStats{accuracy=10000});var miss=new DamageAttack(100,new WeaponCombatStats{accuracy=0});
+                    float hp=target.Health;var result=target.ReceiveAttack(hit);
+                    Require(result.Hit&&result.Damage==1,"Enemy hit resolves to minimum damage");Near(target.Health,hp-1,"Armored enemy loses one HP");
+                    hp=target.Health;result=target.ReceiveAttack(hit,.5f);Near(target.Health,hp-1,"Half-damage area hit still loses one HP");
+                    hp=target.Health;result=target.ReceiveAttack(miss);Require(!result.Hit,"Zero-accuracy enemy attack must miss");Near(target.Health,hp,"Miss does not damage enemy");
+                    game.BaseTankStats.armor=10000;game.BaseTankStats.evasion=0;
+                    var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+                    typeof(BattleGame).GetField("basicReductionUntil",flags).SetValue(game,float.MaxValue);
+                    typeof(BattleGame).GetField("shieldUntil",flags).SetValue(game,float.MaxValue);
+                    typeof(BattleGame).GetField("shieldHP",flags).SetValue(game,100f);
+                    hp=game.Hull;result=game.ReceiveAttack(hit);
+                    Require(result.Hit&&result.Damage==1,"Post-reduction/shield result retains minimum damage");Near(game.Hull,hp-1,"Shielded armored player loses one HP");
+                    hp=game.Hull;result=game.ReceiveAttack(miss);Require(!result.Hit&&result.Damage==0,"Player miss remains zero");Near(game.Hull,hp,"Miss does not damage player");
+                    game.ReturnHome();Debug.Log("MINIMUM_DAMAGE_HP_OK: actual enemy/player HP, armor, fractional splash, post-armor reduction and shield, and zero-damage misses.");
+                }
+                catch(Exception exception){Debug.LogException(exception);code=1;}
+                finally{UnityEngine.Random.state=random;saves.Dispose();EditorSettings.enterPlayModeOptionsEnabled=previousEnabled;EditorSettings.enterPlayModeOptions=previousOptions;EditorApplication.Exit(code);}
+            }
         }
         static void Entered(PlayModeStateChange state)
         {

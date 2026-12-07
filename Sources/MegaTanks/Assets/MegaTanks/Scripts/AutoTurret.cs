@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace MegaTanks
 {
-    public sealed class AutoTurret : MonoBehaviour
+    public sealed partial class AutoTurret : MonoBehaviour
     {
         string displayName = "MG / AA";
         GunStats stats = new GunStats();
@@ -41,7 +41,7 @@ namespace MegaTanks
         public int BattleBulletsFired { get; private set; }
         public int BattleSalvosFired { get; private set; }
         public int NormalBulletsFired { get; private set; }
-        public void ResetBattleSkills() { BattleBulletsFired=NormalBulletsFired=0; BattleSalvosFired=0; shotsRemaining=0; freeShotsRemaining=0; }
+        public void ResetBattleSkills() { BattleBulletsFired=NormalBulletsFired=0; BattleSalvosFired=0; shotsRemaining=0; freeShotsRemaining=0; ResetTesla(); }
         Color shotColor;
 
         public void BindArtwork(GunArtwork visual) { artwork = visual; artwork.ResetVisual(); }
@@ -115,19 +115,23 @@ namespace MegaTanks
                 || (this == game.Mortar?.MissileLauncher && !game.IsWeaponManned(CrewRole.WeaponSpecialist)))
             {
                 if (Target != null) artwork.ResetVisual();
+                ResetTeslaCharge();
                 Target = null;
                 return;
             }
             if (game.Running) cooldown = Mathf.Max(0, cooldown - Time.deltaTime);
             Target = game.FindTarget(transform.position, preferredTarget, range, stats.homingMissile);
+            if (stats.fireMode == GunFireMode.Tesla && Target != teslaTarget) ResetTeslaCharge();
             if (Target == null)
             {
                 artwork.ResetVisual();
                 return;
             }
             if (!game.Running) return;
+            artwork.SelectBarrel(stats.fireMode == GunFireMode.TwinAutocannon ? BattleBulletsFired : 0);
             // Compensate for gravity and enemy movement from the rotating artwork's actual muzzle.
             if (stats.homingMissile) artwork.Aim(Vector2.up);
+            else if (stats.fireMode == GunFireMode.Tesla) artwork.Aim((Vector2)(Target.transform.position - artwork.Muzzle.position));
             else for (int i = 0; i < 5; i++)
             {
                 Vector2 muzzle = (Vector2)artwork.Muzzle.position + artwork.FireDirection * .04f;
@@ -161,6 +165,7 @@ namespace MegaTanks
         {
             ShotsFired++; BattleBulletsFired++;
             if(normal)NormalBulletsFired++;
+            if (stats.fireMode == GunFireMode.Tesla) { FireTesla(normal, leading); return; }
             bool tracer = Definition != null && Definition.skillFamily == WeaponSkillFamily.MachineGun && SkillTier >= 2 && BattleBulletsFired % 5 == 0;
             Vector2 direction = stats.homingMissile ? Vector2.up : artwork.FireDirection;
             Vector2 origin = (Vector2)artwork.Muzzle.position + direction * .04f;

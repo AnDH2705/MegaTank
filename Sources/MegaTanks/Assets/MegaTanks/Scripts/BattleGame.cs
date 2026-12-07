@@ -478,8 +478,12 @@ namespace MegaTanks
             UpdateWeaponSlotArtwork();
         }
 
-        void ConfigureMainGun(GunDefinition gun) =>
+        void ConfigureMainGun(GunDefinition gun)
+        {
+            Artwork.EquipMainGunVisual(gun);
+            MainGun.BindArtwork(Artwork.MainGun);
             MainGun.Configure(gun, Progression, 0, ReloadSpeedBonus, AccuracyBonus, ActiveCrew(CrewRole.Gunner), Tech);
+        }
 
         void ConfigureSubGun(GunDefinition gun)
         {
@@ -699,6 +703,7 @@ namespace MegaTanks
             Vfx.Clear();
             foreach(var pending in FindObjectsOfType<RankSkillDelay>()){pending.gameObject.SetActive(false);Destroy(pending.gameObject);}
             foreach (var pending in FindObjectsOfType<WeaponSkillEffect>()) { pending.gameObject.SetActive(false); Destroy(pending.gameObject); }
+            foreach (var arc in FindObjectsOfType<TeslaArc>()) { arc.gameObject.SetActive(false); Destroy(arc.gameObject); }
             foreach (var shot in FindObjectsOfType<Projectile2D>()) { shot.gameObject.SetActive(false); Destroy(shot.gameObject); }
             foreach (var effect in effects) if (effect != null) Destroy(effect.gameObject);
             effects.Clear();

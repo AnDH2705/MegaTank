@@ -57,8 +57,8 @@ namespace MegaTanks.Editor
                     var barrel = game.Artwork.GetComponentsInChildren<Transform>().Single(part => part.name == "08_main_gun_barrel");
                     var gun = game.MainGun.Artwork;
                     Require(!mantlet.IsChildOf(gun.transform) && barrel.IsChildOf(gun.transform)
-                        && Vector3.Distance(barrel.localPosition, Vector3.right * TankArtImporter.CannonPivotInset) < .0001f,
-                        "Cannon pivot must sit 0.45 units behind the barrel's original pivot while the mantlet remains fixed.");
+                        && Vector3.Distance(barrel.localPosition, Vector3.right * TankArtImporter.CannonPivotInset - TankArtImporter.CannonSetback(gun)) < .0001f,
+                        "Cannon keeps its inset pivot and barrel setback while the mantlet remains fixed.");
                     Require(barrel.GetComponent<SpriteRenderer>().sortingOrder < mantlet.GetComponent<SpriteRenderer>().sortingOrder,
                         "The fixed mantlet must render over the rotating barrel.");
                     Vector3 mantletPosition = mantlet.position, barrelPosition = barrel.position, muzzlePosition = gun.Muzzle.position;

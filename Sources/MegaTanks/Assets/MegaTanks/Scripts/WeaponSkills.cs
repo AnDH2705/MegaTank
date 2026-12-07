@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace MegaTanks
 {
-    public enum WeaponSkillFamily { None, Cannon, MachineGun, Mortar, Gatling, AntiTankMissile, AntiAirMissile }
+    public enum WeaponSkillFamily { None, Cannon, MachineGun, Mortar, Gatling, AntiTankMissile, AntiAirMissile, TwinAutocannon, Tesla }
 
     // Snapshot of MegaTankData / WeaponsSkills, 2026-12-01. Rank is the saved star rank.
     public static class WeaponSkills
@@ -17,6 +17,19 @@ namespace MegaTanks
             var gun = stats as GunStats;
             switch (weapon.skillFamily)
             {
+                case WeaponSkillFamily.TwinAutocannon:
+                    stats.armorPenetration += 10;
+                    if (tier >= 2) stats.criticalChance += 15;
+                    if (tier >= 3 && gun != null) gun.salvoSize += 2;
+                    break;
+                case WeaponSkillFamily.Tesla:
+                    if (gun != null)
+                    {
+                        gun.chainTargets++;
+                        if (tier >= 2) gun.chainRange *= 1.25f;
+                        if (tier >= 3) gun.overloadHits = Mathf.Max(2, gun.overloadHits - 1);
+                    }
+                    break;
                 case WeaponSkillFamily.Cannon:
                     stats.armorPenetration += 10;
                     if (tier >= 2) { stats.criticalChance += 25; stats.criticalDamage += 100; }
@@ -43,6 +56,8 @@ namespace MegaTanks
             string[] descriptions;
             switch (family)
             {
+                case WeaponSkillFamily.TwinAutocannon: descriptions = new[]{"Increase armor penetration by 10 percentage points.", "+15 percentage points critical chance.", "Fire 2 additional alternating shells per salvo. Each shell consumes ammo."}; break;
+                case WeaponSkillFamily.Tesla: descriptions = new[]{"Lightning can chain to 1 additional enemy.", "Increase lightning jump range by 25%.", "Overload requires 1 fewer consecutive primary hit, with a minimum of 2."}; break;
                 case WeaponSkillFamily.Cannon: descriptions = new[]{"Increase armor penetration by 10%.", "+25% critical chance and +100% critical damage.", "25% chance to fire another shot immediately without using ammo."}; break;
                 case WeaponSkillFamily.MachineGun: descriptions = new[]{"Increase accuracy by 20%.", "Every 5th bullet is a bright tracer dealing 200% damage. Count persists across salvos and reloads; resets each battle.", "Tracer rounds pierce one extra enemy for 50% normal bullet damage. No further piercing."}; break;
                 case WeaponSkillFamily.Mortar: descriptions = new[]{"Reduce minimum and maximum scatter by 25%.", "Explosions trigger one aftershock after 0.4s for 25% damage, using the same damage zones.", "Increase full and half damage radii by 25%."}; break;

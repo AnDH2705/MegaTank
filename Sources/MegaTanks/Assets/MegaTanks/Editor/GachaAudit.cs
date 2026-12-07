@@ -36,7 +36,7 @@ namespace MegaTanks.Editor
             GachaRuleChecks.Run();
             var real=AssetDatabase.LoadAssetAtPath<FrontendCatalog>("Assets/MegaTanks/Data/UI/Frontend.asset");
             var liveConfig=JsonUtility.FromJson<GachaConfig>(Resources.Load<TextAsset>("GachaConfig").text);liveConfig.Validate();
-            Check(real.inventory.All(i=>i.rarity==UnitRarity.Rare)&&real.crew.members.All(c=>c.rarity==UnitRarity.Rare),"All player equipment/crew are Rare");
+            Check(real.inventory.All(i=>liveConfig.banners.First(b=>b.gachaId=="equipment").units.Any(u=>u.id==LocalGachaService.UnitId(i)&&u.rarity==i.rarity)),"Every equipment banner rarity matches its definition");
             Check(liveConfig.banners.First(b=>b.gachaId=="equipment").units.Length==real.inventory.Length,"Every equipment is in the banner");
             Reset();using(var actual=new Models(real,liveConfig,new SeededGachaRandom(12))){}
             var gun=ScriptableObject.CreateInstance<GunDefinition>();gun.id="gacha-audit-rare";gun.displayName="Temporary Rare";
@@ -100,6 +100,12 @@ namespace MegaTanks.Editor
                 Debug.Log("GACHA_MODEL_PASS costs duplicates persistence fragment-unlocks atomic-failure recovery");
             }
             finally{Object.DestroyImmediate(catalog);Object.DestroyImmediate(crewCatalog);Object.DestroyImmediate(gun);Object.DestroyImmediate(epic);Object.DestroyImmediate(legendary);Object.DestroyImmediate(member);}
+        }
+        [MenuItem("MegaTanks/Gacha/Validate Models")]
+        public static void ValidateModels()
+        {
+            using (var saves = new StageRewardSaveScope(PlayerUnlocks.SaveKey, LocalGachaService.SaveKey, LocalGachaTransaction.JournalKey))
+                ModelChecks();
         }
         [MenuItem("MegaTanks/Gacha/Run Audit")]
         public static void Run()

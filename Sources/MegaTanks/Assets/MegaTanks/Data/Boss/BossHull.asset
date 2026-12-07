@@ -12,11 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3360945e29d77124681beea8b27d8483, type: 3}
   m_Name: BossHull
   m_EditorClassIdentifier: 
+  id: 
+  displayName: Medium Tank
+  artworkPrefab: {fileID: 0}
+  armorSlots: 1
+  startingLevel: 1
+  mainGunUnlockLevel: 1
+  subGunUnlockLevel: 2
+  specialWeaponUnlockLevel: 3
   stats:
+    criticalBonusMultiplier: 1
     armor: 0
     evasion: 0
     criticalChanceReduction: 0
     criticalDamageReduction: 0
-    maxHull: 300
+    maxHull: 200
     advanceSpeed: 0.5
     scale: 0.75

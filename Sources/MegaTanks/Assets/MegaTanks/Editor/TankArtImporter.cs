@@ -14,6 +14,7 @@ namespace MegaTanks.Editor
         const string ArtPath = "Assets/MegaTanks/Art/";
         const float PixelsPerUnit = 180;
         public const float CannonPivotInset = .45f;
+        public const float CannonBarrelSetback = .2f;
         [Serializable] sealed class Group { public float[] pivot_px; public string parent; }
         [Serializable] sealed class Groups { public Group root, body, cannon, roof_gun, driver_controls; }
         [Serializable] sealed class Part
@@ -124,6 +125,7 @@ namespace MegaTanks.Editor
                     var flash = CreateClip(clip.name, socket, Vector2.zero, clip, frames, 80);
                     var gun = groups[main ? "cannon" : "roof_gun"].gameObject.AddComponent<GunArtwork>();
                     gun.Configure(parts[barrelName], socket, flash, -clip.rotation_cw_deg, (main ? 12 : 4) / PixelsPerUnit);
+                    if (main) parts[barrelName].localPosition -= CannonSetback(gun);
                     if (main) cannon = gun; else machineGun = gun;
                 }
                 root.AddComponent<TankArtwork>().Configure(machineGun, cannon, groups["body"], smoke);
@@ -156,16 +158,18 @@ namespace MegaTanks.Editor
                 Transform mantlet = root.GetComponentsInChildren<Transform>(true).First(t => t.name == "07_main_gun_mantlet");
                 Transform barrel = root.GetComponentsInChildren<Transform>(true).First(t => t.name == "08_main_gun_barrel");
                 mantlet.SetParent(cannon.parent, true);
-                var children = cannon.Cast<Transform>().ToArray();
-                var positions = children.Select(child => child.position).ToArray();
-                cannon.position = barrel.position - cannon.parent.TransformVector(Vector3.right * CannonPivotInset);
-                for (int i = 0; i < children.Length; i++) children[i].position = positions[i];
+                var manifest = JsonUtility.FromJson<PartsManifest>(File.ReadAllText(ArtPath + "Tank/metadata/parts_manifest.json"));
+                var original = manifest.layers.First(part => part.name == barrel.name);
+                cannon.localPosition = Point(InsetCannonPivot(original.pivot_canvas_px)) - Point(manifest.groups.body.pivot_px);
+                barrel.localPosition = Vector3.right * CannonPivotInset - CannonSetback(root.GetComponent<TankArtwork>().MainGun);
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
             AssetDatabase.SaveAssets();
-            Debug.Log("MEGATANKS_CANNON_MOUNT_OK: mantlet fixed to body; cannon pivot inset 0.45 local units left behind mantlet; barrel and muzzle rest positions preserved.");
+            Debug.Log("MEGATANKS_CANNON_MOUNT_OK: fixed mantlet and inset pivot; barrel/muzzle set back 0.2 units for rotation overlap.");
         }
+
+        public static Vector3 CannonSetback(GunArtwork gun, float distance = CannonBarrelSetback) => gun.transform.InverseTransformVector(gun.FireDirection).normalized * distance;
 
         static float[] InsetCannonPivot(float[] barrelPivot) => new[] { barrelPivot[0] - CannonPivotInset * PixelsPerUnit, barrelPivot[1] };
 

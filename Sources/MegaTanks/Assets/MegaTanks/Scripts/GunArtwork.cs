@@ -9,13 +9,19 @@ namespace MegaTanks
         [SerializeField] SpriteClipPlayer muzzleEffect;
         [SerializeField] float artworkAngle;
         [SerializeField] float recoilDistance = .06f;
+        [SerializeField] Transform secondBarrel;
+        [SerializeField] Transform secondMuzzle;
+        [SerializeField] SpriteClipPlayer secondEffect;
+        Vector3 secondRest;
+        float secondRecoil;
+        bool alternate;
         Vector3 restPosition;
         bool initialized;
         float recoil;
         BattleVfxEffect activeMuzzle;
-        public Transform Muzzle => muzzle;
+        public Transform Muzzle => alternate && secondMuzzle != null ? secondMuzzle : muzzle;
         public Vector2 FireDirection => transform.TransformVector(Quaternion.Euler(0, 0, artworkAngle) * Vector3.right).normalized;
-        public bool EffectPlaying => (activeMuzzle!=null&&activeMuzzle.gameObject.activeInHierarchy)||(muzzleEffect != null && muzzleEffect.Playing);
+        public bool EffectPlaying => (activeMuzzle!=null&&activeMuzzle.gameObject.activeInHierarchy)||(muzzleEffect != null && muzzleEffect.Playing)||(secondEffect != null && secondEffect.Playing);
 
         public void Configure(Transform barrel, Transform socket, SpriteClipPlayer effect, float angle, float distance)
         {
@@ -26,10 +32,16 @@ namespace MegaTanks
             recoilDistance = distance;
         }
 
+        public void ConfigureSecondBarrel(Transform barrel, Transform socket, SpriteClipPlayer effect)
+        { secondBarrel = barrel; secondMuzzle = socket; secondEffect = effect; }
+
+        public void SelectBarrel(int shotIndex) { alternate = secondMuzzle != null && (shotIndex & 1) != 0; }
+
         void Initialize()
         {
             if (initialized) return;
             restPosition = recoilPart.localPosition;
+            if (secondBarrel != null) secondRest = secondBarrel.localPosition;
             initialized = true;
         }
 
@@ -42,17 +54,23 @@ namespace MegaTanks
         public void Fire(bool heavy=false)
         {
             Initialize();
-            recoil = recoilDistance;
+            if (alternate && secondBarrel != null) secondRecoil = recoilDistance;
+            else recoil = recoilDistance;
             StopMuzzle();
             muzzleEffect.Stop();
-            activeMuzzle=BattleGame.Instance?.Vfx?.Muzzle(muzzle,FireDirection,heavy);
-            if(activeMuzzle==null)muzzleEffect.Play();
+            if (secondEffect != null) secondEffect.Stop();
+            activeMuzzle=BattleGame.Instance?.Vfx?.Muzzle(Muzzle,FireDirection,heavy);
+            if(activeMuzzle==null)(alternate && secondEffect != null ? secondEffect : muzzleEffect).Play();
         }
 
         public void ResetVisual()
         {
             Initialize();
             recoil = 0;
+            secondRecoil = 0;
+            alternate = false;
+            if (secondBarrel != null) secondBarrel.localPosition = secondRest;
+            if (secondEffect != null) secondEffect.Stop();
             recoilPart.localPosition = restPosition;
             transform.localRotation = Quaternion.identity;
             muzzleEffect.Stop();
@@ -72,6 +90,8 @@ namespace MegaTanks
             recoil = Mathf.MoveTowards(recoil, 0, recoilDistance / .16f * Time.deltaTime);
             Vector3 axis = Quaternion.Euler(0, 0, artworkAngle) * Vector3.right;
             recoilPart.localPosition = restPosition - axis * recoil;
+            secondRecoil = Mathf.MoveTowards(secondRecoil, 0, recoilDistance / .16f * Time.deltaTime);
+            if (secondBarrel != null) secondBarrel.localPosition = secondRest - axis * secondRecoil;
         }
     }
 }

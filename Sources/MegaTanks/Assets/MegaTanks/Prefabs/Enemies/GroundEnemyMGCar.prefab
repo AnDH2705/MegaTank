@@ -359,8 +359,8 @@ MonoBehaviour:
     criticalDamageReduction: 0
     id: GroundEnemyMGCar
     kind: 0
-    baseHealth: 50
-    baseHealthGrow: 2.5
+    baseHealth: 25
+    baseHealthGrow: 1.25
     armorGrow: 0
     evasionGrow: 0
     criticalChanceReductionGrow: 0
@@ -388,11 +388,11 @@ MonoBehaviour:
       criticalDamage: 0
       damageType: 0
       type: 0
-      damage: 5
-      damageGrow: 0.5
+      damage: 3
+      damageGrow: 0.15
       damageBonusGrow: 0
-      accuracyGrow: 1
-      armorPenetrationGrow: 0.5
+      accuracyGrow: 0
+      armorPenetrationGrow: 0
       criticalChanceGrow: 0
       criticalDamageGrow: 0
       reserveCapacity: 30

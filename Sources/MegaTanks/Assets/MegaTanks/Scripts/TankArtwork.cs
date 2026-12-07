@@ -6,6 +6,8 @@ namespace MegaTanks
     {
         [SerializeField] GunArtwork machineGun;
         [SerializeField] GunArtwork mainGun;
+        [SerializeField, HideInInspector] GunArtwork replacementMainGun;
+        [SerializeField, HideInInspector] GunArtwork mainGunVisualPrefab;
         [SerializeField, HideInInspector] GunArtwork replacementMortarGun;
         [SerializeField, HideInInspector] GunArtwork mortarVisualPrefab;
         [SerializeField, HideInInspector] GunArtwork replacementMachineGun;
@@ -22,7 +24,7 @@ namespace MegaTanks
         int nextPuff;
         public GunArtwork MachineGun => replacementMachineGun != null ? replacementMachineGun : machineGun;
         public EnemyEntity EnemyOwner { get; set; }
-        public GunArtwork MainGun => mainGun;
+        public GunArtwork MainGun => replacementMainGun != null ? replacementMainGun : mainGun;
         public GunArtwork MissilePack => replacementMortarGun;
         public MortarArtwork Mortar => mortar;
         public void BindMortar(MortarArtwork visual) { mortar = visual; }
@@ -49,6 +51,27 @@ namespace MegaTanks
             foreach (var part in replacementMachineGun.GetComponentsInChildren<Transform>(true))
                 part.gameObject.layer = machineGun.gameObject.layer;
             replacementMachineGun.ResetVisual();
+        }
+
+        public void EquipMainGunVisual(GunDefinition definition)
+        {
+            var prefab = definition != null ? definition.artworkPrefab : null;
+            if (prefab == mainGunVisualPrefab) return;
+            mainGun.ResetVisual();
+            foreach (Transform part in mainGun.transform) part.gameObject.SetActive(prefab == null);
+            if (replacementMainGun != null)
+            {
+                replacementMainGun.gameObject.SetActive(false);
+                Destroy(replacementMainGun.gameObject);
+            }
+            replacementMainGun = null;
+            mainGunVisualPrefab = prefab;
+            if (prefab == null) return;
+            replacementMainGun = Instantiate(prefab, mainGun.transform.parent, false);
+            replacementMainGun.transform.localPosition = mainGun.transform.localPosition;
+            foreach (var part in replacementMainGun.GetComponentsInChildren<Transform>(true))
+                part.gameObject.layer = mainGun.gameObject.layer;
+            replacementMainGun.ResetVisual();
         }
 
         public void EquipMortarVisual(GunDefinition definition)
@@ -83,6 +106,7 @@ namespace MegaTanks
         internal void ShowWeaponSlots(bool main, bool sub, bool special)
         {
             mainGun.gameObject.SetActive(main);
+            if (replacementMainGun != null) replacementMainGun.gameObject.SetActive(main);
             machineGun.gameObject.SetActive(sub);
             if (replacementMachineGun != null) replacementMachineGun.gameObject.SetActive(sub);
             mortar.gameObject.SetActive(special);
@@ -102,7 +126,7 @@ namespace MegaTanks
             for (int i = 0; i < wheels.Length; i++) wheels[i].transform.localRotation = wheelRest[i];
             body.localPosition = bodyRest;
             MachineGun.ResetVisual();
-            mainGun.ResetVisual();
+            MainGun.ResetVisual();
             if(replacementMortarGun!=null)replacementMortarGun.ResetVisual();
             if (mortar != null) mortar.ResetVisual();
             if (tracks != null) tracks.ResetVisual();

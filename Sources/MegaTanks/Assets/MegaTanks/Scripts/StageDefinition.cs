@@ -23,6 +23,12 @@ namespace MegaTanks
         [Tooltip("Run the dedicated crew and slot introduction on every attempt.")]
         public bool playerOnboarding;
         public bool AllowsCrewRescue => playerOnboarding && stageNumber >= 1 && stageNumber <= 3;
+        public bool AllowsCampEvent(TentType type) => type switch
+        {
+            TentType.RescueCrew => AllowsCrewRescue,
+            TentType.TemporaryLevelUp => stageNumber >= 1 && stageNumber <= 3,
+            _ => true
+        };
         public OnboardingLesson onboardingLesson;
         [Min(0), Tooltip("Override first-clear account XP. Zero uses the stage default.")]
         public int firstClearAccountExperience;
@@ -70,13 +76,12 @@ namespace MegaTanks
         public StageEventMode eventMode;
         [Tooltip("One event per stop, in order. Unlisted stops use the standard camps.")]
         public StageEvent[] fixedEvents = System.Array.Empty<StageEvent>();
-        [Tooltip("One entry is drawn per non-vendor stop. Repeated entries increase their chance. An empty list uses the standard camps. Crew rescues are only allowed in onboarding stages 1–3.")]
+        [Tooltip("One entry is drawn per non-vendor stop. Repeated entries increase their chance. An empty list uses the standard camps. Crew rescues are only allowed in onboarding stages 1–3. Tank level-up events are excluded after Stage 3.")]
         public StageEvent[] randomEvents =
         {
             new StageEvent { type = TentType.Upgrade },
             new StageEvent { type = TentType.Repair },
-            new StageEvent { type = TentType.Resupply },
-            new StageEvent { type = TentType.TemporaryLevelUp }
+            new StageEvent { type = TentType.Resupply }
         };
         [Min(.1f)] public float waveBreakSeconds = 1.25f;
         public bool randomizeSeed = true;

@@ -13,3 +13,6 @@
 *.log
 .vs/
 .idea/
+
+# Isolated project generated for main-weapon validation (evidence lives in Checks/MainWeapons).
+/Sources/MegaTanks/Checks/MainWeaponsValidation-*/

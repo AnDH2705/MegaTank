@@ -198,6 +198,7 @@ namespace MegaTanks
             portraitDefinition=preview??game.TankProfile;
             portraitTank=Instantiate(portraitDefinition.artworkPrefab!=null?portraitDefinition.artworkPrefab.gameObject:game.Artwork.gameObject);portraitTank.name="UI Tank Portrait";portraitTank.transform.position=new Vector3(0,1000,0);portraitTank.transform.localScale=Vector3.one;
             portraitTank.GetComponent<TankArtwork>().EquipMachineGunVisual(game.Equipment.MachineGun);
+            portraitTank.GetComponent<TankArtwork>().EquipMainGunVisual(game.Equipment.Cannon);
             portraitTank.GetComponent<TankArtwork>().EquipMortarVisual(game.Equipment.MissilePack);
             portraitTank.GetComponent<TankArtwork>().ShowWeaponSlots(
                 game.Equipment.IsSlotOpen(EquipmentType.Cannon) && game.Unlocks.IsUnlocked(game.Equipment.Cannon),
@@ -222,6 +223,7 @@ namespace MegaTanks
             if(portraitDefinition!=game.TankProfile)RebuildPortrait();
             if(portraitTank==null)return;
             portraitTank.GetComponent<TankArtwork>().EquipMachineGunVisual(game.Equipment.MachineGun);
+            portraitTank.GetComponent<TankArtwork>().EquipMainGunVisual(game.Equipment.Cannon);
             portraitTank.GetComponent<TankArtwork>().EquipMortarVisual(game.Equipment.MissilePack);
             portraitTank.GetComponent<TankArtwork>().ShowWeaponSlots(
                 game.Equipment.IsSlotOpen(EquipmentType.Cannon) && game.Unlocks.IsUnlocked(game.Equipment.Cannon),

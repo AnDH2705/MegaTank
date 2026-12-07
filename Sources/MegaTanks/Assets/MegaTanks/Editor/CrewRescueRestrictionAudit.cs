@@ -15,6 +15,7 @@ namespace MegaTanks.Editor
         static EnterPlayModeOptions options;
         static readonly MethodInfo SelectCamp = typeof(StageProgression).GetMethod("SelectCampEvent", BindingFlags.Instance | BindingFlags.NonPublic);
         static readonly FieldInfo RandomField = typeof(StageProgression).GetField("eventRandom", BindingFlags.Instance | BindingFlags.NonPublic);
+        static bool IsIntroEvent(TentType type) => type == TentType.RescueCrew || type == TentType.TemporaryLevelUp;
         static void Require(bool value, string message) { if (!value) throw new Exception(message); }
 
         public static void Run()
@@ -53,12 +54,12 @@ namespace MegaTanks.Editor
                 int laterStages = 0;
                 foreach (var stage in game.Frontend.stages.Where(stage => stage.stageNumber >= 4))
                 {
-                    Require(!stage.AllowsCrewRescue && stage.randomEvents.All(camp => camp == null || camp.type != TentType.RescueCrew)
-                        && stage.fixedEvents.All(camp => camp == null || camp.type != TentType.RescueCrew),
-                        "Later-stage assets do not contain rescue events: " + stage.stageNumber);
+                    Require(!stage.AllowsCrewRescue && stage.randomEvents.All(camp => camp == null || !IsIntroEvent(camp.type))
+                        && stage.fixedEvents.All(camp => camp == null || !IsIntroEvent(camp.type)),
+                        "Later-stage assets do not contain rescue or tank level-up events: " + stage.stageNumber);
                     game.SelectStage(stage);
                     for (int seed = 0; seed < 200; seed++)
-                        Require(Pick(game, seed).type != TentType.RescueCrew, "A later stage cannot roll a crew rescue.");
+                        Require(!IsIntroEvent(Pick(game, seed).type), "A later stage cannot roll a crew rescue or tank level-up.");
                     laterStages++;
                 }
 
@@ -67,8 +68,8 @@ namespace MegaTanks.Editor
                 fixture.rounds = 5;
                 fixture.randomizeSeed = false;
                 fixture.eventMode = StageEventMode.Random;
-                Require(fixture.randomEvents.All(camp => camp.type != TentType.RescueCrew),
-                    "New stage definitions exclude rescues from their default pool.");
+                Require(fixture.randomEvents.All(camp => !IsIntroEvent(camp.type)),
+                    "New stage definitions exclude rescue and tank level-up events from their default pool.");
                 fixture.randomEvents = new[] {
                     new StageEvent { type = TentType.RescueCrew },
                     new StageEvent { type = TentType.TemporaryLevelUp },
@@ -76,14 +77,14 @@ namespace MegaTanks.Editor
                 };
                 game.SelectStage(fixture);
                 for (int seed = 0; seed < 500; seed++)
-                    Require(Pick(game, seed).type != TentType.RescueCrew, "Serialized rescue entries are filtered from mixed random pools.");
-                fixture.randomEvents = new[] { new StageEvent { type = TentType.RescueCrew } };
+                    Require(!IsIntroEvent(Pick(game, seed).type), "Rescue and tank level-up entries are filtered from mixed random pools.");
+                fixture.randomEvents = new[] { new StageEvent { type = TentType.RescueCrew }, new StageEvent { type = TentType.TemporaryLevelUp } };
                 for (int seed = 0; seed < 200; seed++)
-                    Require(Pick(game, seed).type != TentType.RescueCrew, "A rescue-only pool falls back to a valid regular event.");
+                    Require(!IsIntroEvent(Pick(game, seed).type), "A pool containing only introductory events falls back to a valid regular event.");
                 fixture.eventMode = StageEventMode.Fixed;
-                fixture.fixedEvents = Enumerable.Range(0, 4).Select(_ => new StageEvent { type = TentType.RescueCrew }).ToArray();
+                fixture.fixedEvents = Enumerable.Range(0, 4).Select(index => new StageEvent { type = index % 2 == 0 ? TentType.RescueCrew : TentType.TemporaryLevelUp }).ToArray();
                 for (int seed = 0; seed < 200; seed++)
-                    Require(Pick(game, seed).type != TentType.RescueCrew, "Fixed rescue entries cannot bypass the stage restriction.");
+                    Require(!IsIntroEvent(Pick(game, seed).type), "Fixed introductory events cannot bypass the stage restriction.");
                 Require(Pick(game, 7, 3).type == TentType.Vendor, "Filtering a fixed rescue preserves the pre-boss vendor.");
                 fixture.playerOnboarding = true;
                 fixture.onboardingLesson = OnboardingLesson.Frontline;
@@ -91,11 +92,12 @@ namespace MegaTanks.Editor
                 game.StartBattle();
                 Require(!game.OnboardingActive, "A later stage cannot enable onboarding rescues through its lesson flag.");
                 StageProgressionAudit.ClearWave(game, false);
-                Require(game.Stage.CampType != TentType.RescueCrew, "The actual later-stage wave clear cannot schedule a rescue.");
+                Require(!IsIntroEvent(game.Stage.CampType), "The actual later-stage wave clear cannot schedule a rescue.");
                 game.ReturnHome();
                 foreach (var stage in game.Frontend.stages.Where(stage => stage.stageNumber <= 3))
-                    Require(stage.AllowsCrewRescue && stage.completeAfterRescuing != null,
+                    Require(stage.AllowsCrewRescue && stage.AllowsCampEvent(TentType.TemporaryLevelUp) && stage.completeAfterRescuing != null,
                         "Each crew introduction retains its scripted rescue.");
+                Debug.Log("TANK_LEVEL_EVENT_RESTRICTION_PASS stages=" + laterStages);
                 Debug.Log("CREW_RESCUE_RESTRICTION_PASS stages=" + laterStages + " random fixed fallback vendor misconfiguration");
                 Finish(0);
             }

@@ -161,6 +161,14 @@ namespace MegaTanks
             string title=Title(Selected)+(has?" - RANK "+WeaponSkills.UnlockRank(index):"");
             string status=has?(unlocked?"UNLOCKED":"LOCKED - ASCEND TO "+WeaponSkills.UnlockRank(index)+" STARS"):"ITEM INFORMATION";
             string description=has?RankSkills.Description(Selected,index):TextAt("Cost and Feedback").Value;
+            if (Selected is GunDefinition main && main.stats.fireMode != GunFireMode.Ballistic)
+            {
+                var stats = (GunStats)game.PreviewWeaponStats(main);
+                string behavior = stats.fireMode == GunFireMode.TwinAutocannon
+                    ? stats.salvoSize + " alternating shells, " + stats.shotDelay.ToString("0.##") + "s apart; one ammo per shell."
+                    : "Chains to " + stats.chainTargets + " additional enemies within " + stats.chainRange.ToString("0.#") + " units per jump, retaining " + (stats.chainDamageMultiplier * 100).ToString("0") + "% damage each jump. Every " + stats.overloadHits + " consecutive hits on the same target adds " + (stats.overloadDamageMultiplier * 100).ToString("0") + "% overload damage.";
+                description = behavior + "\n\n" + description;
+            }
             box.Find("Text").GetComponent<Text>().text=title+"\n"+status+"\n"+description;
             SkillInfoPopup.Show(box.gameObject,TextAt("Crew Name"),game.UI.Skin,title,status,description,unlocked);
             box.gameObject.SetActive(true);box.SetAsLastSibling();
