@@ -1174,15 +1174,15 @@ MonoBehaviour:
   stats:
     criticalBonusMultiplier: 1
     armor: 0
-    evasion: 20
+    evasion: 30
     criticalChanceReduction: 0
     criticalDamageReduction: 0
     id: FlyingEnemyHelicopter1
     kind: 1
-    baseHealth: 40
-    baseHealthGrow: 2
+    baseHealth: 30
+    baseHealthGrow: 1.5
     armorGrow: 0
-    evasionGrow: 1
+    evasionGrow: 0
     criticalChanceReductionGrow: 0
     criticalDamageReductionGrow: 0
     baseSpeed: 0.85

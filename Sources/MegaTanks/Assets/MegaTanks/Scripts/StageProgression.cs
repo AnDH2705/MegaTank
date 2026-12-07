@@ -189,8 +189,12 @@ namespace MegaTanks
             game.StageRewards.CompleteRun(game.CompleteOnboarding);
         }
 
-        internal StageEvent FixedCampAt(int round) => definition.eventMode == StageEventMode.Fixed && definition.fixedEvents != null
-            && round >= 0 && round < definition.fixedEvents.Length ? definition.fixedEvents[round] : null;
+        internal StageEvent FixedCampAt(int round)
+        {
+            var camp = definition.eventMode == StageEventMode.Fixed && definition.fixedEvents != null
+                && round >= 0 && round < definition.fixedEvents.Length ? definition.fixedEvents[round] : null;
+            return camp?.type == TentType.RescueCrew && !definition.AllowsCrewRescue ? null : camp;
+        }
 
         internal bool IsScheduledVendor(int round) => FixedCampAt(round)?.type == TentType.Vendor
             || (FixedCampAt(round) == null && (Route.rounds[round + 1][0].type == StageNodeType.Boss || (round + 1) % BattlesPerShop == 0));
@@ -198,14 +202,15 @@ namespace MegaTanks
         StageEvent SelectCampEvent(int round)
         {
             if (game.OnboardingActive) return game.OnboardingCamp(round);
-            if (game.IsOliveRescueMission)
+            if (definition.AllowsCrewRescue && game.IsOliveRescueMission)
                 return new StageEvent { type = TentType.RescueCrew, crew = game.ResolveRescueCrew(null, eventRandom) };
             var fixedCamp = FixedCampAt(round);
             if (fixedCamp != null) return fixedCamp;
             if (IsScheduledVendor(round)) return new StageEvent { type = TentType.Vendor };
             if (definition.eventMode == StageEventMode.Random)
             {
-                var options = definition.randomEvents?.Where(option => option != null).ToArray();
+                var options = definition.randomEvents?.Where(option => option != null
+                    && (option.type != TentType.RescueCrew || definition.AllowsCrewRescue)).ToArray();
                 if (options?.Length > 0) return options[eventRandom.Next(options.Length)];
             }
             return new StageEvent { type = (TentType)eventRandom.Next((int)TentType.Vendor) };

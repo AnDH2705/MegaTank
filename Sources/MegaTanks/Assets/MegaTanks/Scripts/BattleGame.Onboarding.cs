@@ -43,7 +43,7 @@ namespace MegaTanks
 
         void PrepareOnboarding()
         {
-            OnboardingActive = Stage.Definition.playerOnboarding;
+            OnboardingActive = Stage.Definition.AllowsCrewRescue;
             explainedBattle = false;
             lessonBattleTime = 0;
             if (!OnboardingActive) return;

@@ -354,15 +354,15 @@ MonoBehaviour:
   stats:
     criticalBonusMultiplier: 1
     armor: 0
-    evasion: 0
+    evasion: 10
     criticalChanceReduction: 0
     criticalDamageReduction: 0
     id: GroundEnemyMGCar
     kind: 0
-    baseHealth: 80
-    baseHealthGrow: 4
+    baseHealth: 50
+    baseHealthGrow: 2.5
     armorGrow: 0
-    evasionGrow: 1
+    evasionGrow: 0
     criticalChanceReductionGrow: 0
     criticalDamageReductionGrow: 0
     baseSpeed: 0.75
