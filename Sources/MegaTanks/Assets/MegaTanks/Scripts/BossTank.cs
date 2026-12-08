@@ -141,7 +141,7 @@ namespace MegaTanks
             for (int i = 0; i < sprites.Length; i++) sprites[i].color = value ? new Color(1, .45f, .45f) : colors[i];
         }
 
-        bool FireGun(GunStats stats, GunArtwork gun, ref float cooldown, ref int salvo)
+        bool FireGun(GunStats stats, GunArtwork gun, ref float cooldown, ref int salvo, IncomingProjectile incoming)
         {
             cooldown = Mathf.Max(0, cooldown - Time.deltaTime);
             var game = BattleGame.Instance;
@@ -160,7 +160,7 @@ namespace MegaTanks
             cooldown = salvo > 0 ? Mathf.Max(.01f, stats.shotDelay) : stats.EffectiveReloadTime;
             var shot = new GameObject("Boss gun projectile").AddComponent<Projectile2D>();
             shot.Initialize(gun.Muzzle.position, velocity, stats.projectileSpeed, stats.damage, Profile.healthBarColor,
-                stats.heavyProjectile, stats.range, stats.gravity, ProjectileTeam.Enemy, stats.projectileSprite, stats.projectileWidth, false, stats);
+                stats.heavyProjectile, stats.range, stats.gravity, ProjectileTeam.Enemy, stats.projectileSprite, stats.projectileWidth, false, stats, incoming);
             gun.Fire(stats.heavyProjectile); ShotsFired++;
             return true;
         }
@@ -170,8 +170,9 @@ namespace MegaTanks
             var game = BattleGame.Instance;
             if (game == null || !game.Running || !owner.Alive) return;
             TickCommando();
-            if (MachineGunAmmo > 0 && FireGun(MachineGunStats, Artwork.MachineGun, ref mgCooldown, ref mgSalvo)) MachineGunAmmo--;
-            if (CannonAmmo > 0 && FireGun(CannonStats, Artwork.MainGun, ref cannonCooldown, ref cannonSalvo)) CannonAmmo--;
+            if (MachineGunAmmo > 0 && FireGun(MachineGunStats, Artwork.MachineGun, ref mgCooldown, ref mgSalvo, IncomingProjectile.Other)) MachineGunAmmo--;
+            if (CannonAmmo > 0 && FireGun(CannonStats, Artwork.MainGun, ref cannonCooldown, ref cannonSalvo,
+                CannonStats.homingMissile ? IncomingProjectile.Rocket : IncomingProjectile.Cannon)) CannonAmmo--;
             mortarCooldown = Mathf.Max(0, mortarCooldown - Time.deltaTime);
             if (MortarAmmo <= 0 || mortarCooldown > 0) return;
             Vector2 origin = Artwork.Mortar.Muzzle.position;

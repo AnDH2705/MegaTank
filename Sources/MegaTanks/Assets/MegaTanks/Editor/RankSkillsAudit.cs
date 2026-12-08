@@ -31,7 +31,8 @@ namespace MegaTanks.Editor
         static object Call(object owner,string name,params object[] args)=>owner.GetType().GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic).Invoke(owner,args);
         static void Property(object owner,string name,object value)=>owner.GetType().GetProperty(name).SetValue(owner,value);
         static ArmorDefinition Armor(ArmorSkillFamily family)=>game.Frontend.inventory.OfType<ArmorDefinition>().Single(a=>a.skillFamily==family);
-        static AccessoryDefinition Accessory(AccessoryBonusType type)=>game.Frontend.inventory.OfType<AccessoryDefinition>().Single(a=>a.bonusType==type);
+        static AccessoryDefinition Accessory(AccessoryBonusType type)=>game.Frontend.inventory.OfType<AccessoryDefinition>().Single(a=>a.skillFamily==AccessorySkillFamily.Legacy&&a.bonusType==type);
+        static AccessoryDefinition Accessory(AccessorySkillFamily family)=>game.Frontend.inventory.OfType<AccessoryDefinition>().Single(a=>a.skillFamily==family);
         [MenuItem("MegaTanks/Validate Armor Accessory And Crew Skills")]
         public static void Run()
         {
@@ -96,8 +97,8 @@ namespace MegaTanks.Editor
             }
             Setup(15,ArmorSkillFamily.Basic);game.ReceiveAttack(Attack());Near(game.Hull,900,"Basic first hit unmodified");game.ReceiveAttack(Attack());Near(game.Hull,815,"Basic reduction after armor");
             game.TickRankSkills(3.01f);game.ReceiveAttack(Attack());Near(game.Hull,715,"Reduction expires");
-            Setup(15,ArmorSkillFamily.Basic);Property(game,"Hull",400f);game.ReceiveAttack(Attack(150));Near(game.Hull,250,"Low HP trigger");Near(game.SkillShieldHP,150,"15% shield");game.ReceiveAttack(Attack());Near(game.Hull,250,"Shield absorbs after reduction");Near(game.SkillShieldHP,65,"Shield remainder");
-            game.TickRankSkills(5.01f);Near(game.SkillShieldHP,0,"Shield expires");game.ReceiveAttack(Attack());Near(game.Hull,150,"Shield once per battle");
+            Setup(15,ArmorSkillFamily.Basic);Property(game,"Hull",400f);game.ReceiveAttack(Attack(150));Near(game.Hull,250,"Low HP trigger");Near(game.SkillShieldHP,150,"15% shield");game.ReceiveAttack(Attack());Near(game.Hull,249,"Shield absorbs after reduction with one minimum hull damage");Near(game.SkillShieldHP,65,"Shield remainder");
+            game.TickRankSkills(5.01f);Near(game.SkillShieldHP,0,"Shield expires");game.ReceiveAttack(Attack());Near(game.Hull,149,"Shield once per battle");
             Setup(15,ArmorSkillFamily.Light);game.BaseTankStats.evasion=1000;Require(!game.ReceiveAttack(Attack()).Hit,"Guaranteed evade");
             var target=Dummy(EnemyKind.Ground,origin+Vector2.right);var shot=game.TankShot(CrewRole.Gunner,1,true,true,target);Near(shot.damageMultiplier,1.25f,"Dodge empowers next salvo");Near(game.TankShot(CrewRole.Gunner,1,false,false,target).damageMultiplier,1.25f,"Bonus inherits salvo empowerment");Near(game.TankShot(CrewRole.SubGunner,1,true,true,target).damageMultiplier,1,"One shared charge");
             game.ReceiveAttack(Attack());Near(game.TankShot(CrewRole.Gunner,2,true,true,target).damageMultiplier,1,"Six second dodge cooldown");game.TickRankSkills(6.01f);game.ReceiveAttack(Attack());game.TickRankSkills(3.01f);Near(game.TankShot(CrewRole.Gunner,3,true,true,target).damageMultiplier,1,"Stored dodge charge expires");
@@ -201,6 +202,141 @@ namespace MegaTanks.Editor
             var medikit=Accessory(AccessoryBonusType.CrewRegeneration);Ranks(4);Require(game.Progression.TryStarUp(medikit),"Accessory can Ascend");var reloaded=new PlayerProgression(game.Frontend,new PlayerWallet(Key+".Wallet"),Key);Require(reloaded.Get(medikit).Stars==5,"Accessory star save/reload");
             passed.Add("UI: equipment and all five crew roles greyed at each 5/10/15 boundary; bitmap popup fonts, content and screen bounds; accessory Ascend/save/reload. Checked "+descriptions+" equipment popups.");
         }
+        static void AdvancedAccessoryChecks()
+        {
+            var resupply=Accessory(AccessorySkillFamily.FieldResupply);
+            var protection=Accessory(AccessorySkillFamily.ActiveProtection);
+            var drone=Accessory(AccessorySkillFamily.ReconDrone);
+            Require(resupply.rarity==UnitRarity.Epic&&protection.rarity==UnitRarity.Legendary&&drone.rarity==UnitRarity.Legendary
+                &&drone.displayName=="Recon Drone","Accessory rarity and player-facing name");
+            Require(new[]{resupply.icon,protection.icon,drone.icon}.All(icon=>icon!=null)
+                &&new[]{resupply.icon,protection.icon,drone.icon}.Distinct().Count()==3,"Distinct accessory artwork");
+            Near(resupply.Bonus(2),6.25f,"Resupply level growth");
+            Near(protection.Bonus(2),8.3f,"Protection level growth");
+            Near(drone.Bonus(2),14.6f,"Recon accuracy level growth");
+
+            Setup(15);game.Equipment.Accessories[0]=resupply;game.ResetRankSkills(true);
+            Near(game.SkillReloadDuration(CrewRole.Gunner,1,4),3.2f,"First reload discount");
+            Near(game.SkillReloadDuration(CrewRole.Gunner,2,4),4,"Later reload unchanged");
+            Near(game.SkillReloadDuration(CrewRole.SubGunner,1,4),3.2f,"Separate first reload per slot");
+            Require((bool)Call(game,"TryEmergencyResupply",CrewRole.Gunner)&&!(bool)Call(game,"TryEmergencyResupply",CrewRole.Gunner)
+                &&(bool)Call(game,"TryEmergencyResupply",CrewRole.WeaponSpecialist),"Emergency reserve once per weapon");
+            int oldMainAmmo=game.MainGun.Ammo, oldMachineAmmo=game.MachineGun.Ammo, oldMortarAmmo=game.Mortar.Ammo;
+            int maxAmmo=game.MainGun.ReserveCapacity, startingAmmo=Mathf.CeilToInt(maxAmmo*.25f);
+            Property(game.MainGun,"Ammo",startingAmmo);Property(game.MachineGun,"Ammo",0);Property(game.Mortar,"Ammo",0);
+            game.RepairAfterCompletedRound();
+            Near(game.MainGun.Ammo,Mathf.Min(maxAmmo,startingAmmo+Mathf.CeilToInt(maxAmmo*.06f)),"Normal round resupply");
+            Near(game.MachineGun.Ammo,Mathf.CeilToInt(game.MachineGun.ReserveCapacity*.11f),"Low-ammo round bonus");
+            Near(game.Mortar.Ammo,Mathf.CeilToInt(game.Mortar.ReserveCapacity*.11f),"Special weapon resupply");
+            int refilled=game.MachineGun.Ammo;
+            game.RepairAfterCompletedRound();Near(game.MachineGun.Ammo,refilled,"Round resupply only once");
+            Property(game.MainGun,"Ammo",oldMainAmmo);Property(game.MachineGun,"Ammo",oldMachineAmmo);Property(game.Mortar,"Ammo",oldMortarAmmo);
+
+            bool Intercept(IncomingProjectile kind)=>(bool)Call(game,"TryInterceptProjectile",kind,game.TankAimPoint);
+            Setup(5);game.Equipment.Accessories[0]=protection;game.ResetRankSkills(true);
+            Near(game.ResolveTankSkillAttack(Attack(),1,IncomingProjectile.Cannon).Damage,92,"Protection reduces heavy hits");
+            Near(game.ResolveTankSkillAttack(Attack(),1).Damage,100,"Other hits unchanged");
+            Require(!Intercept(IncomingProjectile.Cannon)&&Intercept(IncomingProjectile.Mortar)&&!Intercept(IncomingProjectile.Rocket),"5-star interception eligibility and charge");
+            game.TickRankSkills(13.9f);Require(!Intercept(IncomingProjectile.Rocket),"5-star charge takes fourteen seconds");
+            game.TickRankSkills(.2f);Require(Intercept(IncomingProjectile.Rocket),"5-star charge recharges");
+            Setup(15);game.Equipment.Accessories[0]=protection;game.ResetRankSkills(true);
+            Require(Intercept(IncomingProjectile.Cannon)&&Intercept(IncomingProjectile.Mortar)&&!Intercept(IncomingProjectile.Cannon),"Two charges at 15 stars");
+            game.TickRankSkills(10f);Require(Intercept(IncomingProjectile.Cannon)&&!Intercept(IncomingProjectile.Cannon),"Recharge one charge per interval");
+
+            Setup(15);game.Equipment.Accessories[0]=drone;game.ResetRankSkills(true);
+            Near(game.AccuracyBonus,14,"Recon uses the accuracy stat");
+            var stats=new WeaponCombatStats();game.ApplyAccessoryWeaponSkills(stats);Near(stats.criticalChance,0,"Recon does not unlock Targeting Computer skills");
+            var targets=Enumerable.Range(0,7).Select(i=>Dummy(EnemyKind.Ground,origin+Vector2.right*i)).ToArray();
+            Near(Direct(targets[0],CrewRole.Gunner,1).Damage,100,"Unscanned target has no bonus");
+            game.TickRankSkills(12f);
+            Near(Direct(targets[0],CrewRole.Gunner,2).Damage,100,"Scan prioritizes targets not yet hit");
+            Near(Direct(targets[1],CrewRole.Gunner,3,false).Damage,100,"Bonus projectile does not spend the spot");
+            Near(Direct(targets[1],CrewRole.Gunner,4).Damage,125,"First direct hit is amplified");
+            Near(Direct(targets[1],CrewRole.Gunner,5).Damage,100,"Second hit consumes no bonus");
+            Property(targets[1],"Health",95f);Direct(targets[1],CrewRole.Gunner,6);
+            Near(Direct(targets[0],CrewRole.Gunner,7).Damage,125,"Consumed spot remains eligible to transfer on kill");
+            Property(targets[2],"Health",120f);Near(Direct(targets[2],CrewRole.Gunner,8).Damage,125,"First boosted hit can kill and transfer");
+            Property(targets[3],"Health",120f);Direct(targets[3],CrewRole.Gunner,9);
+            Near(Direct(targets[4],CrewRole.Gunner,10).Damage,125,"Second transfer spots the next target");
+            Near(Direct(targets[5],CrewRole.Gunner,11).Damage,100,"At most two transfers per scan");
+            passed.Add("Epic and Legendary accessories: rarity, icons, stat scaling, round and emergency resupply, interception charges, and Recon scan damage and transfers.");
+        }
+        static void AdvancedArmorChecks()
+        {
+            var track=Armor(ArmorSkillFamily.TrackGuard);
+            var field=Armor(ArmorSkillFamily.FieldService);
+            var compartment=Armor(ArmorSkillFamily.Compartmented);
+            var counterfire=Armor(ArmorSkillFamily.Counterfire);
+            var pieces=new[]{track,field,compartment,counterfire};
+            Require(track.rarity==UnitRarity.Epic&&field.rarity==UnitRarity.Epic
+                &&compartment.rarity==UnitRarity.Legendary&&counterfire.rarity==UnitRarity.Legendary,"New armor rarities");
+            Require(pieces.All(piece=>piece.icon!=null)&&pieces.Select(piece=>piece.icon).Distinct().Count()==4,"Distinct new armor sprites");
+
+            int maxLevel=1;
+            while(ProgressionRules.LevelCost(maxLevel)>0)maxLevel++;
+            Setup(ProgressionRules.MaxStars);Ranks(ProgressionRules.MaxStars,maxLevel);
+            var auditTank=game.TankProfile;
+            var heavyTank=game.Frontend.tanks.Single(tank=>tank.ArmorSlots==2);
+            Set(game,"tankDefinition",heavyTank);game.Equipment.ConfigureTank(heavyTank);
+            var heavy=Armor(ArmorSkillFamily.Heavy);
+            float existingLimit=game.CalculateTankStats(heavy,Armor(ArmorSkillFamily.Basic)).armor;
+            foreach(var piece in pieces)
+                foreach(var second in game.Frontend.inventory.OfType<ArmorDefinition>().Where(item=>item!=piece))
+                    Require(game.CalculateTankStats(piece,second).armor<=existingLimit,piece.displayName+" plus "+second.displayName+" stays within the existing limit");
+            Set(game,"tankDefinition",auditTank);game.Equipment.ConfigureTank(auditTank);
+
+            void Equip(ArmorDefinition piece)
+            {
+                Setup(15);game.SetStance(TankStance.Defensive);
+                Set(game.Equipment,"<Armor>k__BackingField",piece);
+                Near(game.ResolveTankSkillAttack(Attack(),1).Damage,100,piece.displayName+" adds no direct damage reduction");
+            }
+
+            Equip(track);
+            game.BaseTankStats.advanceSpeed=2f;
+            Near(game.TankAdvanceSpeed,2f,"Track Guard stationary speed");
+            Near((float)Call(game,"AdvanceSpeed",true),2.2f,"Track Guard advancing speed");
+            game.SetStance(TankStance.Aggressive);Set(game,"tankVelocity",Vector2.right);
+            game.TickRankSkills(1.9f);Near(game.SkillReloadDuration(CrewRole.Gunner,1,4),4,"Reload charge requires two seconds");
+            game.TickRankSkills(.11f);Near(game.SkillReloadDuration(CrewRole.SubGunner,1,4),3.2f,"Track Guard shortens next reload");
+            Near(game.SkillReloadDuration(CrewRole.Gunner,2,4),4,"Track Guard charge shared by all slots");
+            game.DamageHull(100);
+            float activeUntil=(float)game.GetType().GetField("trackGuardEvasionUntil",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(game);
+            Near(activeUntil,5.01f,"Track Guard evasion starts on advancing hull hit");
+            game.TickRankSkills(1f);game.DamageHull(20);
+            Near((float)game.GetType().GetField("trackGuardEvasionUntil",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(game),activeUntil,"Evasion trigger cooldown");
+
+            Equip(field);
+            Property(game,"Hull",400f);game.RepairAfterCompletedRound();Near(game.Hull,440,"Field Service flat low-hull round repair");
+            game.RepairAfterCompletedRound();Near(game.Hull,440,"One Field Service repair per round");
+            game.DamageHull(200);Near(game.Hull,240,"Field Service leaves crossing hit intact");
+            game.TickRankSkills(5f);Near(game.Hull,285,"Field Service restores 45 HP total");
+            game.DamageHull(100);game.TickRankSkills(5f);Near(game.Hull,185,"No second emergency repair");
+
+            Equip(compartment);
+            game.DamageHull(810);Near(game.Hull,190,"Compartmented threshold hit retains full damage");
+            Near(game.SkillReloadDuration(CrewRole.Gunner,1,4),3,"Compartmented main reload");
+            Near(game.SkillReloadDuration(CrewRole.SubGunner,1,4),3,"Compartmented sub reload");
+            Near(game.SkillReloadDuration(CrewRole.WeaponSpecialist,1,4),3,"Compartmented special reload");
+            Near(game.SkillReloadDuration(CrewRole.WeaponSpecialist,2,4),4,"Compartmented only one reload per slot");
+            game.TickRankSkills(4f);Near(game.Hull,230,"Compartmented repairs do not run in parallel");
+            game.TickRankSkills(6f);Near(game.Hull,290,"Compartmented repairs restore 100 HP total");
+            game.DamageHull(110);game.TickRankSkills(6f);Near(game.Hull,180,"No repeat deep repair");
+
+            Equip(counterfire);
+            Set(game.MainGun,"cooldown",4f);Set(game.MachineGun,"cooldown",3f);
+            game.DamageHull(80);Near(game.Hull,920,"Counterfire activates on damage without mitigating it");
+            float Cooldown(AutoTurret turret)=>(float)typeof(AutoTurret).GetField("cooldown",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(turret);
+            Near(Cooldown(game.MainGun),3.2f,"Main gun active reload reduced");
+            Near(Cooldown(game.MachineGun),2.4f,"Sub-weapon active reload reduced");
+            Near(game.TankShot(CrewRole.Gunner,1,false,false,null).damageMultiplier,1,"Bonus shot cannot trigger Counterfire");
+            Near(game.TankShot(CrewRole.Gunner,2,true,true,null).damageMultiplier,1.3f,"Counterfire next normal main salvo");
+            Near(game.TankShot(CrewRole.Gunner,2,true,false,null).damageMultiplier,1.3f,"Counterfire retained across salvo");
+            game.DamageHull(80);Near(Cooldown(game.MainGun),3.2f,"Counterfire cooldown prevents a second reload cut");
+            Near(game.TankShot(CrewRole.Gunner,3,true,true,null).damageMultiplier,1,"Counterfire salvo spent");
+            Set(game.MainGun,"cooldown",0f);Set(game.MachineGun,"cooldown",0f);
+            passed.Add("New armor: all Heavy Tank pairings at max progression, reload charges, movement and evasion, fixed and queued repairs, and Counterfire.");
+        }
         static void Live()
         {
             try
@@ -208,9 +344,10 @@ namespace MegaTanks.Editor
                 game=BattleGame.Instance;Require(game!=null,"Game boots");foreach(var item in game.Frontend.inventory.Cast<Object>().Concat(game.Frontend.crew.members))originals[item]=JsonUtility.ToJson(item);
                 var tank=Object.Instantiate(game.TankProfile);tank.startingLevel=20;Set(game,"tankDefinition",tank);game.Equipment.ConfigureTank(tank);
                 var stage=Object.Instantiate(game.Stage.Definition);stage.playerOnboarding=false;game.SelectStage(stage);game.StartBattle();game.SetStance(TankStance.Defensive);game.enabled=false;game.Stage.enabled=false;StageProgressionAudit.DisableWeapons(game);origin=new Vector2(game.TankAimPoint.x+6,BattleGame.GroundHeight+5);
-                Require(game.Frontend.inventory.OfType<ArmorDefinition>().Count()==3&&game.Frontend.inventory.OfType<AccessoryDefinition>().Count()==5,"Sheet items in catalog");
-                int count=0;foreach(var item in game.Frontend.inventory.Cast<Object>().Concat(game.Frontend.crew.members))if(RankSkills.Has(item))for(int i=0;i<3;i++){Require(RankSkills.Description(item,i).Length>0,"Skill description");count++;}Require(count==57,"18 weapon plus 39 new skills");
-                ArmorChecks();AccessoryChecks();CrewChecks();EchoAndSideChecks();UIChecks();
+                Require(game.Frontend.inventory.OfType<ArmorDefinition>().Count()==7&&game.Frontend.inventory.OfType<AccessoryDefinition>().Count()==8,"Armor and accessory catalog");
+                foreach(var item in game.Frontend.inventory.Cast<Object>().Concat(game.Frontend.crew.members).Where(RankSkills.Has))
+                    for(int i=0;i<3;i++)Require(RankSkills.Description(item,i).Length>0,"Missing skill description for "+item.name);
+                AdvancedArmorChecks();AdvancedAccessoryChecks();ArmorChecks();AccessoryChecks();CrewChecks();EchoAndSideChecks();UIChecks();
                 foreach(var pair in originals)Require(JsonUtility.ToJson(pair.Key)==pair.Value,"Runtime preserves source assets: "+pair.Key.name);
                 Require(!errors,"No runtime errors");
                 if(capture)

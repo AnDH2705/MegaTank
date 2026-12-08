@@ -36,16 +36,15 @@ namespace MegaTanks
         void EndSkillCover(){coverUntil=0;stationaryTime=0;RankSkillCue.Cancel("Driver cover");}
         public int ArmorTier(ArmorSkillFamily family)
         {
-            int tier=0;if(Equipment==null)return tier;
-            foreach(var armor in new[]{Equipment.Armor,Equipment.ArmorSlotCount>1?Equipment.SecondArmor:null})
-                if(armor!=null&&armor.skillFamily==family)tier=Mathf.Max(tier,WeaponSkills.Tier(Progression.Get(armor).Stars));
-            return tier;
+            if(Equipment==null||Progression==null)return 0;
+            int Tier(ArmorDefinition armor) => armor!=null&&armor.skillFamily==family?WeaponSkills.Tier(Progression.Get(armor).Stars):0;
+            return Mathf.Max(Tier(Equipment.Armor),Equipment.ArmorSlotCount>1?Tier(Equipment.SecondArmor):0);
         }
         public int AccessoryTier(AccessoryBonusType type)
         {
             int tier=0;if(Equipment==null)return tier;
             for(int i=0;i<Equipment.AccessorySlotCount;i++)
-            {var a=Equipment.Accessories[i];if(a!=null&&a.bonusType==type)tier=Mathf.Max(tier,WeaponSkills.Tier(Progression.Get(a).Stars));}
+            {var a=Equipment.Accessories[i];if(a!=null&&a.skillFamily==AccessorySkillFamily.Legacy&&a.bonusType==type)tier=Mathf.Max(tier,WeaponSkills.Tier(Progression.Get(a).Stars));}
             return tier;
         }
         public int CrewSkillTier(CrewRole role)
@@ -69,6 +68,8 @@ namespace MegaTanks
         }
         public void ResetRankSkills(bool newRun=false)
         {
+            ResetAdvancedAccessories();
+            ResetAdvancedArmor();
             skillClock=lastHullHit=0;basicReductionUntil=shieldUntil=shieldHP=0;
             lightChargeUntil=lightReady=heavyReady=smokeUntil=smokeReady=0;
             pipEvasionUntil=pipReady=stationaryTime=coverUntil=coverReady=0;
@@ -87,7 +88,7 @@ namespace MegaTanks
             float duration=baseDuration*TankSkillReloadMultiplier(role);
             if(AccessoryTier(AccessoryBonusType.ReloadSpeed)>=3&&salvo%5==0)
             {duration*=.5f;RankSkillCue.Show("Rapid feed",TankAimPoint,Color.yellow,1,.7f,Artwork.transform);}
-            return duration;
+            return ApplyAdvancedArmorReload(role,FirstRoundReload(role,duration));
         }
         public bool PreserveNormalAmmo() => AccessoryTier(AccessoryBonusType.ReloadSpeed)>=2&&Random.value<.15f;
         public TankShotContext TankShot(CrewRole role,int salvo,bool normal,bool leading,EnemyEntity target)
@@ -99,6 +100,12 @@ namespace MegaTanks
             }
             if(normal&&leading)
             {
+                if(role==CrewRole.Gunner&&skillClock<counterfireSalvoUntil)
+                {
+                    salvoDamage[role]*=1.30f;
+                    counterfireSalvoUntil=0;
+                    RankSkillCue.Cancel("Counterfire salvo",Artwork.transform);
+                }
                 if(role==CrewRole.Gunner&&target!=miloTarget){miloTarget=target;miloHits=0;miloLastSalvo=0;}
                 if(role==CrewRole.SubGunner&&target!=emberTarget){emberTarget=target;emberStacks=0;}
             }
@@ -119,6 +126,7 @@ namespace MegaTanks
                 multiplier*=1+Mathf.Min(5,emberStacks)*.05f;
             if(shot.normal&&AccessoryTier(AccessoryBonusType.Accuracy)>=3&&targetSkills.TryGetValue(target,out var state)&&skillClock<state.lockUntil)
                 multiplier*=1.5f;
+            if(shot.normal&&HasReconDamageBonus(target))multiplier*=1.25f;
             return attack.Scaled(multiplier);
         }
         public void OnTankDirectHit(EnemyEntity target,DamageAttack normalAttack,TankShotContext shot,DamageResult result)
@@ -126,6 +134,7 @@ namespace MegaTanks
             if(!result.Hit)return;
             if(shot.normal)
             {
+                ConsumeReconSpot(target);
                 if(!targetSkills.TryGetValue(target,out var state))targetSkills[target]=state=new TargetSkillState();
                 if(AccessoryTier(AccessoryBonusType.Accuracy)>=2)state.markUntil=skillClock+3;
                 if(AccessoryTier(AccessoryBonusType.Accuracy)>=3)
@@ -163,12 +172,13 @@ namespace MegaTanks
             RankSkillCue.Show(name,position,new Color(1,.7f,.2f),radius,.5f);
             foreach(var enemy in SkillTargets(position,primary,radius,count,groundOnly))enemy.ReceiveAttack(attack);
         }
-        public DamageResult ResolveTankSkillAttack(DamageAttack attack,float areaMultiplier)
+        public DamageResult ResolveTankSkillAttack(DamageAttack attack,float areaMultiplier,IncomingProjectile incoming=IncomingProjectile.Other)
         {
             var defense=tankStats.Copy();
             if(AccessoryTier(AccessoryBonusType.Evasion)>=1)defense.evasion+=5;
             if(skillClock<smokeUntil)defense.evasion+=15;
             if(CrewSkillTier(CrewRole.Driver)>=2&&skillClock<pipEvasionUntil)defense.evasion+=10;
+            if(skillClock<trackGuardEvasionUntil)defense.evasion+=5;
             float hitRoll=Random.value;
             var result=CombatDamage.Calculate(attack,defense,hitRoll,Random.value,areaMultiplier);
             if(!result.Hit)
@@ -180,6 +190,8 @@ namespace MegaTanks
                 return result;
             }
             float damage=result.Damage;
+            if(incoming!=IncomingProjectile.Other&&Equipment!=null)
+                damage*=1-Mathf.Clamp01(Equipment.AccessoryBonus(AccessoryBonusType.HeavyProjectileReduction,Progression)*.01f);
             if(skillClock<basicReductionUntil)damage*=.85f;
             if(CrewSkillTier(CrewRole.Driver)>=3&&skillClock<coverUntil)damage*=.8f;
             if(AccessoryTier(AccessoryBonusType.Evasion)>=2&&skillClock-lastHullHit>=4&&skillClock-camoConsumed>=4&&damage>0){damage*=.85f;camoConsumed=skillClock;}
@@ -196,6 +208,7 @@ namespace MegaTanks
                 SkillBurst(TankAimPoint,null,new DamageAttack(Mathf.Min(lost*.4f,MaxHull*.05f),stats),2.5f,int.MaxValue,true,"Armor shockwave");
             }
             if(Hull<=0)return;
+            OnAdvancedArmorHullDamage(lost);
             if(ArmorTier(ArmorSkillFamily.Basic)>=3&&!shieldUsed&&Hull<=MaxHull*.30f)
             {shieldUsed=true;shieldHP=MaxHull*.15f;shieldUntil=skillClock+5;RankSkillCue.Show("Hull shield",TankAimPoint,Color.cyan,1.7f,5,Artwork.transform);}
             if(AccessoryTier(AccessoryBonusType.Evasion)>=3&&skillClock>=smokeReady)
@@ -208,9 +221,11 @@ namespace MegaTanks
         public void RepairAfterCompletedRound()
         {
             int round=Stage.CurrentRoundNumber;if(lastRepairedRound==round)return;lastRepairedRound=round;
+            RepairFieldServiceAfterRound();
             float bonus=Equipment.AccessoryBonus(AccessoryBonusType.Repair,Progression);
             if(AccessoryTier(AccessoryBonusType.Repair)>=1)bonus+=2;
             RestoreSkillHull(MaxHull*bonus*.01f);
+            ResupplyAfterCompletedRound();
         }
         public float CrewRegenerationMultiplier => 1+(Equipment!=null?Equipment.AccessoryBonus(AccessoryBonusType.CrewRegeneration,Progression):0)*.01f
             +(AccessoryTier(AccessoryBonusType.CrewRegeneration)>=1?.10f:0);
@@ -219,6 +234,8 @@ namespace MegaTanks
         public void TickRankSkills(float delta)
         {
             if(!Running||delta<=0)return;skillClock+=delta;
+            TickReconDrone(delta);
+            TickAdvancedArmor(delta);
             Vector2 position=Artwork.transform.position;
             bool moving=(position-previousSkillPosition).sqrMagnitude>.000001f||TankVelocity.sqrMagnitude>.0001f;previousSkillPosition=position;
             if(moving){stationaryTime=0;coverUntil=0;}else stationaryTime+=delta;

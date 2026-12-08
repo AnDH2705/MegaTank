@@ -20,7 +20,7 @@ namespace MegaTanks
             public string icon,label,value;
             public Row(string icon,string label,string value){this.icon=icon;this.label=label;this.value=value;}
         }
-        static readonly string[] Prefixes={"BASE RELOAD TIME","BONUS RELOAD SPEED","BATTLE RELOAD","RELOAD SPEED","TANK EVASION","CRIT DMG","CRIT","DMG","BASE","BONUS","HIT","PEN","RANGE","AMMO","HP","ARMOR","ARM","SPD","SPEED","EVASION","EVA","ACCURACY","TARGET","TURN","FLIGHT"};
+        static readonly string[] Prefixes={"ROUND AMMO RESUPPLY","HEAVY PROJECTILE DAMAGE REDUCTION","BASE RELOAD TIME","BONUS RELOAD SPEED","BATTLE RELOAD","RELOAD SPEED","TANK EVASION","CRIT DMG","CRIT","DMG","BASE","BONUS","HIT","PEN","RANGE","AMMO","HP","ARMOR","ARM","SPD","SPEED","EVASION","EVA","ACCURACY","TARGET","TURN","FLIGHT"};
         public static List<Row> Parse(EquipmentDefinition selected,string source)
         {
             var rows=new List<Row>();
@@ -82,6 +82,8 @@ namespace MegaTanks
         {
             switch(prefix)
             {
+                case "ROUND AMMO RESUPPLY":return "ammo";
+                case "HEAVY PROJECTILE DAMAGE REDUCTION":return "defense";
                 case "TARGET":return "accuracy";case "TURN":return "move_speed";case "FLIGHT":return "reload_time";
                 case "BASE RELOAD TIME":case "BATTLE RELOAD":return "reload_time";
                 case "RELOAD SPEED":case "BONUS RELOAD SPEED":return "reload_speed";
@@ -98,6 +100,7 @@ namespace MegaTanks
         {
             switch(prefix)
             {
+                case "HEAVY PROJECTILE DAMAGE REDUCTION":return "HEAVY DAMAGE REDUCTION";
                 case "BASE":return "BASE DAMAGE";case "BONUS":return "DAMAGE BONUS";case "DMG":return "DAMAGE";
                 case "HIT":return "ACCURACY";case "PEN":return "PENETRATION";case "CRIT":return "CRIT RATE";case "CRIT DMG":return "CRIT DAMAGE";
                 case "BASE RELOAD TIME":return "BASE RELOAD";case "BATTLE RELOAD":return "BATTLE RELOAD";

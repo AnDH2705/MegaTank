@@ -32,7 +32,15 @@ namespace MegaTanks
         public BattleVfx Vfx { get; private set; }
         public BattleBackgroundController Backgrounds { get; private set; }
         public MortarWeapon Mortar { get; private set; }
-        public float TankAdvanceSpeed => tankStats.advanceSpeed*(tankStats.advanceSpeed>0&&CrewSkillTier(CrewRole.Driver)>=1?1.10f:1);
+        public float TankAdvanceSpeed => AdvanceSpeed(AdvancingInCombat);
+        float AdvanceSpeed(bool advancingInCombat)
+        {
+            float speed = tankStats.advanceSpeed;
+            if (speed <= 0) return speed;
+            if (CrewSkillTier(CrewRole.Driver) >= 1) speed *= 1.10f;
+            if (advancingInCombat && ArmorTier(ArmorSkillFamily.TrackGuard) >= 1) speed *= 1.10f;
+            return speed;
+        }
         public float ReloadSpeedBonus=>Equipment!=null?Equipment.ReloadSpeedBonus(Progression):0;
         public float AccuracyBonus=>Equipment!=null?Equipment.AccessoryBonus(AccessoryBonusType.Accuracy,Progression):0;
         public float EvasionBonus=>Equipment!=null?Equipment.AccessoryBonus(AccessoryBonusType.Evasion,Progression):0;
@@ -876,10 +884,10 @@ namespace MegaTanks
             return candidates.ToArray();
         }
 
-        public DamageResult ReceiveAttack(DamageAttack attack, float areaMultiplier = 1)
+        public DamageResult ReceiveAttack(DamageAttack attack, float areaMultiplier = 1, IncomingProjectile incoming = IncomingProjectile.Other)
         {
             if(!Running)return new DamageResult(false,false,0,attack.DamageType);
-            var result=ResolveTankSkillAttack(attack,areaMultiplier);
+            var result=ResolveTankSkillAttack(attack,areaMultiplier,incoming);
             if(!result.Hit)ShowDamageNumber(TankAimPoint + Vector2.up * 1.2f,0,true,true);
             DamageHull(result.Damage);return result;
         }
@@ -939,7 +947,7 @@ namespace MegaTanks
                 AdvanceNeededForWeapon(MainGun.transform.position, MainGun.MaxRange),
                 AdvanceNeededForWeapon(Artwork.Mortar.Muzzle.position, Mortar.Stats.range));
             if (float.IsInfinity(distance) || Time.deltaTime <= 0) return;
-            float step = Mathf.Min(distance, Mathf.Max(0, TankAdvanceSpeed) * Time.deltaTime);
+            float step = Mathf.Min(distance, Mathf.Max(0, AdvanceSpeed(true)) * Time.deltaTime);
             MoveTankForward(step, Time.deltaTime);
         }
 

@@ -273,6 +273,7 @@ namespace MegaTanks
             if(attack.TankWeapon)attack=attack.Scaled(BattleGame.Instance.MarkDamageMultiplier(this));
             var result=CombatDamage.Resolve(attack,Data,areaMultiplier);
             if(!result.Hit)BattleGame.Instance.ShowDamageNumber(DamageNumberPosition,0,false,true);
+            if(result.Hit&&attack.TankWeapon)BattleGame.Instance.RecordReconTankHit(this,result.Damage>=Health);
             Damage(result.Damage);return result;
         }
 

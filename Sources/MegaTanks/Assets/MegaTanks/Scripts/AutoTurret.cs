@@ -93,6 +93,10 @@ namespace MegaTanks
         public void ConfigureAmmunition(int capacity) { stats.reserveCapacity = ReserveCapacity = Mathf.Max(0, capacity); Ammo = ReserveCapacity; }
         public bool TryConsumeRound() { if (Ammo <= 0) return false; Ammo--; return true; }
         public void Resupply(float fraction) { Ammo = Mathf.Min(ReserveCapacity, Ammo + Mathf.CeilToInt(ReserveCapacity * Mathf.Max(0, fraction))); }
+        internal void ShortenCurrentReload(float fraction)
+        {
+            if(shotsRemaining==0&&freeShotsRemaining==0)cooldown*=1-Mathf.Clamp01(fraction);
+        }
         public void IncreaseDamage(float fraction) { stats.damageBonus += 100*Mathf.Max(0,fraction); }
 
         internal void AddCrewBonuses(CrewDefinition member, ProgressionState state)
@@ -142,7 +146,11 @@ namespace MegaTanks
             if (cooldown > 0) return;
             bool free = shotsRemaining == 0 && freeShotsRemaining > 0;
             if(!free&&Ammo<=0)return;
-            if(!free&&!(TankSkillSource&&BattleGame.Instance.PreserveNormalAmmo())&&!TryConsumeRound())return;
+            if(!free&&!(TankSkillSource&&game.PreserveNormalAmmo()))
+            {
+                if(!TryConsumeRound())return;
+                if(TankSkillSource&&Ammo==0&&game.TryEmergencyResupply(SkillRole))Resupply(.10f);
+            }
             // Preserve partial salvos while reacquiring. Bonus rounds never advance the salvo counter.
             if (shotsRemaining == 0 && !free)
             {

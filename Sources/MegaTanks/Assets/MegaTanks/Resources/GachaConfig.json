@@ -93,6 +93,26 @@
           "classId": "Armor"
         },
         {
+          "rarity": 1,
+          "id": "armor:armor.track-guard",
+          "classId": "Armor"
+        },
+        {
+          "rarity": 1,
+          "id": "armor:armor.field-service",
+          "classId": "Armor"
+        },
+        {
+          "rarity": 2,
+          "id": "armor:armor.compartmented",
+          "classId": "Armor"
+        },
+        {
+          "rarity": 2,
+          "id": "armor:armor.counterfire",
+          "classId": "Armor"
+        },
+        {
           "classId": "Accessory",
           "id": "accessory:accessory.autoloader",
           "rarity": 0
@@ -116,6 +136,21 @@
           "classId": "Accessory",
           "id": "accessory:accessory.targeting-computer",
           "rarity": 0
+        },
+        {
+          "classId": "Accessory",
+          "id": "accessory:accessory.field-resupply-module",
+          "rarity": 1
+        },
+        {
+          "classId": "Accessory",
+          "id": "accessory:accessory.active-protection-system",
+          "rarity": 2
+        },
+        {
+          "classId": "Accessory",
+          "id": "accessory:accessory.recon-drone",
+          "rarity": 2
         }
       ],
       "classes": [

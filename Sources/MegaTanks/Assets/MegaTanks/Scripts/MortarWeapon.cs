@@ -35,6 +35,7 @@ namespace MegaTanks
         public GunDefinition MissileDefinition { get; private set; }
         public bool IsMissile => MissileDefinition != null;
         public int Ammo { get => IsMissile?MissileLauncher.Ammo:mortarAmmo; private set => mortarAmmo=value; }
+        public int ReserveCapacity => IsMissile?MissileLauncher.ReserveCapacity:Mathf.Max(0,stats.reserveCapacity);
         public int ShotsFired { get => IsMissile?MissileLauncher.ShotsFired:mortarShots; private set => mortarShots=value; }
         public Vector2 LastIntendedTarget { get; private set; }
         public Vector2 LastAimPoint { get; private set; }
@@ -137,7 +138,12 @@ namespace MegaTanks
             float gravity = Mathf.Max(.1f, stats.gravity);
             LastIntendedTarget = intended;
             LastAimPoint = aim; LastLaunchVelocity = launch;
-            if(!game.PreserveNormalAmmo())Ammo--; ShotsFired++;BattleSalvosFired++;
+            if(!game.PreserveNormalAmmo())
+            {
+                Ammo--;
+                if(Ammo==0&&game.TryEmergencyResupply(CrewRole.WeaponSpecialist))Resupply(.10f);
+            }
+            ShotsFired++;BattleSalvosFired++;
             cooldown=game.SkillReloadDuration(CrewRole.WeaponSpecialist,BattleSalvosFired,stats.EffectiveReloadTime);
             var shell = new GameObject("Mortar shell").AddComponent<Projectile2D>();
             shell.InitializeMortar(origin, launch, stats.damage, gravity, stats.fullDamageRadius, stats.halfDamageRadius, stats.shellWidth, projectileSprite, stats);

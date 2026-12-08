@@ -128,7 +128,18 @@ namespace MegaTanks
                 nextStat=ProgressionRules.Damage(PlayerProgression.BaseDamage(weapon),state.Level+1,state.Stars)*(1+s.damageBonus/100);
             }
             else if(Selected is ArmorDefinition armor){labels=new[]{"BONUS HP","ARMOR","EVASION","SPEED","LEVEL","STARS"};values=new[]{armor.HitPoints(state.Level,state.Stars),armor.armor,armor.evasion,armor.speed,state.Level,state.Stars};feedback="NEXT BONUS HP: "+armor.HitPoints(state.Level+1,state.Stars).ToString("0.##");}
-            else if(Selected is AccessoryDefinition acc){labels=new[]{"BONUS %","PER LEVEL","LEVEL","PARTS","",""};values=new[]{acc.Bonus(state.Level),acc.bonusPerLevel,state.Level,ProgressionRules.LevelCost(state.Level),0,0};feedback=acc.StatLabel+" | NEXT: "+acc.Bonus(state.Level+1).ToString("0.##")+"%";}
+            else if(Selected is AccessoryDefinition acc)
+            {
+                string bonusLabel=acc.bonusType switch
+                {
+                    AccessoryBonusType.AmmoResupply => "RESUPPLY %",
+                    AccessoryBonusType.HeavyProjectileReduction => "REDUCTION %",
+                    _ => "BONUS %"
+                };
+                labels=new[]{bonusLabel,"PER LEVEL","LEVEL","PARTS","",""};
+                values=new[]{acc.Bonus(state.Level),acc.bonusPerLevel,state.Level,ProgressionRules.LevelCost(state.Level),0,0};
+                feedback=acc.StatLabel+" | NEXT: "+acc.Bonus(state.Level+1).ToString("0.##")+"%";
+            }
             else if(Selected is TankDefinition hull){labels=new[]{"HULL HP","ARMOR","EVASION","SPEED","ARMOR SLOTS","ACCESSORIES"};var s=hull.stats;values=new[]{s.maxHull,s.armor,s.evasion,s.advanceSpeed,hull.ArmorSlots,hull.AccessorySlots};feedback="Choose a tank to update your loadout.";}
             if(Selected is ArmorDefinition nextArmor)nextStat=nextArmor.HitPoints(state.Level+1,state.Stars);
             if(Selected is AccessoryDefinition nextAccessory)nextStat=nextAccessory.Bonus(state.Level+1);

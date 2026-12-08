@@ -36,6 +36,7 @@ namespace MegaTanks
             projectileEffect=null;
         }
         ProjectileTeam team;
+        IncomingProjectile incoming;
         static readonly List<RaycastHit2D> hits = new List<RaycastHit2D>(32);
         public ProjectileTeam Team => team;
         public bool IsMortar { get; private set; }
@@ -105,6 +106,7 @@ namespace MegaTanks
             Initialize(origin, launchVelocity.normalized, launchVelocity.magnitude, hitDamage, new Color(1, .8f, .3f), true,
                 float.PositiveInfinity, downwardGravity, faction, projectileSprite, width, faction == ProjectileTeam.Player, combatStats);
             IsMortar = true; fullDamageRadius = fullRadius; halfDamageRadius = halfRadius;
+            if(faction==ProjectileTeam.Enemy)incoming=IncomingProjectile.Mortar;
             var renderer = shellVisual.GetComponent<SpriteRenderer>();
             shellVisual.localScale = Vector3.one * (width / renderer.sprite.bounds.size.x);
         }
@@ -122,7 +124,11 @@ namespace MegaTanks
             {
                 var game = BattleGame.Instance;
                 float distance = Vector2.Distance(position, game.HullHitbox.GetComponent<Collider2D>().ClosestPoint(position));
-                if (distance <= halfDamageRadius) game.ReceiveAttack(Attack, distance <= fullDamageRadius ? 1 : .5f);
+                if(distance<=halfDamageRadius)
+                {
+                    if(game.TryInterceptProjectile(incoming,position)){Release();return;}
+                    game.ReceiveAttack(Attack,distance<=fullDamageRadius?1:.5f,incoming);
+                }
                 foreach (var unit in game.AlliedCrew)
                     unit.ReceiveBlast(position, Attack, fullDamageRadius, halfDamageRadius);
                 if(game.Vfx.Catalog!=null)game.Vfx.Blast(position,true,position.y<=BattleGame.GroundHeight+.3f);
@@ -131,10 +137,12 @@ namespace MegaTanks
             Release();
         }
         public void Initialize(Vector2 origin, Vector2 forward, float speed, float hitDamage, Color tint, bool heavy, float maxDistance, float downwardGravity = 0,
-            ProjectileTeam faction = ProjectileTeam.Player, Sprite projectileSprite = null, float projectileWidth = -1, bool inheritCannonArt = true, WeaponCombatStats combatStats = null)
+            ProjectileTeam faction = ProjectileTeam.Player, Sprite projectileSprite = null, float projectileWidth = -1, bool inheritCannonArt = true, WeaponCombatStats combatStats = null,
+            IncomingProjectile incomingProjectile = IncomingProjectile.Other)
         {
             transform.position = origin;
             team = faction;
+            incoming = incomingProjectile;
             heavyProjectile=heavy;
             launchOrigin = origin;
             velocity = forward.normalized * speed;
@@ -279,7 +287,17 @@ namespace MegaTanks
                                 if(other!=null && other.Alive) { other.ReceiveAttack(Attack.Scaled(.3f)); BattleGame.Instance.Vfx.Impact(other.transform.position,false); }
                         }
                         else if(targetCommando!=null)targetCommando.ReceiveAttack(Attack);
-                        else BattleGame.Instance.ReceiveAttack(Attack);
+                        else
+                        {
+                            var game=BattleGame.Instance;
+                            if(game.TryInterceptProjectile(incoming,impact))
+                            {
+                                transform.position=impact;
+                                Release();
+                                return;
+                            }
+                            game.ReceiveAttack(Attack,1,incoming);
+                        }
                         if(BattleGame.Instance.Vfx.Catalog!=null)BattleGame.Instance.Vfx.Impact(impact,heavyProjectile);
                         else BattleGame.Instance.Flash(impact, color, .22f);
                         if(team==ProjectileTeam.Player && pierceRemaining)

@@ -118,6 +118,10 @@ namespace MegaTanks
                 return header+"\n"+CompareStat("TANK EVASION",game.BaseTankStats.evasion,game.BaseTankStats.evasion-game.EvasionBonus+preview,"%")+
                     "\nReduces the enemy's chance to hit the tank.";
             }
+            if(accessory.bonusType==AccessoryBonusType.AmmoResupply)
+                return header+"\nRestores a share of each weapon's maximum reserve after combat rounds.";
+            if(accessory.bonusType==AccessoryBonusType.HeavyProjectileReduction)
+                return header+"\nReduces hull damage from cannon shells, rockets and mortars after armor.";
             float before=game.ReloadSpeedBonus;
             float after=game.Equipment.ReloadSpeedBonus(game.Progression,accessory,slot);
             string Times(string title,float seconds,float speed)=>title+" "+AccessoryDefinition.ReloadTime(seconds,speed+before).ToString("0.##")+"s → "+AccessoryDefinition.ReloadTime(seconds,speed+after).ToString("0.##")+"s";

@@ -27,7 +27,7 @@ namespace MegaTanks
             barrel = new GameObject("Enemy weapon").transform;
             barrel.SetParent(transform, false);
             barrel.localRotation = Quaternion.Euler(0, 0, 180);
-            bool heavy = stats.type == EnemyWeaponType.Cannon;
+            bool heavy = stats.type != EnemyWeaponType.MachineGun;
             if (owner.Artwork == null&&owner.CommandoArtwork==null)
                 ShapeFactory.Create("Barrel", barrel, new Vector2(.45f, 0), new Vector2(.7f, heavy ? .2f : .1f), new Color(.8f, .85f, .88f), false, 14);
         }
@@ -58,11 +58,14 @@ namespace MegaTanks
             remainingShots--;
             if(owner.CommandoOwner==null)Ammo--;
             cooldown = remainingShots > 0 ? Mathf.Max(.01f, stats.shotDelay) : stats.EffectiveReloadTime;
-            bool heavy = stats.type == EnemyWeaponType.Cannon;
+            bool heavy = stats.type != EnemyWeaponType.MachineGun;
+            var incoming = stats.type == EnemyWeaponType.Rocket ? IncomingProjectile.Rocket
+                : heavy ? IncomingProjectile.Cannon : IncomingProjectile.Other;
             Vector2 muzzle = MuzzlePosition;
             var shell = new GameObject(owner.Data.id + " projectile").AddComponent<Projectile2D>();
             shell.Initialize(muzzle, barrel.right, stats.projectileSpeed, stats.damage,
-                heavy ? new Color(1, .45f, .2f) : new Color(1, .3f, .4f), heavy, stats.range, stats.gravity, ProjectileTeam.Enemy, combatStats:stats);
+                heavy ? new Color(1, .45f, .2f) : new Color(1, .3f, .4f), heavy, stats.range, stats.gravity, ProjectileTeam.Enemy, combatStats:stats,
+                incomingProjectile:incoming);
             ShotsFired++;
             helicopter?.Fire();
             if(owner.CommandoArtwork!=null){owner.CommandoArtwork.Face(aim.x-transform.position.x);owner.CommandoArtwork.Attack();}

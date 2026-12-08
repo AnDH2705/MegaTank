@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 namespace MegaTanks
 {
-    public enum EnemyWeaponType { MachineGun, Cannon }
+    public enum EnemyWeaponType { MachineGun, Cannon, Rocket }
 
     [Serializable]
     public sealed class EnemyWeaponStats : WeaponCombatStats

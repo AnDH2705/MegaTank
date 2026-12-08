@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24e9d8fdda9b0904e831e59818e7f6d1, type: 3}
+  m_Name: TrackGuardArmor
+  m_EditorClassIdentifier: 
+  displayName: Track Guard Armor
+  rarity: 1
+  icon: {fileID: 21300000, guid: 51b7f835527543a8974be677a5f6803d, type: 3}
+  id: armor.track-guard
+  skillFamily: 4
+  hp: 95
+  armor: 7
+  speed: 0.65
+  evasion: 5
+  hpPerLevel: 10

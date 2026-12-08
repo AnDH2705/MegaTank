@@ -6,7 +6,7 @@ namespace MegaTanks
         static Material cueMaterial;
         float remaining; Transform follow; bool bound; Vector3 offset; LineRenderer line;
         public static void Cancel(string label,Transform owner=null){foreach(var cue in FindObjectsOfType<RankSkillCue>())if(cue.name==label&&(owner==null||cue.follow==owner))Destroy(cue.gameObject);}
-        public static void Show(string label,Vector2 position,Color color,float radius,float duration,Transform follow=null)
+        public static void Show(string label,Vector2 position,Color color,float radius,float duration,Transform follow=null,Sprite artwork=null)
         {
             var cue=new GameObject(label).AddComponent<RankSkillCue>();cue.transform.position=position;cue.remaining=duration;cue.follow=follow;cue.bound=follow!=null;
             if(follow!=null)cue.offset=cue.transform.position-follow.position;
@@ -15,6 +15,14 @@ namespace MegaTanks
             cue.line.loop=true;cue.line.positionCount=32;cue.line.startWidth=cue.line.endWidth=.045f;cue.line.sortingOrder=90;
             cue.line.startColor=cue.line.endColor=color;
             for(int i=0;i<32;i++){float angle=i*Mathf.PI*2/32;cue.line.SetPosition(i,new Vector3(Mathf.Cos(angle),Mathf.Sin(angle))*radius);}
+            if(artwork!=null)
+            {
+                var visual=new GameObject("Accessory artwork").AddComponent<SpriteRenderer>();
+                visual.transform.SetParent(cue.transform,false);
+                visual.sprite=artwork;
+                visual.sortingOrder=92;
+                visual.transform.localScale=Vector3.one*(radius*2/Mathf.Max(artwork.bounds.size.x,artwork.bounds.size.y));
+            }
             if(label=="Afterimage"&&BattleGame.Instance.Artwork!=null)
             {
                 foreach(var source in BattleGame.Instance.Artwork.GetComponentsInChildren<SpriteRenderer>())
