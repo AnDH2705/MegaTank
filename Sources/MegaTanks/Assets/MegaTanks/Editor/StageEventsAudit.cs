@@ -57,9 +57,9 @@ namespace MegaTanks.Editor
             stage.playerOnboarding = false;
             stage.completeAfterRescuing = null;
             var roster = game.Frontend.crew;
-            var ember = roster.members.Single(member => member.role == CrewRole.SubGunner);
-            var mochi = roster.members.Single(member => member.role == CrewRole.WeaponSpecialist);
-            var milo = roster.members.Single(member => member.role == CrewRole.Gunner);
+            var ember = roster.members.Single(member => member.UsesLegacySkills && member.role == CrewRole.SubGunner);
+            var mochi = roster.members.Single(member => member.UsesLegacySkills && member.role == CrewRole.WeaponSpecialist);
+            var milo = roster.members.Single(member => member.UsesLegacySkills && member.role == CrewRole.Gunner);
             stage.rounds = 5;
             stage.eventMode = StageEventMode.Fixed;
             stage.fixedEvents = new[] {

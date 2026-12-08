@@ -63,7 +63,7 @@ namespace MegaTanks.Editor
                 var game=BattleGame.Instance;
                 if(phase==0)
                 {
-                    var members=game.Frontend.crew.members;
+                    var members=game.Frontend.crew.members.Where(member=>member.UsesLegacySkills).ToArray();
                     Require(members.Select(m=>m.role).Distinct().Count()==5,"Roster must include all five roles");
                     foreach(var m in members)
                     {

@@ -12,6 +12,8 @@ namespace MegaTanks.Editor
         public const string TwinPath = "Assets/MegaTanks/Data/Weapons/TwinAutocannon.asset";
         public const string TeslaPath = "Assets/MegaTanks/Data/Weapons/TeslaCannon.asset";
         const string ArtRoot = "Assets/MegaTanks/Art/Weapons/MainVariants/";
+        const string HeavyTwinPrefab = "Assets/MegaTanks/Prefabs/Weapons/TwinAutocannonHeavy.prefab";
+        const string HeavyTeslaPrefab = "Assets/MegaTanks/Prefabs/Weapons/TeslaCannonHeavy.prefab";
 
         [MenuItem("MegaTanks/Configure Epic And Legendary Main Weapons")]
         public static void Install()
@@ -28,6 +30,7 @@ namespace MegaTanks.Editor
                 if (item.icon == null) item.icon = RenderIcon(item.artworkPrefab, item.name);
                 EditorUtility.SetDirty(item);
             }
+            InstallHeavyMounts(twin, tesla);
             var catalog = AssetDatabase.LoadAssetAtPath<FrontendCatalog>(CanvasUISetup.CatalogPath);
             catalog.inventory = (catalog.inventory ?? Array.Empty<EquipmentDefinition>()).Concat(new EquipmentDefinition[] { twin, tesla }).Distinct().ToArray();
             EditorUtility.SetDirty(catalog);
@@ -61,81 +64,115 @@ namespace MegaTanks.Editor
             return item;
         }
 
-        static GunArtwork BuildMount(bool twin)
+        static void InstallHeavyMounts(GunDefinition twin, GunDefinition tesla)
         {
+            var tank = AssetDatabase.LoadAssetAtPath<TankArtwork>(HeavyTankSetup.PrefabPath);
+            if (tank == null) return;
+            var twinVisual = AssetDatabase.LoadAssetAtPath<GunArtwork>(HeavyTwinPrefab);
+            if (twinVisual == null) twinVisual = BuildMount(twin: true, heavy: true);
+            var teslaVisual = AssetDatabase.LoadAssetAtPath<GunArtwork>(HeavyTeslaPrefab);
+            if (teslaVisual == null) teslaVisual = BuildMount(twin: false, heavy: true);
+            if (tank.GetMainGunVisual(twin) == twinVisual && tank.GetMainGunVisual(tesla) == teslaVisual) return;
+
+            var root = PrefabUtility.LoadPrefabContents(HeavyTankSetup.PrefabPath);
+            try
+            {
+                BindHeavyMounts(root.GetComponent<TankArtwork>());
+                PrefabUtility.SaveAsPrefabAsset(root, HeavyTankSetup.PrefabPath);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
+        }
+
+        internal static void BindHeavyMounts(TankArtwork tank)
+        {
+            var frame = tank.GetComponentsInChildren<SpriteRenderer>(true).Single(r => r.name == "11_front_hull_frame");
+            var overrides = new[]
+            {
+                new TankArtwork.MainGunVisualOverride
+                {
+                    weapon = AssetDatabase.LoadAssetAtPath<GunDefinition>(TwinPath),
+                    artwork = AssetDatabase.LoadAssetAtPath<GunArtwork>(HeavyTwinPrefab)
+                },
+                new TankArtwork.MainGunVisualOverride
+                {
+                    weapon = AssetDatabase.LoadAssetAtPath<GunDefinition>(TeslaPath),
+                    artwork = AssetDatabase.LoadAssetAtPath<GunArtwork>(HeavyTeslaPrefab)
+                }
+            };
+            // The Heavy Tank's stock mantlet occupies the right edge of the front frame.
+            tank.ConfigureMainGunOverrides(frame, new RectInt(950, 455, 247, 269), overrides);
+        }
+
+        static GunArtwork BuildMount(bool twin, bool heavy = false)
+        {
+            string assetName = twin ? "TwinAutocannon" : "TeslaCannon";
+            if (heavy) assetName += "Heavy";
+            // Pixel coordinates are measured from the upper-left of each source sprite.
+            float pixelsPerUnit = twin ? 560 : 548;
+            Vector2 pivot = twin ? new Vector2(150, 540) : new Vector2(185, 540);
+            Vector2 primaryTip = twin ? new Vector2(1381, 440) : new Vector2(1364, 532);
+            float lowerTipY = 625;
+            Vector2 spriteSize = new Vector2(twin ? 1456 : 1457, 1080);
+            if (heavy)
+            {
+                pixelsPerUnit = twin ? 600 : 540;
+                pivot = new Vector2(twin ? 190 : 247, 506);
+                primaryTip = twin ? new Vector2(1454, 404) : new Vector2(1389, 506);
+                lowerTipY = 605;
+                spriteSize = new Vector2(1536, 1024);
+            }
+            var sprite = ImportSprite(ArtRoot + assetName + "Assembly.png", pixelsPerUnit,
+                new Vector2(pivot.x / spriteSize.x, 1 - pivot.y / spriteSize.y));
             var tank = AssetDatabase.LoadAssetAtPath<TankArtwork>(TankArtImporter.PrefabPath);
             var root = Object.Instantiate(tank.MainGun.gameObject);
-            root.name = twin ? "Twin Autocannon" : "Tesla Cannon";
+            root.name = assetName;
             root.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             var gun = root.GetComponent<GunArtwork>();
             var serialized = new SerializedObject(gun);
             var barrel = (Transform)serialized.FindProperty("recoilPart").objectReferenceValue;
             var muzzle = (Transform)serialized.FindProperty("muzzle").objectReferenceValue;
             var flash = (SpriteClipPlayer)serialized.FindProperty("muzzleEffect").objectReferenceValue;
-            float angle = serialized.FindProperty("artworkAngle").floatValue;
+            Vector3 SocketPosition(Vector2 tip) => new Vector3(tip.x - pivot.x, pivot.y - tip.y) / pixelsPerUnit;
             try
             {
+                barrel.name = "Cannon assembly";
+                barrel.localPosition = Vector3.zero;
+                var renderer = barrel.GetComponent<SpriteRenderer>();
+                renderer.sprite = sprite;
+                renderer.sortingOrder = 20;
+                muzzle.localPosition = SocketPosition(primaryTip);
+                flash.transform.localRotation = Quaternion.identity;
+                gun.Configure(barrel, muzzle, flash, 0, twin ? .085f : .025f, includesMantlet: true);
                 if (twin)
                 {
-                    barrel.name = "Upper autocannon barrel";
-                    barrel.localPosition += Vector3.up * .15f;
-                    barrel.localScale = new Vector3(.94f, .67f, 1);
-                    var lower = Object.Instantiate(barrel, barrel.parent, false);
-                    lower.name = "Lower autocannon barrel";
-                    lower.localPosition -= Vector3.up * .3f;
-                    var lowerMuzzle = lower.GetComponentsInChildren<Transform>(true).First(t => t.name == muzzle.name);
+                    muzzle.name = "Upper muzzle";
+                    var lower = Object.Instantiate(muzzle, barrel, false);
+                    lower.name = "Lower muzzle";
+                    lower.localPosition = SocketPosition(new Vector2(primaryTip.x, lowerTipY));
                     var lowerFlash = lower.GetComponentInChildren<SpriteClipPlayer>(true);
-                    gun.Configure(barrel, muzzle, flash, angle, .085f);
-                    gun.ConfigureSecondBarrel(lower, lowerMuzzle, lowerFlash);
+                    gun.ConfigureSecondBarrel(null, lower, lowerFlash);
                 }
-                else
-                {
-                    barrel.name = "Tesla conductor";
-                    foreach (var renderer in barrel.GetComponents<SpriteRenderer>()) renderer.color = new Color(.62f, .75f, .82f);
-                    var ring = CoilSprite();
-                    Vector3 start = barrel.InverseTransformPoint(root.transform.position);
-                    Vector3 end = barrel.InverseTransformPoint(muzzle.position);
-                    for (int i = 0; i < 4; i++)
-                    {
-                        var coil = new GameObject("Capacitor coil " + (i + 1)).AddComponent<SpriteRenderer>();
-                        coil.transform.SetParent(barrel, false);
-                        coil.transform.localPosition = Vector3.Lerp(start, end, .35f + i * .15f);
-                        coil.sprite = ring; coil.sortingOrder = 69;
-                        coil.transform.localScale = new Vector3(.16f, .6f, 1);
-                    }
-                    gun.Configure(barrel, muzzle, flash, angle, .025f);
-                }
-                string path = "Assets/MegaTanks/Prefabs/Weapons/" + (twin ? "TwinAutocannon" : "TeslaCannon") + ".prefab";
+                string path = "Assets/MegaTanks/Prefabs/Weapons/" + assetName + ".prefab";
                 return PrefabUtility.SaveAsPrefabAsset(root, path).GetComponent<GunArtwork>();
             }
             finally { Object.DestroyImmediate(root); }
         }
 
-        // A code-authored ring extends the existing cannon art without a new art dependency.
-        static Sprite CoilSprite()
-        {
-            string path = ArtRoot + "TeslaCoil.png";
-            if (!File.Exists(path))
-            {
-                var image = new Texture2D(64, 64, TextureFormat.RGBA32, false);
-                for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++)
-                {
-                    float d = new Vector2((x - 31.5f) / 31, (y - 31.5f) / 31).magnitude;
-                    Color color = d > 1 ? Color.clear : d > .86f ? new Color(.12f, .15f, .18f) :
-                        d > .65f ? new Color(.77f, .64f, .36f) : d > .49f ? new Color(.16f, .24f, .29f) : new Color(.37f, .93f, 1);
-                    image.SetPixel(x, y, color);
-                }
-                File.WriteAllBytes(path, image.EncodeToPNG()); Object.DestroyImmediate(image);
-            }
-            return ImportSprite(path);
-        }
-        static Sprite ImportSprite(string path)
+        static Sprite ImportSprite(string path, float pixelsPerUnit = 64, Vector2? pivot = null)
         {
             AssetDatabase.ImportAsset(path);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
-            importer.alphaIsTransparency = true; importer.mipmapEnabled = false; importer.spritePixelsPerUnit = 64;
+            importer.alphaIsTransparency = true; importer.mipmapEnabled = false; importer.spritePixelsPerUnit = pixelsPerUnit;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+            if (pivot.HasValue)
+            {
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteAlignment = (int)SpriteAlignment.Custom;
+                settings.spritePivot = pivot.Value;
+                importer.SetTextureSettings(settings);
+            }
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }

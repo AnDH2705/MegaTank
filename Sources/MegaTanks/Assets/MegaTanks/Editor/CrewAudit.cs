@@ -21,7 +21,8 @@ namespace MegaTanks.Editor
             string key="MegaTanks.Crew.Audit."+Guid.NewGuid();var model=new PlayerCrew(catalog,key);
             try
             {
-                Require(catalog.members.Length==5&&catalog.members.Select(m=>m.id).Distinct().Count()==5&&catalog.members.All(m=>m.portrait!=null),"Five unique crew definitions need actual portraits.");
+                Require(catalog.members.Length==15&&catalog.members.Select(m=>m.id).Distinct().Count()==15&&catalog.members.All(m=>m.portrait!=null),"Fifteen unique crew definitions need actual portraits.");
+                Require(catalog.members.Where(m=>!m.UsesLegacySkills).All(m=>!model.IsAvailable(m)),"New crew require recruitment.");
                 Require(model.AssignedCount==0,"Fresh crew loadout starts empty.");
                 for(int i=0;i<5;i++)Require(model.Equip(catalog.members[i],i),"Each sample crew member can be assigned.");
                 var loaded=new PlayerCrew(catalog,key);Require(loaded.AssignedCount==5&&Enumerable.Range(0,5).All(i=>loaded.Get(i)==catalog.members[i]),"Assignments persist using stable IDs.");

@@ -97,7 +97,8 @@ namespace MegaTanks.Editor
                     case 1:
                         Require(live!=null&&tail.ParticleObject.activeSelf,"FireBolt must outlive the demo's 0.32s and prefab's 1s lifetime.");
                         Near(tail.transform.position.x,live.transform.position.x,"FireBolt must follow the real projectile");
-                        Require(tail.ParticleObject.GetComponent<FireBoltDemoMotion>()==null,"No demo movement may run in battle.");
+                        var previewMotion=tail.ParticleObject.GetComponent<FireBoltDemoMotion>();
+                        Require(previewMotion==null||!previewMotion.enabled,"No demo movement may run in battle.");
                         Capture(game.TankCamera,"Firing");
                         pooledTail=tail.ParticleObject;pausedAge=tail.Age;game.SetPaused(true);Next();break;
                     case 2:

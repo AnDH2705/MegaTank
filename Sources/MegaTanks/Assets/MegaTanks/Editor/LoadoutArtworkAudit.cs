@@ -103,7 +103,7 @@ namespace MegaTanks.Editor
         }
         static void CrewStep(BattleGame game,UIView v)
         {
-            int role=crewAction/7,step=crewAction%7;var member=game.Frontend.crew.members.Single(c=>(int)c.role==role);var art=v.GetComponent<LoadoutArtPresentation>();
+            int role=crewAction/7,step=crewAction%7;var member=game.Frontend.crew.members.Single(c=>c.UsesLegacySkills&&(int)c.role==role);var art=v.GetComponent<LoadoutArtPresentation>();
             switch(step)
             {
                 case 0:Press(v,"Tank Preview/Tank Slot "+role);Require(game.UI.CrewInventoryVisibleCount==game.Frontend.crew.members.Count(c=>game.Crew.CanEquip(c,role)),"Crew station filters by role.");break;

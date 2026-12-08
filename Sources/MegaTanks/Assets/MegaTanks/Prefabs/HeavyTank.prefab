@@ -50,6 +50,10 @@ MonoBehaviour:
   muzzleEffect: {fileID: 140852566474182379}
   artworkAngle: 0
   recoilDistance: 0.022222223
+  secondBarrel: {fileID: 0}
+  secondMuzzle: {fileID: 0}
+  secondEffect: {fileID: 0}
+  includesMantlet: 0
 --- !u!1 &747898981364920556
 GameObject:
   m_ObjectHideFlags: 0
@@ -320,6 +324,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   machineGun: {fileID: 7223198002552967220}
   mainGun: {fileID: 4968653062350642575}
+  stockMainGunMantlet: {fileID: 0}
+  bakedMainGunMantletFrame: {fileID: 809714573304347396}
+  bakedMainGunMantletRect:
+    x: 950
+    y: 455
+    width: 247
+    height: 269
+  mainGunVisualOverrides:
+  - weapon: {fileID: 11400000, guid: 8b1b21f3356dded40813e6258d9cb53a, type: 2}
+    artwork: {fileID: 570346158017644270, guid: c046bee0234405844a7246405fa101cf, type: 3}
+  - weapon: {fileID: 11400000, guid: 69099c816ab9ae24aa4e003294f31f06, type: 2}
+    artwork: {fileID: 6551862365691134329, guid: e4cc6097872524e49b45f0c5db4a4392, type: 3}
+  integratedMainGunOffset: {x: -0.72, y: 0.025}
+  replacementMainGun: {fileID: 0}
+  mainGunVisualPrefab: {fileID: 0}
+  replacementMortarGun: {fileID: 0}
+  mortarVisualPrefab: {fileID: 0}
   replacementMachineGun: {fileID: 0}
   machineGunVisualPrefab: {fileID: 0}
   mortar: {fileID: 6654000136954197487}
@@ -1131,6 +1152,10 @@ MonoBehaviour:
   muzzleEffect: {fileID: 7236066687964045031}
   artworkAngle: 0
   recoilDistance: 0.06666667
+  secondBarrel: {fileID: 0}
+  secondMuzzle: {fileID: 0}
+  secondEffect: {fileID: 0}
+  includesMantlet: 0
 --- !u!1 &5527657192573154303
 GameObject:
   m_ObjectHideFlags: 0

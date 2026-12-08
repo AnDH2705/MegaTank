@@ -59,6 +59,18 @@ namespace MegaTanks
             if(IsMissile){MissileLauncher.Resupply(fraction);return;}
             Ammo = Mathf.Min(stats.reserveCapacity, Ammo + Mathf.CeilToInt(stats.reserveCapacity * Mathf.Max(0, fraction)));
         }
+        internal bool TryRestoreOneRound()
+        {
+            if(IsMissile)return MissileLauncher.TryRestoreOneRound();
+            if(Ammo>=ReserveCapacity)return false;
+            Ammo++;
+            return true;
+        }
+        internal void ShortenCurrentReload(float fraction)
+        {
+            if(IsMissile)MissileLauncher.ShortenCurrentReload(fraction);
+            else cooldown*=1-Mathf.Clamp01(fraction);
+        }
 
         public static float SampleDeviation(Vector2 limits)
         {
@@ -138,23 +150,25 @@ namespace MegaTanks
             float gravity = Mathf.Max(.1f, stats.gravity);
             LastIntendedTarget = intended;
             LastAimPoint = aim; LastLaunchVelocity = launch;
-            if(!game.PreserveNormalAmmo())
+            int ammoBefore=Ammo;
+            bool ammoSpent=!game.PreserveNormalAmmo();
+            if(ammoSpent)
             {
                 Ammo--;
                 if(Ammo==0&&game.TryEmergencyResupply(CrewRole.WeaponSpecialist))Resupply(.10f);
             }
             ShotsFired++;BattleSalvosFired++;
             cooldown=game.SkillReloadDuration(CrewRole.WeaponSpecialist,BattleSalvosFired,stats.EffectiveReloadTime);
-            var shell = new GameObject("Mortar shell").AddComponent<Projectile2D>();
+            var shell = Projectile2D.Spawn("Mortar shell");
             shell.InitializeMortar(origin, launch, stats.damage, gravity, stats.fullDamageRadius, stats.halfDamageRadius, stats.shellWidth, projectileSprite, stats);
             shell.ConfigureWeaponSkills(Definition.skillFamily,SkillTier);
-            var context=game.TankShot(CrewRole.WeaponSpecialist,BattleSalvosFired,true,true,target);shell.ConfigureTankShot(context);
-            if(game.CrewSkillTier(CrewRole.WeaponSpecialist)>=3&&BattleSalvosFired%3==0)
+            var context=game.TankShot(CrewRole.WeaponSpecialist,BattleSalvosFired,true,true,target,origin,ammoBefore,ReserveCapacity,ammoSpent);shell.ConfigureTankShot(context);
+            if(game.LegacyCrewTier(CrewRole.WeaponSpecialist)>=3&&BattleSalvosFired%3==0)
             {
                 var copy=stats.Copy();var sprite=projectileSprite;
                 RankSkillDelay.Schedule(.2f,()=>{
-                    if(game.CrewSkillTier(CrewRole.WeaponSpecialist)<3)return;
-                    var echo=new GameObject("Mochi mortar echo").AddComponent<Projectile2D>();
+                    if(game.LegacyCrewTier(CrewRole.WeaponSpecialist)<3)return;
+                    var echo=Projectile2D.Spawn("Mochi mortar echo");
                     echo.InitializeMortar(origin,launch,copy.damage,gravity,copy.fullDamageRadius,copy.halfDamageRadius,copy.shellWidth,sprite,copy);
                     echo.ConfigureTankShot(new TankShotContext{role=CrewRole.WeaponSpecialist,salvo=context.salvo,damageMultiplier=context.damageMultiplier*.5f});
                 });

@@ -38,7 +38,26 @@ namespace MegaTanks.Editor
             var liveConfig=JsonUtility.FromJson<GachaConfig>(Resources.Load<TextAsset>("GachaConfig").text);liveConfig.Validate();
             Check(real.inventory.All(i=>liveConfig.banners.First(b=>b.gachaId=="equipment").units.Any(u=>u.id==LocalGachaService.UnitId(i)&&u.rarity==i.rarity)),"Every equipment banner rarity matches its definition");
             Check(liveConfig.banners.First(b=>b.gachaId=="equipment").units.Length==real.inventory.Length,"Every equipment is in the banner");
-            Reset();using(var actual=new Models(real,liveConfig,new SeededGachaRandom(12))){}
+            var realCrew=liveConfig.banners.First(b=>b.gachaId=="crew").units;
+            Check(realCrew.Length==real.crew.members.Length&&real.crew.members.All(member=>realCrew.Any(unit=>
+                unit.id==LocalGachaService.UnitId(member)&&unit.rarity==member.rarity&&unit.classId==member.role.ToString())),
+                "Crew banner roles and rarities match their definitions");
+            Reset();
+            using(var actual=new Models(real,liveConfig,new GachaRuleChecks.Scripted(.95,0,.99,0)))
+            {
+                var flint=real.crew.members.Single(member=>member.id=="flint");
+                var sable=real.crew.members.Single(member=>member.id=="sable");
+                Check(!actual.crew.IsAvailable(flint)&&!actual.crew.IsAvailable(sable),"New variants start unowned");
+                actual.wallet.TryAdd(CurrencyType.Gems,400);
+                Check(actual.service.TryRoll("crew",1,out var epicRoll)&&epicRoll[0].unit&&epicRoll[0].unitId=="crew:flint"
+                    &&actual.crew.Equip(flint,(int)flint.role),"An Epic unit roll recruits the correct variant");
+                Check(!actual.crew.IsAvailable(sable),"Recruiting Flint does not unlock Sable");
+                Check(actual.service.TryRoll("crew",1,out var legendaryRoll)&&legendaryRoll[0].unit&&legendaryRoll[0].unitId=="crew:sable"
+                    &&actual.crew.Equip(sable,(int)sable.role),"A Legendary unit roll recruits the correct variant");
+                var restored=new PlayerCrew(real.crew);
+                Check(restored.IsAvailable(flint)&&restored.IsAvailable(sable)&&restored.Get(CrewRole.Gunner)==sable,
+                    "Both variants stay recruited and the active choice survives reload");
+            }
             var gun=ScriptableObject.CreateInstance<GunDefinition>();gun.id="gacha-audit-rare";gun.displayName="Temporary Rare";
             var epic=ScriptableObject.CreateInstance<GunDefinition>();epic.id="gacha-audit-epic";epic.rarity=UnitRarity.Epic;
             var legendary=ScriptableObject.CreateInstance<GunDefinition>();legendary.id="gacha-audit-legendary";legendary.rarity=UnitRarity.Legendary;
@@ -114,7 +133,7 @@ namespace MegaTanks.Editor
             {
                 scope=new StageRewardSaveScope(PlayerUnlocks.SaveKey,LocalGachaService.SaveKey,LocalGachaTransaction.JournalKey);
                 oldOptions=EditorSettings.enterPlayModeOptionsEnabled;options=EditorSettings.enterPlayModeOptions;
-                ModelChecks();GachaSetup.Install();Reset();
+                ModelChecks();Reset();
                 new PlayerWallet().TryAdd(CurrencyType.Gems,10000);
                 PlayerPrefs.SetString(StageCompletionRewards.DefaultSaveKey,"{\"version\":2,\"totalAccountExperience\":13050}");PlayerPrefs.Save();
                 EditorSceneManager.OpenScene("Assets/MegaTanks/Scenes/MainBattle.unity");
@@ -145,17 +164,28 @@ namespace MegaTanks.Editor
                         ItemProgressionAudit.Press(screen.multi);Check(screen.caseReveal.IsOpen&&screen.caseReveal.Playing,"Paid roll starts crate animation");screen.Roll(10);Check(game.Wallet.Gems==8200&&screen.rewardLabels.All(l=>!string.IsNullOrEmpty(l.text)),"x10 UI results");break;
                     case 2:
                         if(screen.caseReveal.Playing){if(!openingCaptured){Capture("case-opening");openingCaptured=true;}phase--;return;}
-                        Capture("equipment");ItemProgressionAudit.Press(screen.caseReveal.continueButton);ItemProgressionAudit.Press(screen.crewTab);Check(screen.wishlistStatus.text.Contains("Inactive")&&screen.wishLabels.All(l=>l.text.Contains("No Legendary")),"Incomplete wishlist visible");ItemProgressionAudit.Press(screen.single);Check(game.Wallet.Gems==8000,"Crew single UI cost");break;
+                        Capture("equipment");ItemProgressionAudit.Press(screen.caseReveal.continueButton);ItemProgressionAudit.Press(screen.crewTab);Check(screen.wishlistStatus.text.Contains("Inactive")&&screen.wishButtons.All(button=>button.interactable),"Incomplete wishlist visible");ItemProgressionAudit.Press(screen.single);Check(game.Wallet.Gems==8000,"Crew single UI cost");break;
                     case 3:
                         if(screen.caseReveal.Playing){ItemProgressionAudit.Press(screen.caseReveal.skip);Check(game.Wallet.Gems==8000,"Skip does not buy another reward");phase--;return;}
                         Capture("crew");ItemProgressionAudit.Press(screen.caseReveal.continueButton);ItemProgressionAudit.Press(screen.close);Check(!screen.IsOpen,"Close gacha screen");
                         uiEquipment=game.Frontend.inventory.First(i=>!game.Gacha.IsOwned(i));uiEquipmentFragments=game.Progression.Get(uiEquipment).Fragments;game.Progression.TryGrantFragments(uiEquipment,20);game.UI.OpenEquipment();
                         var equipment=Object.FindObjectOfType<EquipmentHtmlScreen>();
                         int part=uiEquipment.Type==EquipmentType.MachineGun?0:uiEquipment.Type==EquipmentType.Cannon?1:uiEquipment.Type==EquipmentType.Mortar?2:uiEquipment.Type==EquipmentType.Armor?4:6;
-                        equipment.SelectPart(part);equipment.SelectCandidate(Array.IndexOf(game.Frontend.inventory.Where(i=>i.Type==uiEquipment.Type).ToArray(),uiEquipment));break;
+                        equipment.SelectPart(part);
+                        Check(equipment.VisibleCount==game.Frontend.inventory.Count(i=>i!=null&&i.Type==uiEquipment.Type&&game.Unlocks.IsUnlocked(i))
+                            &&equipment.Selected!=uiEquipment,"Garage hides locked equipment with enough fragments to unlock");
+                        game.UI.ClosePopup();ItemProgressionAudit.Press(screen.launcher);ItemProgressionAudit.Press(screen.equipmentTab);
+                        Check(screen.unlockEquipment.gameObject.activeInHierarchy,"Supplies exposes the equipment fragment unlock");
+                        Capture("equipment-unlock");break;
                     case 4:
-                        var equipmentScreen=Object.FindObjectOfType<EquipmentHtmlScreen>();ItemProgressionAudit.Press(equipmentScreen.StarButton);
-                        Check(game.Gacha.IsOwned(uiEquipment)&&game.Progression.Get(uiEquipment).Stars==0&&game.Progression.Get(uiEquipment).Fragments==uiEquipmentFragments,"Equipment UI unlock consumes 20 without star upgrade");game.UI.ClosePopup();
+                        ItemProgressionAudit.Press(screen.unlockEquipment);
+                        Check(game.Gacha.IsOwned(uiEquipment)&&game.Progression.Get(uiEquipment).Stars==0&&game.Progression.Get(uiEquipment).Fragments==uiEquipmentFragments,"Equipment UI unlock consumes 20 without star upgrade");
+                        ItemProgressionAudit.Press(screen.close);game.UI.OpenEquipment();
+                        var equipmentScreen=Object.FindObjectOfType<EquipmentHtmlScreen>();
+                        equipmentScreen.SelectPart(uiEquipment.Type==EquipmentType.MachineGun?0:uiEquipment.Type==EquipmentType.Cannon?1:uiEquipment.Type==EquipmentType.Mortar?2:uiEquipment.Type==EquipmentType.Armor?4:6);
+                        var owned=game.Frontend.inventory.Where(i=>i!=null&&i.Type==uiEquipment.Type&&game.Unlocks.IsUnlocked(i)).ToArray();
+                        equipmentScreen.SelectCandidate(Array.IndexOf(owned,uiEquipment));
+                        Check(equipmentScreen.Selected==uiEquipment,"Newly unlocked equipment appears in the Garage");game.UI.ClosePopup();
                         uiCrew=game.Frontend.crew.members.First(m=>!game.Crew.IsAvailable(m));uiCrewFragments=game.Progression.Get(uiCrew).Fragments;game.Progression.TryGrantFragments(uiCrew,20);game.UI.OpenPopup("Crew");
                         var crewScreen=Object.FindObjectOfType<CrewHtmlScreen>();crewScreen.SelectStation(uiCrew.role);crewScreen.SelectCandidate(Array.IndexOf(game.Frontend.crew.members.Where(m=>m.role==uiCrew.role).ToArray(),uiCrew));break;
                     case 5:

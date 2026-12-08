@@ -4,6 +4,7 @@ namespace MegaTanks
 {
     // Fixed station identifiers; do not reorder saved roles.
     public enum CrewRole { Gunner, Driver, SubGunner, WeaponSpecialist, Commando }
+    public enum CrewSkillFamily { Legacy, Flint, Tess, Bram, Wrench, Moss, Sable, Jun, Kestrel, Rivet, Fern }
     [Serializable]
     public sealed class CrewStat
     {
@@ -32,6 +33,8 @@ namespace MegaTanks
         public string displayName;
         public UnitRarity rarity = UnitRarity.Rare;
         public CrewRole role;
+        public CrewSkillFamily skillFamily;
+        public bool UsesLegacySkills => skillFamily == CrewSkillFamily.Legacy;
         [Tooltip("Unlock this member in the crew inventory by rescuing them and clearing the stage.")]
         public bool requiresRescue;
         [HideInInspector] public string specialty;
@@ -42,6 +45,7 @@ namespace MegaTanks
         public CommandoArtwork commandoPrefab;
         [Tooltip("Optional material using the same atlas layout as the combat prefab.")]
         public Material combatMaterial;
+        public Color combatTint = Color.white;
         public CrewStats stats=new CrewStats();
         public string RoleName=>RoleLabel(role);
         public static string RoleLabel(CrewRole role)=>role==CrewRole.SubGunner?"Sub gunner":role==CrewRole.WeaponSpecialist?"Weapon specialist":role.ToString();
@@ -52,8 +56,12 @@ namespace MegaTanks
             weapon.accuracy+=stats.accuracy.AtLevel(level,stars);weapon.damageBonus+=stats.damageBonus.AtLevel(level,stars);
             weapon.reloadSpeed+=stats.reloadSpeed.AtLevel(level,stars);weapon.criticalChance+=stats.criticalChance.AtLevel(level,stars);
             weapon.criticalDamage+=stats.criticalDamage.AtLevel(level,stars);
-            if(role==CrewRole.SubGunner&&stars>=5&&weapon is GunStats gun)gun.range*=1.15f;
-            if(role==CrewRole.WeaponSpecialist&&stars>=10)weapon.armorPenetration+=10;
+            if(UsesLegacySkills&&role==CrewRole.SubGunner&&stars>=5&&weapon is GunStats gun)gun.range*=1.15f;
+            if(UsesLegacySkills&&role==CrewRole.WeaponSpecialist&&stars>=10)weapon.armorPenetration+=10;
+            float rangeMultiplier = skillFamily == CrewSkillFamily.Sable && stars >= 5 ? 1.10f
+                : skillFamily == CrewSkillFamily.Rivet && stars >= 5 ? 1.12f : 1f;
+            if(weapon is GunStats ranged)ranged.range*=rangeMultiplier;
+            else if(weapon is MortarStats mortar)mortar.range*=rangeMultiplier;
         }
         public void ApplyHull(TankStats hull,int level,int stars=0)
         {
@@ -61,13 +69,13 @@ namespace MegaTanks
             hull.maxHull+=stats.hp.AtLevel(level,stars);hull.evasion+=stats.evasion.AtLevel(level,stars);hull.advanceSpeed+=stats.speed.AtLevel(level,stars);
         }
         public TankStats CommandoHull(int level,int stars=0)=>new TankStats {
-            maxHull=stats.hp.AtLevel(level,stars)*(role==CrewRole.Commando&&stars>=5?1.15f:1),advanceSpeed=stats.speed.AtLevel(level,stars),evasion=stats.evasion.AtLevel(level,stars),
+            maxHull=stats.hp.AtLevel(level,stars)*(UsesLegacySkills&&role==CrewRole.Commando&&stars>=5?1.15f:1),advanceSpeed=stats.speed.AtLevel(level,stars),evasion=stats.evasion.AtLevel(level,stars),
             armor=stats.armor.AtLevel(level,stars),criticalChanceReduction=stats.criticalChanceReduction.AtLevel(level,stars),criticalDamageReduction=stats.criticalDamageReduction.AtLevel(level,stars)
         };
         public GunStats CommandoWeapon(int level,int stars=0)=>new GunStats {
             damage=stats.damage.AtLevel(level,stars),damageBonus=stats.damageBonus.AtLevel(level,stars),accuracy=stats.accuracy.AtLevel(level,stars),
             reloadSpeed=stats.reloadSpeed.AtLevel(level,stars),criticalChance=stats.criticalChance.AtLevel(level,stars),criticalDamage=stats.criticalDamage.AtLevel(level,stars),
-            armorPenetration=stats.armorPenetration.AtLevel(level,stars),range=stats.weaponRange.AtLevel(level,stars),reloadTime=stats.baseReloadTime.AtLevel(level)*(role==CrewRole.Commando&&stars>=10?.85f:1),
+            armorPenetration=stats.armorPenetration.AtLevel(level,stars),range=stats.weaponRange.AtLevel(level,stars),reloadTime=stats.baseReloadTime.AtLevel(level)*(UsesLegacySkills&&role==CrewRole.Commando&&stars>=10?.85f:1),
             projectileSpeed=stats.projectileSpeed.AtLevel(level,stars),gravity=0,salvoSize=1,reserveCapacity=0
         };
         void OnValidate() { if (string.IsNullOrWhiteSpace(id)) id = System.Guid.NewGuid().ToString("N"); }

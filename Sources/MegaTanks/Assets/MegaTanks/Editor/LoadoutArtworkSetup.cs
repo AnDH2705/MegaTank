@@ -15,7 +15,8 @@ namespace MegaTanks.Editor
         static Font font;
         [Serializable] sealed class Glyph{public int code,advance;public int[] baseline,box;}
         [Serializable] sealed class Metrics{public int size;public Glyph[] glyphs;}
-        static Sprite S(string path)=>AssetDatabase.LoadAssetAtPath<Sprite>(Art+path+".png");
+        static Sprite S(string path)=>AssetDatabase.LoadAssetAtPath<Sprite>(path=="illustrations/garage"
+            ? "Assets/MegaTanks/Art/UI/CrewHtml/illustrations/garage.png" : Art+path+".png");
         static void Place(RectTransform r,float x,float y,float w,float h){r.anchorMin=r.anchorMax=r.pivot=new Vector2(0,1);r.anchoredPosition=new Vector2(x,-y);r.sizeDelta=new Vector2(w,h);r.localScale=Vector3.one;}
         static void Move(Component c,Transform parent,float x,float y,float w,float h){c.transform.SetParent(parent,false);Place((RectTransform)c.transform,x,y,w,h);c.gameObject.SetActive(true);}
         static Image Image(Transform p,string name,string sprite,float x,float y,float w,float h,bool sliced=false)

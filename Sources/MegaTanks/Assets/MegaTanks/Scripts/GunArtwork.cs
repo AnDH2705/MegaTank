@@ -12,6 +12,7 @@ namespace MegaTanks
         [SerializeField] Transform secondBarrel;
         [SerializeField] Transform secondMuzzle;
         [SerializeField] SpriteClipPlayer secondEffect;
+        [SerializeField] bool includesMantlet;
         Vector3 secondRest;
         float secondRecoil;
         bool alternate;
@@ -19,17 +20,20 @@ namespace MegaTanks
         bool initialized;
         float recoil;
         BattleVfxEffect activeMuzzle;
+        int muzzleVersion;
         public Transform Muzzle => alternate && secondMuzzle != null ? secondMuzzle : muzzle;
+        public bool IncludesMantlet => includesMantlet;
         public Vector2 FireDirection => transform.TransformVector(Quaternion.Euler(0, 0, artworkAngle) * Vector3.right).normalized;
-        public bool EffectPlaying => (activeMuzzle!=null&&activeMuzzle.gameObject.activeInHierarchy)||(muzzleEffect != null && muzzleEffect.Playing)||(secondEffect != null && secondEffect.Playing);
+        public bool EffectPlaying => (activeMuzzle!=null&&activeMuzzle.IsPlaying(muzzleVersion))||(muzzleEffect != null && muzzleEffect.Playing)||(secondEffect != null && secondEffect.Playing);
 
-        public void Configure(Transform barrel, Transform socket, SpriteClipPlayer effect, float angle, float distance)
+        public void Configure(Transform barrel, Transform socket, SpriteClipPlayer effect, float angle, float distance, bool includesMantlet = false)
         {
             recoilPart = barrel;
             muzzle = socket;
             muzzleEffect = effect;
             artworkAngle = angle;
             recoilDistance = distance;
+            this.includesMantlet = includesMantlet;
         }
 
         public void ConfigureSecondBarrel(Transform barrel, Transform socket, SpriteClipPlayer effect)
@@ -61,6 +65,7 @@ namespace MegaTanks
             if (secondEffect != null) secondEffect.Stop();
             activeMuzzle=BattleGame.Instance?.Vfx?.Muzzle(Muzzle,FireDirection,heavy);
             if(activeMuzzle==null)(alternate && secondEffect != null ? secondEffect : muzzleEffect).Play();
+            else muzzleVersion=activeMuzzle.Version;
         }
 
         public void ResetVisual()
@@ -80,7 +85,7 @@ namespace MegaTanks
         void StopMuzzle()
         {
             if(activeMuzzle==null)return;
-            activeMuzzle.gameObject.SetActive(false);Destroy(activeMuzzle.gameObject);activeMuzzle=null;
+            activeMuzzle.Cancel(muzzleVersion);activeMuzzle=null;
         }
 
         void LateUpdate()

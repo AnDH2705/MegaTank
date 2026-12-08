@@ -20,7 +20,8 @@ namespace MegaTanks
         GachaScreen gachaScreen;
         UICanvasLayout layout;
         RectTransform root;
-        string popup="",screenKey="";
+        string popup="";
+        float audioSaveAt=float.PositiveInfinity;
         int stageIndex,accessoryIndex,sort;
         EquipmentType? filter,activeSlot;
         EquipmentDefinition selected;
@@ -41,6 +42,7 @@ namespace MegaTanks
         static void Click(UIView v,string key,Action action)
         {
             var button=v.Get<Button>(key);button.onClick.RemoveAllListeners();button.onClick.AddListener(()=>action());
+            CanvasButtonFeedback.Register(button);
         }
         public static CanvasGameUI Create(BattleGame battle)
         {
@@ -125,7 +127,7 @@ namespace MegaTanks
             Text(home, "Stage Swipe Area/Stage Count", $"ROUND 1/{rounds}");
         }
 
-        public void Play(){ClosePopup();if(game.Frontend?.stages?.Length>0)game.SelectStage(game.Frontend.stages[stageIndex]);game.StartBattle();screenKey="";Refresh();UpdateHud();}
+        public void Play(){ClosePopup();if(game.Frontend?.stages?.Length>0)game.SelectStage(game.Frontend.stages[stageIndex]);game.StartBattle();screenState=null;Refresh();UpdateHud();}
         public void OpenEquipment(){activeSlot=null;filter=null;selected=null;OpenPopup("Equipment");}
         public void OpenPopup(string value)
         {
@@ -141,6 +143,7 @@ namespace MegaTanks
         }
         public void ClosePopup()
         {
+            if(popup=="Settings")SaveAudioAdjustments();
             gachaScreen?.Hide();
             ResetFrontendMotion();
             popup="";if(layout==null)return;
@@ -158,11 +161,22 @@ namespace MegaTanks
             foreach(var channel in new[]{GameAudioChannel.Sound,GameAudioChannel.Music})
             {
                 var slider=v.Get<Slider>(channel+" Slider");slider.onValueChanged.RemoveAllListeners();
-                slider.onValueChanged.AddListener(value=>GameAudioSettings.Set(channel,value));
+                slider.onValueChanged.AddListener(value=>
+                {
+                    GameAudioSettings.Preview(channel,value);
+                    audioSaveAt=Time.unscaledTime+.25f;
+                });
             }
             var toggle=v.Get<Toggle>("Vibration Toggle");toggle.onValueChanged.RemoveAllListeners();
             toggle.onValueChanged.AddListener(value=>{GameAudioSettings.SetVibration(value);ShowVibration(value);});
         }
+        void SaveAudioAdjustments()
+        {
+            GameAudioSettings.SaveAdjustments();
+            audioSaveAt=float.PositiveInfinity;
+        }
+        void OnApplicationPause(bool paused){if(paused)SaveAudioAdjustments();}
+        void OnApplicationQuit()=>SaveAudioAdjustments();
         void SyncSettings()
         {
             var v=View(UIScreen.Settings);v.Get<Slider>("Sound Slider").SetValueWithoutNotify(GameAudioSettings.Sound);v.Get<Slider>("Music Slider").SetValueWithoutNotify(GameAudioSettings.Music);

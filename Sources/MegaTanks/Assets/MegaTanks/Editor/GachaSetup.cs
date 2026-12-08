@@ -49,9 +49,13 @@ namespace MegaTanks.Editor
             try
             {
                 var caseSprite=System.Array.Find(AssetDatabase.LoadAllAssetsAtPath(Art+"military-case.png"),a=>a is Sprite) as Sprite;
-                screen.launcher=Button(root,"Supply Launcher","SUPPLIES",810,-350,230,70,out var launchLabel);
-                var smallCase=Pic(screen.launcher.transform,"Case Icon",caseSprite,-80,0,65,55);smallCase.preserveAspect=true;
-                launchLabel.rectTransform.anchoredPosition=new Vector2(25,0);launchLabel.rectTransform.sizeDelta=new Vector2(160,60);
+                var frame=AssetDatabase.LoadAssetAtPath<Sprite>("Assets/MegaTanks/Art/UI/Home/Tank_0005_Rectangle-1-copy-7.png");
+                var launcher=Pic(root,"Supply Launcher",frame,1808,-446,110,85);
+                launcher.rectTransform.anchorMin=launcher.rectTransform.anchorMax=launcher.rectTransform.pivot=new Vector2(0,1);
+                launcher.rectTransform.anchoredPosition=new Vector2(1808,-446);
+                launcher.color=new Color(.54f,.66f,.77f,1);launcher.raycastTarget=true;
+                screen.launcher=launcher.gameObject.AddComponent<Button>();screen.launcher.targetGraphic=launcher;
+                var smallCase=Pic(launcher.transform,"Case Icon",caseSprite,0,0,94,80);smallCase.preserveAspect=true;
                 var backdrop=Rect(root,"Gacha Panel",0,0,1920,1080);screen.panel=backdrop.gameObject;backdrop.gameObject.AddComponent<Image>().color=new Color(.015f,.02f,.03f,1);
                 var field=Rect(backdrop,"Crew Case Backdrop",0,0,1920,1080).gameObject.AddComponent<RawImage>();field.texture=AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"RewardBackdrop.png");field.raycastTarget=false;
                 var panel=Rect(backdrop,"Supply Console",0,0,1760,960);panel.gameObject.AddComponent<Image>().color=new Color(.035f,.08f,.15f,.75f);
@@ -69,6 +73,8 @@ namespace MegaTanks.Editor
                 screen.message=Label(panel,"Reward Message","",0,-325,1640,50,22);
                 screen.single=Button(panel,"Roll x1","",-260,-405,440,88,out screen.singleLabel);
                 screen.multi=Button(panel,"Roll x10","",260,-405,440,88,out screen.multiLabel);
+                screen.unlockEquipment=Button(panel,"Unlock Equipment","",-555,-150,440,88,out screen.unlockEquipmentLabel);
+                screen.unlockEquipment.gameObject.SetActive(false);
                 screen.rates=Label(backdrop,"Current Odds","",0,-500,1800,65,18);
                 var overlay=Rect(backdrop,"Case Opening and Rewards",0,0,1920,1080);reveal.overlay=overlay.gameObject;
                 overlay.gameObject.AddComponent<Image>().color=new Color32(7,29,54,255);

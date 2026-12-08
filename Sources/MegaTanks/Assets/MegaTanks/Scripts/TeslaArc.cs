@@ -10,7 +10,7 @@ namespace MegaTanks
         public static void Show(Vector2 from, Vector2 to, bool overload = false)
         {
             if (arcMaterial == null) arcMaterial = new Material(Shader.Find("Sprites/Default"));
-            var arc = new GameObject(overload ? "Tesla overload" : "Tesla arc").AddComponent<TeslaArc>();
+            var arc = BattleGame.Instance.CreateEncounterTransient<TeslaArc>(overload ? "Tesla overload" : "Tesla arc");
             var line = arc.gameObject.AddComponent<LineRenderer>();
             line.sharedMaterial = arcMaterial;
             line.useWorldSpace = true;
@@ -27,6 +27,7 @@ namespace MegaTanks
                 line.SetPosition(i, Vector2.Lerp(from, to, fraction) + normal * zigzag);
             }
         }
+        void OnDestroy(){if(BattleGame.Instance!=null)BattleGame.Instance.ForgetEncounterTransient(gameObject);}
         void Update()
         {
             var game = BattleGame.Instance;

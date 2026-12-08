@@ -10,6 +10,7 @@ namespace MegaTanks
         System.Action pendingImpact;
         Spine.TrackEntry attackEntry;
         MeshRenderer meshRenderer;
+        Color combatTint = Color.white;
         public bool IsAttacking=>animation.AnimationState.GetCurrent(0) is Spine.TrackEntry entry&&entry.Animation.Name==attackAnimation&&!entry.IsComplete;
         public SkeletonAnimation Animation=>animation;
         public string CurrentAnimation=>animation.AnimationState.GetCurrent(0)?.Animation.Name;
@@ -27,6 +28,7 @@ namespace MegaTanks
             if (meshRenderer == null) meshRenderer = animation.GetComponent<MeshRenderer>();
             meshRenderer.enabled = visible;
         }
+        internal void SetCombatTint(Color tint) => combatTint = tint;
 
         public void ResetVisual()
         {
@@ -79,6 +81,11 @@ namespace MegaTanks
             var entry=animation.AnimationState.SetAnimation(0,"death",false);
             return entry.Animation.Duration;
         }
-        public void Advance(float seconds){animation.Update(Mathf.Max(0,seconds));animation.LateUpdate();}
+        public void Advance(float seconds)
+        {
+            animation.Update(Mathf.Max(0,seconds));
+            animation.Skeleton.R=combatTint.r;animation.Skeleton.G=combatTint.g;animation.Skeleton.B=combatTint.b;
+            animation.LateUpdate();
+        }
     }
 }

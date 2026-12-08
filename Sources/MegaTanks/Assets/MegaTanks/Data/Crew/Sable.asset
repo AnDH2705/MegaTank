@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fb7123e62a298044b48e644c5b79c86, type: 3}
+  m_Name: Sable
+  m_EditorClassIdentifier:
+  id: sable
+  baseDamage: 0
+  displayName: Sable
+  rarity: 2
+  role: 0
+  skillFamily: 6
+  requiresRescue: 1
+  specialty: Gunner
+  description: Finds clean lines for difficult long-range shots.
+  portrait: {fileID: 21300000, guid: ac96ba1c3b30410aa3114a8b467cafff, type: 3}
+  equippedSprite: {fileID: 21300000, guid: ac96ba1c3b30410aa3114a8b467cafff, type: 3}
+  commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
+  combatMaterial: {fileID: 2100000, guid: 01bf7bb9655b41209d72b9f028322c6d, type: 2}
+  combatTint: {r: .66, g: .70, b: .85, a: 1}
+  stats:
+    accuracy:
+      value: 10
+      gain: 0
+    damageBonus:
+      value: 20
+      gain: 0.1
+    reloadSpeed:
+      value: 5
+      gain: 0.25
+    criticalChance:
+      value: 0
+      gain: 0
+    criticalDamage:
+      value: 0
+      gain: 0
+    hp:
+      value: 0
+      gain: 0
+    evasion:
+      value: 0
+      gain: 0
+    speed:
+      value: 0
+      gain: 0
+    damage:
+      value: 0
+      gain: 0
+    armor:
+      value: 0
+      gain: 0
+    armorPenetration:
+      value: 0
+      gain: 0
+    criticalChanceReduction:
+      value: 0
+      gain: 0
+    criticalDamageReduction:
+      value: 0
+      gain: 0
+    weaponRange:
+      value: 0
+      gain: 0
+    baseReloadTime:
+      value: 0
+      gain: 0
+    projectileSpeed:
+      value: 0
+      gain: 0
+    activationRange:
+      value: 0
+      gain: 0
+    healthRegeneration:
+      value: 0
+      gain: 0

@@ -103,7 +103,8 @@ namespace MegaTanks
         {
             Vector2 position = enemy.transform.position;
             bool InRange(Vector2 origin, float range) => (position - origin).sqrMagnitude <= range * range;
-            if (InRange(MachineGun.transform.position, MachineGun.MaxRange)
+            float subRange = MachineGun.MaxRange * (enemy.Kind == EnemyKind.Flyer ? FlyerRangeMultiplier(CrewRole.SubGunner) : 1f);
+            if (InRange(MachineGun.transform.position, subRange)
                 || InRange(MainGun.transform.position, MainGun.MaxRange)) return true;
             if (Mortar.IsMissile)
                 return enemy.Kind == Mortar.MissileDefinition.stats.preferredTarget

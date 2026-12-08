@@ -15,6 +15,7 @@ namespace MegaTanks.Editor
         const float PixelsPerUnit = 180;
         public const float CannonPivotInset = .45f;
         public const float CannonBarrelSetback = .2f;
+        static readonly Vector2 IntegratedCannonOffset = new Vector2(0, .055f);
         [Serializable] sealed class Group { public float[] pivot_px; public string parent; }
         [Serializable] sealed class Groups { public Group root, body, cannon, roof_gun, driver_controls; }
         [Serializable] sealed class Part
@@ -128,7 +129,8 @@ namespace MegaTanks.Editor
                     if (main) parts[barrelName].localPosition -= CannonSetback(gun);
                     if (main) cannon = gun; else machineGun = gun;
                 }
-                root.AddComponent<TankArtwork>().Configure(machineGun, cannon, groups["body"], smoke);
+                root.AddComponent<TankArtwork>().Configure(machineGun, cannon, groups["body"], smoke,
+                    parts["07_main_gun_mantlet"].GetComponent<SpriteRenderer>(), IntegratedCannonOffset);
                 MortarArtImporter.AttachTo(root);
                 TrackAnimationImporter.AttachTo(root);
                 Directory.CreateDirectory("Assets/MegaTanks/Prefabs");

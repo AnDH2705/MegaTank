@@ -53,9 +53,9 @@ namespace MegaTanks.Editor
             PlayerPrefs.SetString(Key,"{\"entries\":["+string.Join(",",entries.Select(e=>"{\"id\":\""+e.id+"\",\"level\":"+level+",\"stars\":"+rank+",\"fragments\":10000}"))+"]}");
             var result=new PlayerProgression(game.Frontend,new PlayerWallet(Key+".Wallet"),Key);Set(game,"<Progression>k__BackingField",result);return result;
         }
-        static void AssignCrew(bool all)
+        static void AssignCrew(bool all,UnitRarity rarity=UnitRarity.Rare)
         {
-            string[] ids=Enumerable.Range(0,5).Select(i=>all?game.Frontend.crew.members.Single(c=>(int)c.role==i).id:"").ToArray();
+            string[] ids=Enumerable.Range(0,5).Select(i=>all?game.Frontend.crew.members.Single(c=>(int)c.role==i&&c.rarity==rarity).id:"").ToArray();
             string json="{\"memberIds\":["+string.Join(",",ids.Select(s=>"\""+s+"\""))+"],\"rescuedIds\":["+string.Join(",",game.Frontend.crew.members.Select(c=>"\""+c.id+"\""))+"]}";
             PlayerPrefs.SetString(Key+".Crew",json);Set(game,"<Crew>k__BackingField",new PlayerCrew(game.Frontend.crew,Key+".Crew"));
             foreach(var unit in game.AlliedCrew){unit.ResetForRun();unit.enabled=false;if(all)unit.Tick(0);}
@@ -65,12 +65,13 @@ namespace MegaTanks.Editor
             game.ClearEncounterTransient();foreach(var enemy in Object.FindObjectsOfType<EnemyEntity>()){enemy.gameObject.SetActive(false);Object.Destroy(enemy.gameObject);}
             ((List<EnemyEntity>)game.GetType().GetField("enemies",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(game)).Clear();
         }
-        static void Setup(int rank,ArmorSkillFamily armor=ArmorSkillFamily.None,AccessoryBonusType? a=null,AccessoryBonusType? b=null,bool crew=false)
+        static void Setup(int rank,ArmorSkillFamily armor=ArmorSkillFamily.None,AccessoryBonusType? a=null,AccessoryBonusType? b=null,bool crew=false,
+            UnitRarity crewRarity=UnitRarity.Rare)
         {
             Clear();Ranks(rank);game.TankProfile.armorSlots=1;game.Equipment.ConfigureTank(game.TankProfile);
             Set(game.Equipment,"<Armor>k__BackingField",armor==ArmorSkillFamily.None?null:Armor(armor));Set(game.Equipment,"<SecondArmor>k__BackingField",null);
             game.Equipment.Accessories[0]=a.HasValue?Accessory(a.Value):null;game.Equipment.Accessories[1]=b.HasValue?Accessory(b.Value):null;
-            AssignCrew(crew);game.ResetRankSkills(true);Property(game,"MaxHull",1000f);Property(game,"Hull",1000f);Set(game,"tankStats",new TankStats{armor=0,maxHull=1000,evasion=0});
+            AssignCrew(crew,crewRarity);game.ResetRankSkills(true);Property(game,"MaxHull",1000f);Property(game,"Hull",1000f);Set(game,"tankStats",new TankStats{armor=0,maxHull=1000,evasion=0});
         }
         static EnemyEntity Dummy(EnemyKind kind,Vector2 pos,float armor=0)
         {
@@ -131,13 +132,139 @@ namespace MegaTanks.Editor
             game.TickRankSkills(4.01f);Near(Direct(target,CrewRole.Gunner,5).Damage,110,"Milo streak timeout");var gunner=game.AlliedCrew.First(c=>c.Role==CrewRole.Gunner);Property(gunner,"IsUnconscious",true);Near(Direct(target,CrewRole.Gunner,6).Damage,100,"Unconscious gunner loses skills");
             Setup(15,crew:true);target=Dummy(EnemyKind.Flyer,origin+Vector2.right);
             for(int i=0;i<7;i++)Near(Direct(target,CrewRole.SubGunner,i+1).Damage,100+Mathf.Min(i,5)*5,"Ember stacking");var newTarget=Dummy(EnemyKind.Flyer,origin+Vector2.right*2);Near(Direct(newTarget,CrewRole.SubGunner,8).Damage,100,"Ember target switch reset");game.TickRankSkills(3.01f);Near(Direct(newTarget,CrewRole.SubGunner,9).Damage,100,"Ember timeout");
-            var ember=game.Frontend.crew.members.Single(c=>c.role==CrewRole.SubGunner);var gs=new GunStats{range=10};ember.ApplyWeapon(gs,1,5);Near(gs.range,11.5f,"Ember range");
-            var mochi=game.Frontend.crew.members.Single(c=>c.role==CrewRole.WeaponSpecialist);var ms=new MortarStats{armorPenetration=25};mochi.ApplyWeapon(ms,1,10);Near(ms.armorPenetration,35,"Mochi penetration");Near(game.TankSkillReloadMultiplier(CrewRole.WeaponSpecialist),.9f,"Mochi duration");
+            var ember=game.Frontend.crew.members.Single(c=>c.UsesLegacySkills&&c.role==CrewRole.SubGunner);var gs=new GunStats{range=10};ember.ApplyWeapon(gs,1,5);Near(gs.range,11.5f,"Ember range");
+            var mochi=game.Frontend.crew.members.Single(c=>c.UsesLegacySkills&&c.role==CrewRole.WeaponSpecialist);var ms=new MortarStats{armorPenetration=25};mochi.ApplyWeapon(ms,1,10);Near(ms.armorPenetration,35,"Mochi penetration");Near(game.TankSkillReloadMultiplier(CrewRole.WeaponSpecialist),.9f,"Mochi duration");
             Setup(15,crew:true);float speed=game.BaseTankStats.advanceSpeed;Near(game.TankAdvanceSpeed,speed*1.1f,"Pip speed");game.TickRankSkills(1.01f);Near(game.ResolveTankSkillAttack(Attack(),1).Damage,80,"Pip stationary cover");Call(game,"MoveTankForward",.1f,.1f);Near(game.ResolveTankSkillAttack(Attack(),1).Damage,100,"Pip cover ends on movement");game.DamageHull(1);Require((float)game.GetType().GetField("pipEvasionUntil",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(game)>0,"Pip damage evasion");
-            Setup(15,crew:true);var olive=game.Frontend.crew.members.Single(c=>c.role==CrewRole.Commando);Near(olive.CommandoHull(1,15).maxHull,olive.stats.hp.AtLevel(1,15)*1.15f,"Olive HP");Near(olive.CommandoWeapon(1,15).EffectiveReloadTime,WeaponCombatStats.CalculateReloadTime(olive.stats.baseReloadTime.AtLevel(1)*.85f,olive.stats.reloadSpeed.AtLevel(1,15)),"Olive attack interval");
+            Setup(15,crew:true);var olive=game.Frontend.crew.members.Single(c=>c.UsesLegacySkills&&c.role==CrewRole.Commando);Near(olive.CommandoHull(1,15).maxHull,olive.stats.hp.AtLevel(1,15)*1.15f,"Olive HP");Near(olive.CommandoWeapon(1,15).EffectiveReloadTime,WeaponCombatStats.CalculateReloadTime(olive.stats.baseReloadTime.AtLevel(1)*.85f,olive.stats.reloadSpeed.AtLevel(1,15)),"Olive attack interval");
             target=Dummy(EnemyKind.Ground,origin+Vector2.right);other=Dummy(EnemyKind.Ground,origin+new Vector2(1,.5f));var another=Dummy(EnemyKind.Ground,origin+new Vector2(1,1));var third=Dummy(EnemyKind.Ground,origin+new Vector2(1,1.4f));var air=Dummy(EnemyKind.Flyer,origin+new Vector2(1,.3f));var commando=game.AlliedCrew.Single(c=>c.Role==CrewRole.Commando);
             for(int i=1;i<=4;i++)Require((bool)Call(commando,"NextIntegratedSkillAttack")== (i==4),"Olive fourth normal attack counter");commando.OnIntegratedSkillHit(target,Attack(),true,new DamageResult(true,false,100,DamageType.Normal));Near(other.Health,9950,"Olive burst 50%");Near(another.Health,9950,"Olive burst second");Near(third.Health,10000,"Olive burst two only");Near(air.Health,10000,"Olive ground-only");
             passed.Add("Crew: station/consciousness gating, Milo three-salvo streak and fourth-shot burst, Pip speed/cover/movement/evasion, Ember range and stacking/reset, Mochi reload/penetration, Olive HP/interval/fourth-attack ground burst.");
+        }
+
+        static void AdvancedCrewChecks()
+        {
+            var roster=game.Frontend.crew.members;
+            foreach(CrewRole role in Enum.GetValues(typeof(CrewRole)))
+                foreach(UnitRarity rarity in Enum.GetValues(typeof(UnitRarity)))
+                    Require(roster.Single(member=>member.role==role&&member.rarity==rarity).portrait!=null,role+" "+rarity+" sprite");
+
+            var gunner=CrewRole.Gunner;
+            var sub=CrewRole.SubGunner;
+            var special=CrewRole.WeaponSpecialist;
+            DamageAttack ShotStats(TankShotContext shot)=>(DamageAttack)Call(game,"ApplyCrewShotStats",Attack().AsTankWeapon().Scaled(shot.damageMultiplier),shot);
+            DamageResult Hit(TankShotContext shot,EnemyEntity target)
+            {
+                var attack=ShotStats(shot);
+                var result=target.ReceiveAttack(game.PrepareTankDirectHit(target,attack,shot));
+                game.OnTankDirectHit(target,attack,shot,result);
+                return result;
+            }
+            float Cooldown(object weapon)=>(float)weapon.GetType().GetField("cooldown",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(weapon);
+            Setup(15,crew:true,crewRarity:UnitRarity.Epic);
+            game.SetStance(TankStance.Defensive);
+            Require(game.Crew.Get(gunner).id=="flint"&&new PlayerCrew(game.Frontend.crew,Key+".Crew").Get(gunner).id=="flint","Selected variant persists by ID");
+            Require(Enum.GetValues(typeof(CrewRole)).Cast<CrewRole>().All(role=>game.LegacyCrewTier(role)==0),"Epic crew do not share Rare rank effects");
+            var target=Dummy(EnemyKind.Ground,origin);
+            var next=Dummy(EnemyKind.Ground,origin+Vector2.right);
+            var extra=Dummy(EnemyKind.Ground,origin+Vector2.left);
+            var air=Dummy(EnemyKind.Flyer,origin+Vector2.up);
+            Property(target,"Health",50f);Set(game.MainGun,"cooldown",4f);
+            Hit(game.TankShot(gunner,1,true,true,target),target);
+            Near(Cooldown(game.MainGun),3.2f,"Flint reduces remaining reload");
+            var shot=game.TankShot(gunner,2,true,true,next);
+            Near(ShotStats(shot).Accuracy,1010,"Flint follow-up accuracy");
+            Near(Hit(shot,next).Damage,125,"Flint follow-up damage");
+            Near(Hit(game.TankShot(gunner,3,true,true,next),next).Damage,100,"Flint grants one follow-up");
+
+            game.TickRankSkills(2.01f);
+            shot=game.TankShot(gunner,4,true,true,next);
+            Near(ShotStats(shot).Accuracy,1008,"Tess settled accuracy");
+            Near(ShotStats(shot).CriticalChance,15,"Tess first settled salvo critical chance");
+            Near(game.SkillReloadDuration(sub,1,2),1.8f,"Tess settled sub reload");
+            Near(game.SkillReloadDuration(special,1,2),2,"Tess does not boost special reload");
+            Call(game,"MoveTankForward",.1f,.1f);game.TickRankSkills(.1f);
+            Near(ShotStats(game.TankShot(gunner,5,true,true,next)).Accuracy,1000,"Moving ends Tess accuracy");
+
+            float baseSpeed=next.Speed,neighborSpeed=extra.Speed;
+            for(int i=1;i<=6;i++)Near(Hit(game.TankShot(sub,i,true,true,next),next).Damage,112,"Bram ground damage");
+            Near(next.Speed,baseSpeed*.75f,"Bram slows target on sixth hit");
+            Near(extra.Speed,neighborSpeed*.75f,"Bram shares slow with nearby ground target");
+            Near(Hit(game.TankShot(sub,7,true,true,air),air).Damage,100,"Bram does not boost flyer damage");
+            game.TickRankSkills(2.01f);Near(next.Speed,baseSpeed,"Bram slow expires");
+
+            int oldAmmo=game.Mortar.Ammo;
+            Property(game.Mortar,"Ammo",1);
+            shot=game.TankShot(special,1,true,true,next,origin,2,10,true);
+            Near(ShotStats(shot).Accuracy,1010,"Wrench low-ammo accuracy");
+            Near(ShotStats(shot).BaseDamage,125,"Wrench low-ammo salvo damage");
+            Call(game,"CompleteCrewProjectile",shot);Near(game.Mortar.Ammo,2,"Wrench refunds a spent miss");
+            Call(game,"CompleteCrewProjectile",game.TankShot(special,2,true,true,next,origin,2,10,true));
+            Near(game.Mortar.Ammo,2,"Wrench refund once per round");
+            Near(ShotStats(game.TankShot(special,3,true,true,next,origin,2,10,true)).BaseDamage,100,"Wrench boosts one salvo");
+            Property(game.Mortar,"Ammo",oldAmmo);
+
+            var commando=game.Commando;
+            var close=Dummy(EnemyKind.Ground,(Vector2)game.TankAimPoint+Vector2.right);
+            Call(commando,"ShowVisual");Call(commando,"SetTargetable",true);
+            DamageAttack Integrated(EnemyEntity enemy)=>(DamageAttack)Call(game.Commando,"PrepareIntegratedCrewHit",enemy,Attack());
+            Near(Integrated(close).BaseDamage,115,"Moss rewards fighting near tank");
+            game.DamageHull(20,close);Near(Integrated(close).BaseDamage,161,"Moss counters the attacker");
+            commando.OnIntegratedSkillHit(close,Attack(),false,new DamageResult(true,false,161,DamageType.Normal));
+            Near(Integrated(close).BaseDamage,115,"Moss bonus consumed by a hit");
+            commando.transform.position=game.TankAimPoint+Vector2.right*3;
+            Vector3 before=commando.transform.position;
+            Call(commando,"ReturnMossToTank",.1f);
+            float mossSpeed=game.Crew.Get(CrewRole.Commando).CommandoHull(1,15).advanceSpeed;
+            Near(Vector3.Distance(before,commando.transform.position),mossSpeed*.12f,"Moss returns 20 percent faster");
+
+            Setup(15,crew:true,crewRarity:UnitRarity.Legendary);
+            game.SetStance(TankStance.Defensive);
+            var armor=Dummy(EnemyKind.Ground,origin,20);
+            Vector2 farShotOrigin=origin-Vector2.right*game.MainGun.MaxRange;
+            var farShot=game.TankShot(gunner,1,true,true,armor,farShotOrigin);
+            Near(Hit(farShot,armor).Damage,118,"Sable boosts qualifying hit and removes 15 percentage points of armor");
+            Near(Hit(game.TankShot(gunner,2,true,true,armor,farShotOrigin),armor).Damage,83,"Sable boosts one hit per target");
+            var gunStats=new GunStats{range=10};
+            game.Crew.Get(gunner).ApplyWeapon(gunStats,1,15);Near(gunStats.range,11,"Sable range");
+            game.BaseTankStats.advanceSpeed=2;Near((float)Call(game,"AdvanceSpeed",true),2.3f,"Jun advancing speed");
+            game.SetStance(TankStance.Aggressive);Set(game,"tankVelocity",Vector2.right);game.TickRankSkills(2.01f);
+            shot=game.TankShot(sub,1,true,true,armor);
+            Near(ShotStats(shot).Accuracy,1010,"Jun advancing accuracy");
+            Near(shot.damageMultiplier,1.2f,"Jun first sub salvo");
+            Near(game.TankShot(sub,2,true,true,armor).damageMultiplier,1,"Jun charge consumed per slot");
+            Near(game.TankShot(gunner,3,true,true,armor).damageMultiplier,1.2f,"Jun main slot has separate charge");
+            Near(game.TankShot(special,1,true,true,armor).damageMultiplier,1.2f,"Jun special slot has separate charge");
+            game.SetStance(TankStance.Defensive);
+            var flyer=Dummy(EnemyKind.Flyer,origin+Vector2.up);
+            Near((float)Call(game,"FlyerRangeMultiplier",sub),1.15f,"Kestrel flyer range");
+            for(int i=3;i<=6;i++)Near(Hit(game.TankShot(sub,i,true,true,flyer),flyer).Damage,120,"Kestrel normal flyer hits");
+            Near(Hit(game.TankShot(sub,7,true,true,flyer),flyer).Damage,175,"Kestrel fifth flyer hit");
+            Near(Hit(game.TankShot(sub,8,true,true,flyer),flyer).Damage,120,"Kestrel one finishing hit");
+
+            var mortarStats=new MortarStats{range=10};
+            game.Crew.Get(special).ApplyWeapon(mortarStats,1,15);Near(mortarStats.range,11.2f,"Rivet mortar range");
+            gunStats=new GunStats{range=10};
+            game.Crew.Get(special).ApplyWeapon(gunStats,1,15);Near(gunStats.range,11.2f,"Rivet missile range");
+            Near(Hit(game.TankShot(special,3,true,true,armor),armor).Damage,100,"Rivet first armored hit");
+            Near(Hit(game.TankShot(special,3,true,false,armor),armor).Damage,80,"Rivet first-hit damage only once per salvo");
+            Set(game.Mortar,"cooldown",4f);Property(armor,"Health",60f);
+            Hit(game.TankShot(special,4,true,true,armor),armor);
+            Near(Cooldown(game.Mortar),2.6f,"Rivet armored kill shortens reload");
+
+            commando=game.Commando;Call(commando,"ShowVisual");Call(commando,"SetTargetable",true);
+            Near(Integrated(flyer).BaseDamage,135,"Fern first integrated hit");
+            commando.OnIntegratedSkillHit(flyer,Attack(),false,new DamageResult(true,false,135,DamageType.Normal));
+            Near(Integrated(flyer).BaseDamage,100,"Fern bonus is one hit per enemy");
+            Property(commando,"Health",20f);
+            commando.OnIntegratedSkillHit(armor,Attack(),false,new DamageResult(true,false,100,DamageType.Normal));
+            Near(commando.Health,80,"Fern self-heals for 60 on a kill");
+            for(int i=0;i<3;i++)Near((float)Call(commando,"IntegratedAttackInterval"),commando.Weapon.EffectiveReloadTime*.75f,"Fern rush interval");
+            Near((float)Call(commando,"IntegratedAttackInterval"),commando.Weapon.EffectiveReloadTime,"Fern rush lasts three attacks");
+            Call(commando,"SetTargetable",false);Call(commando,"TickFernAboard",20f);Call(commando,"SetTargetable",true);
+            commando.OnIntegratedSkillHit(armor,Attack(),false,new DamageResult(true,false,100,DamageType.Normal));
+            Near((float)Call(commando,"IntegratedAttackInterval"),commando.Weapon.EffectiveReloadTime*.75f,"Fern rearms after time aboard");
+            Set(game.MainGun,"cooldown",0f);Set(game.Mortar,"cooldown",0f);
+            passed.Add("Epic and Legendary crew: all ten skill families, independent assignment and saves, and the legacy skills stay with the Rare crew.");
         }
         static void Fire(AutoTurret turret){Set(turret,"cooldown",0f);turret.TickWeapon();foreach(var p in Object.FindObjectsOfType<Projectile2D>())p.enabled=false;}
         static void EchoAndSideChecks()
@@ -192,10 +319,17 @@ namespace MegaTanks.Editor
             {
                 Ranks(rank);foreach(CrewRole role in Enum.GetValues(typeof(CrewRole)))
                 {
-                    crew.SelectStation(role);for(int i=0;i<3;i++)
+                    crew.SelectStation(role);
+                    Require(crew.VisibleCount==3,"Crew station shows all three rarities");
+                    for(int candidate=0;candidate<crew.VisibleCount;candidate++)
                     {
-                        bool unlocked=WeaponSkills.Unlocked(rank,i);Require((crew.skillIcons[i].material==crew.lockedMaterial)==!unlocked,"Crew greyscale matches 5/10/15");crew.skillIcons[i].GetComponentInParent<Button>().onClick.Invoke();
-                        Require(crew.tooltip.GetComponent<SkillInfoPopup>().Body.atlas==crew.nameLabel.atlas,"Crew popup font matches");
+                        crew.SelectCandidate(candidate);
+                        for(int i=0;i<3;i++)
+                        {
+                            bool unlocked=WeaponSkills.Unlocked(rank,i);Require((crew.skillIcons[i].material==crew.lockedMaterial)==!unlocked,"Crew greyscale matches 5/10/15");crew.skillIcons[i].GetComponentInParent<Button>().onClick.Invoke();
+                            var popup=crew.tooltip.GetComponent<SkillInfoPopup>();
+                            Require(popup.Body.atlas==crew.nameLabel.atlas&&crew.tooltipText.text.Contains(RankSkills.Description(crew.Selected,i)),"Crew popup uses selected character's skill");
+                        }
                     }
                 }
             }
@@ -347,7 +481,7 @@ namespace MegaTanks.Editor
                 Require(game.Frontend.inventory.OfType<ArmorDefinition>().Count()==7&&game.Frontend.inventory.OfType<AccessoryDefinition>().Count()==8,"Armor and accessory catalog");
                 foreach(var item in game.Frontend.inventory.Cast<Object>().Concat(game.Frontend.crew.members).Where(RankSkills.Has))
                     for(int i=0;i<3;i++)Require(RankSkills.Description(item,i).Length>0,"Missing skill description for "+item.name);
-                AdvancedArmorChecks();AdvancedAccessoryChecks();ArmorChecks();AccessoryChecks();CrewChecks();EchoAndSideChecks();UIChecks();
+                AdvancedCrewChecks();AdvancedArmorChecks();AdvancedAccessoryChecks();ArmorChecks();AccessoryChecks();CrewChecks();EchoAndSideChecks();UIChecks();
                 foreach(var pair in originals)Require(JsonUtility.ToJson(pair.Key)==pair.Value,"Runtime preserves source assets: "+pair.Key.name);
                 Require(!errors,"No runtime errors");
                 if(capture)

@@ -57,8 +57,8 @@ namespace MegaTanks.Editor
                 var stage = AssetDatabase.LoadAssetAtPath<StageDefinition>("Assets/MegaTanks/Data/Stages/Stage1.asset");
                 game.SelectStage(stage);
                 CheckInitialLocks(game);
-                Require(!game.Crew.IsAvailable(game.Frontend.crew.members.Single(member => member.role == CrewRole.WeaponSpecialist))
-                    && !game.Crew.IsAvailable(game.Frontend.crew.members.Single(member => member.role == CrewRole.Commando)),
+                Require(!game.Crew.IsAvailable(game.Frontend.crew.members.Single(member => member.UsesLegacySkills && member.role == CrewRole.WeaponSpecialist))
+                    && !game.Crew.IsAvailable(game.Frontend.crew.members.Single(member => member.UsesLegacySkills && member.role == CrewRole.Commando)),
                     "Mochi and Olive must be recruited through their introductions.");
                 game.StartBattle();
                 Time.timeScale = 8;
@@ -138,7 +138,7 @@ namespace MegaTanks.Editor
                 Require(game.MachineGun.ShotsFired > 0, "The rescued MG contributes to combat.");
                 Require(game.Unlocks.IsUnlocked(game.StartingLoadout.machineGun) && !game.Unlocks.IsUnlocked(game.StartingLoadout.mortar), "Stage 1 permanently unlocks only the MG weapon.");
                 Require(game.StageRewards.AccountProgress.Level == 2, "Stage completion grants account level 2.");
-                var ember = game.Frontend.crew.members.Single(member => member.role == CrewRole.SubGunner);
+                var ember = game.Frontend.crew.members.Single(member => member.UsesLegacySkills && member.role == CrewRole.SubGunner);
                 Require(new PlayerCrew(game.Frontend.crew).Get(CrewRole.SubGunner) == ember, "Ember persists in the crew loadout.");
                 Require(!game.UpgradeRevealOpen && PlayerPrefs.HasKey(BattleGame.PendingMachineGunRevealKey),
                     "Victory queues the MG notice for home.");
@@ -351,7 +351,7 @@ namespace MegaTanks.Editor
                     Debug.Log("MEGATANKS_MORTAR_RESCUE_SELECTION_OK");
                 }
                 mortarUnlock = true;
-                Require(!game.Crew.IsAvailable(game.Frontend.crew.members.Single(member => member.role == CrewRole.WeaponSpecialist)),
+                Require(!game.Crew.IsAvailable(game.Frontend.crew.members.Single(member => member.UsesLegacySkills && member.role == CrewRole.WeaponSpecialist)),
                     "Mochi is recruited exclusively through Stage 2, after victory.");
             }
             if (mortarLesson && game.Stage.CampType == TentType.RescueCrew && game.Stage.Mode == StageMode.ApproachingEvent)

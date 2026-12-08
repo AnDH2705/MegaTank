@@ -158,9 +158,9 @@ namespace MegaTanks
             if (salvo == 0) salvo = Mathf.Max(1, stats.salvoSize);
             salvo--;
             cooldown = salvo > 0 ? Mathf.Max(.01f, stats.shotDelay) : stats.EffectiveReloadTime;
-            var shot = new GameObject("Boss gun projectile").AddComponent<Projectile2D>();
+            var shot = Projectile2D.Spawn("Boss gun projectile");
             shot.Initialize(gun.Muzzle.position, velocity, stats.projectileSpeed, stats.damage, Profile.healthBarColor,
-                stats.heavyProjectile, stats.range, stats.gravity, ProjectileTeam.Enemy, stats.projectileSprite, stats.projectileWidth, false, stats, incoming);
+                stats.heavyProjectile, stats.range, stats.gravity, ProjectileTeam.Enemy, stats.projectileSprite, stats.projectileWidth, false, stats, incoming,owner);
             gun.Fire(stats.heavyProjectile); ShotsFired++;
             return true;
         }
@@ -186,9 +186,9 @@ namespace MegaTanks
             aim.y = BattleGame.GroundHeight;
             aim.x += MortarWeapon.SampleDeviation(MortarStats.deviation);
             if (!MortarWeapon.TryHighArc(origin, aim, MortarStats.launchAngle, MortarStats.gravity, out Vector2 launch, out _)) return;
-            var shell = new GameObject("Boss mortar shell").AddComponent<Projectile2D>();
+            var shell = Projectile2D.Spawn("Boss mortar shell");
             shell.InitializeMortar(origin, launch, MortarStats.damage, MortarStats.gravity, MortarStats.fullDamageRadius,
-                MortarStats.halfDamageRadius, MortarStats.shellWidth, Profile.equipment.mortar.projectileSprite, MortarStats, ProjectileTeam.Enemy);
+                MortarStats.halfDamageRadius, MortarStats.shellWidth, Profile.equipment.mortar.projectileSprite, MortarStats, ProjectileTeam.Enemy,owner);
             Artwork.Mortar.Fire(); MortarAmmo--; ShotsFired++; mortarCooldown = MortarStats.EffectiveReloadTime;
         }
     }

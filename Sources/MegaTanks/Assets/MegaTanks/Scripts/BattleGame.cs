@@ -37,7 +37,8 @@ namespace MegaTanks
         {
             float speed = tankStats.advanceSpeed;
             if (speed <= 0) return speed;
-            if (CrewSkillTier(CrewRole.Driver) >= 1) speed *= 1.10f;
+            if (LegacyCrewTier(CrewRole.Driver) >= 1) speed *= 1.10f;
+            if (advancingInCombat && CrewTier(CrewRole.Driver,CrewSkillFamily.Jun) >= 1) speed *= 1.15f;
             if (advancingInCombat && ArmorTier(ArmorSkillFamily.TrackGuard) >= 1) speed *= 1.10f;
             return speed;
         }
@@ -50,10 +51,10 @@ namespace MegaTanks
         public Vector2 TankVelocity => Stage?.Mode == StageMode.ApproachingEvent || Stage?.Mode == StageMode.Advancing
             || (Running && Stance == TankStance.Aggressive) ? tankVelocity : Vector2.zero;
         internal float TankTravelThisFrame { get; private set; }
-        public bool AllWeaponsInRange => FindTarget(MachineGun.transform.position, EnemyKind.Flyer, MachineGun.MaxRange) != null
+        public bool AllWeaponsInRange => FindTarget(MachineGun.transform.position, EnemyKind.Flyer, MachineGun.MaxRange,flyerRangeMultiplier:FlyerRangeMultiplier(CrewRole.SubGunner)) != null
             && FindTarget(MainGun.transform.position, EnemyKind.Ground, MainGun.MaxRange) != null
             && (Mortar.IsMissile?FindTarget(Artwork.MissilePack.transform.position,Mortar.MissileDefinition.stats.preferredTarget,Mortar.Stats.range,true)!=null:
-                FindMortarTarget(Artwork.Mortar.Muzzle.position, Mortar.Stats.range, Mortar.Stats.halfDamageRadius, Mortar.Stats.fullDamageRadius) != null);
+                 HasMortarTarget(Artwork.Mortar.Muzzle.position, Mortar.Stats.range, Mortar.Stats.fullDamageRadius));
         // Enemy cannon art and legacy projectile helpers still share the equipped cannon's visual.
         public Sprite CannonProjectileSprite => MainGun != null ? MainGun.Stats.projectileSprite : startingLoadout.cannon.stats.projectileSprite;
         public float CannonProjectileWidth => MainGun != null ? MainGun.Stats.projectileWidth : startingLoadout.cannon.stats.projectileWidth;
@@ -195,9 +196,9 @@ namespace MegaTanks
         internal CrewDefinition CommandoStatsSource()
         {
             var equipped = ActiveCrew(CrewRole.Commando);
-            if (equipped != null) return equipped;
+            if (equipped != null && equipped.UsesLegacySkills) return equipped;
             var members = Frontend?.crew?.members;
-            return members == null ? null : System.Array.Find(members, member => member != null && member.role == CrewRole.Commando);
+            return members == null ? null : System.Array.Find(members, member => member != null && member.role == CrewRole.Commando && member.UsesLegacySkills);
         }
 
         internal bool CanDeployCrew(CrewRole role)
@@ -378,7 +379,8 @@ namespace MegaTanks
 
         internal CrewDefinition PickRescueCrew(System.Random random)
         {
-            var options = System.Array.FindAll(Frontend?.crew?.members ?? System.Array.Empty<CrewDefinition>(), Crew.IsCatalogMember);
+            var options = System.Array.FindAll(Frontend?.crew?.members ?? System.Array.Empty<CrewDefinition>(),
+                member => Crew.IsCatalogMember(member) && member.UsesLegacySkills);
             var vacantWeapons = System.Array.FindAll(options, member =>
                 (member.role == CrewRole.Gunner || member.role == CrewRole.SubGunner || member.role == CrewRole.WeaponSpecialist)
                 && IsWeaponSlotOpen(member.role) && ActiveCrew(member.role) == null);
@@ -472,7 +474,7 @@ namespace MegaTanks
             var member=WeaponCrew(weapon.Type);if(member!=null)member.ApplyWeapon(result,Progression.Get(member).Level,Progression.Get(member).Stars);
             WeaponSkills.Apply(weapon,result,Progression.Get(weapon).Stars);
             ApplyAccessoryWeaponSkills(result);
-            if(weapon.Type==EquipmentType.Cannon&&member!=null&&Progression.Get(member).Stars>=5)
+            if(weapon.Type==EquipmentType.Cannon&&member!=null&&member.UsesLegacySkills&&Progression.Get(member).Stars>=5)
                 result.damageBonus=(100+result.damageBonus)*1.10f-100;
             Tech?.ApplyWeapon(result);
             return result;
@@ -533,6 +535,7 @@ namespace MegaTanks
 
         public void StartBattle()
         {
+            Projectile2D.ClearActive();
             Vfx.Clear();
             RunId++;
             deployed = false;
@@ -541,7 +544,6 @@ namespace MegaTanks
             Time.timeScale = 1;
             foreach (EnemyEntity enemy in enemies) if (enemy != null) Destroy(enemy.gameObject);
             enemies.Clear();
-            foreach (Projectile2D projectile in FindObjectsOfType<Projectile2D>()) Destroy(projectile.gameObject);
             foreach (FlashEffect effect in effects) if (effect != null) Destroy(effect.gameObject);
             effects.Clear();
             damageNumbers.Clear();
@@ -706,13 +708,28 @@ namespace MegaTanks
             Stage.OnRewardChosen();
         }
 
+        readonly HashSet<GameObject> encounterTransients=new HashSet<GameObject>();
+
+        internal T CreateEncounterTransient<T>(string name) where T:MonoBehaviour
+        {
+            var instance=new GameObject(name).AddComponent<T>();
+            encounterTransients.Add(instance.gameObject);
+            return instance;
+        }
+
+        internal void ForgetEncounterTransient(GameObject instance)=>encounterTransients.Remove(instance);
+
         public void ClearEncounterTransient()
         {
+            Projectile2D.ClearActive();
             Vfx.Clear();
-            foreach(var pending in FindObjectsOfType<RankSkillDelay>()){pending.gameObject.SetActive(false);Destroy(pending.gameObject);}
-            foreach (var pending in FindObjectsOfType<WeaponSkillEffect>()) { pending.gameObject.SetActive(false); Destroy(pending.gameObject); }
-            foreach (var arc in FindObjectsOfType<TeslaArc>()) { arc.gameObject.SetActive(false); Destroy(arc.gameObject); }
-            foreach (var shot in FindObjectsOfType<Projectile2D>()) { shot.gameObject.SetActive(false); Destroy(shot.gameObject); }
+            foreach(var pending in encounterTransients)
+            {
+                if(pending==null)continue;
+                pending.SetActive(false);
+                Destroy(pending);
+            }
+            encounterTransients.Clear();
             foreach (var effect in effects) if (effect != null) Destroy(effect.gameObject);
             effects.Clear();
             damageNumbers.Clear();
@@ -776,14 +793,17 @@ namespace MegaTanks
             }
         }
 
-        public EnemyEntity FindTarget(Vector2 position, EnemyKind priority, float range, bool strictKind = false)
+        public EnemyEntity FindTarget(Vector2 position, EnemyKind priority, float range, bool strictKind = false,float flyerRangeMultiplier=1f)
         {
             EnemyEntity preferred = null, fallback = null;
-            float preferredDistance = range * range, fallbackDistance = range * range;
+            float flyerRange = range * flyerRangeMultiplier;
+            float preferredDistance = float.PositiveInfinity, fallbackDistance = float.PositiveInfinity;
             foreach (EnemyEntity enemy in enemies)
             {
                 if (enemy == null || !enemy.Alive || !enemy.gameObject.activeInHierarchy || (strictKind && enemy.Kind != priority)) continue;
                 float distance = ((Vector2)enemy.transform.position - position).sqrMagnitude;
+                float limit = enemy.Kind==EnemyKind.Flyer ? flyerRange : range;
+                if(distance>limit*limit)continue;
                 if (enemy.Kind == priority && distance <= preferredDistance) { preferred = enemy; preferredDistance = distance; }
                 if (distance <= fallbackDistance) { fallback = enemy; fallbackDistance = distance; }
             }
@@ -802,12 +822,16 @@ namespace MegaTanks
 
         public EnemyEntity FindMeleeTarget(Collider2D attacker,Vector2 activationOrigin,float activationRange)
         {
+            if(!CommandoMelee.Valid(attacker)||activationRange<0)return null;
+            Physics2D.SyncTransforms();
+            var bounds=attacker.bounds;
+            float rangeSquared=activationRange*activationRange;
             EnemyEntity target=null;float distance=float.PositiveInfinity;
             foreach(var enemy in enemies)
             {
-                if(enemy==null||!enemy.Alive||!enemy.gameObject.activeInHierarchy||Vector2.Distance(activationOrigin,enemy.transform.position)>activationRange)continue;
-                var body=enemy.GetComponent<Collider2D>();if(!CommandoMelee.VerticallyReachable(attacker,body))continue;
-                float gap=CommandoMelee.DistanceSquared(attacker,body);if(gap<distance){distance=gap;target=enemy;}
+                if(enemy==null||!enemy.Alive||!enemy.gameObject.activeInHierarchy||(activationOrigin-(Vector2)enemy.transform.position).sqrMagnitude>rangeSquared)continue;
+                if(CommandoMelee.TryReachableDistance(bounds,enemy.GetComponent<Collider2D>(),out var gap)&&gap<distance)
+                {distance=gap;target=enemy;}
             }
             return target;
         }
@@ -826,22 +850,37 @@ namespace MegaTanks
             }
         }
 
+        bool HasMortarTarget(Vector2 origin,float range,float fullDamageRadius)
+        {
+            float rangeSquared=range*range;
+            foreach(var enemy in enemies)
+                if(IsMortarTarget(enemy,origin,rangeSquared,fullDamageRadius))return true;
+            return false;
+        }
+
+        static bool IsMortarTarget(EnemyEntity enemy,Vector2 origin,float rangeSquared,float fullDamageRadius)
+        {
+            if(enemy==null||!enemy.Alive)return false;
+            Vector2 position=enemy.transform.position;
+            return Mathf.Abs(position.y-GroundHeight)<=fullDamageRadius&&(position-origin).sqrMagnitude<=rangeSquared;
+        }
+
         public EnemyEntity FindMortarTarget(Vector2 origin, float range, float blastRadius, float fullDamageRadius = float.PositiveInfinity)
         {
             EnemyEntity best = null;
             int bestCount = -1;
             float nearest = float.PositiveInfinity;
+            float rangeSquared=range*range,blastRadiusSquared=blastRadius*blastRadius;
             foreach (var candidate in enemies)
             {
-                if (candidate == null || !candidate.Alive) continue;
-                if (Mathf.Abs(candidate.transform.position.y - GroundHeight) > fullDamageRadius) continue;
-                float distance = ((Vector2)candidate.transform.position - origin).sqrMagnitude;
-                if (distance > range * range) continue;
+                if (!IsMortarTarget(candidate,origin,rangeSquared,fullDamageRadius)) continue;
+                Vector2 position=candidate.transform.position;
+                float distance = (position-origin).sqrMagnitude;
                 bool groundPriority = candidate.Kind == EnemyKind.Ground;
                 if (best != null && best.Kind == EnemyKind.Ground && !groundPriority) continue;
                 int count = 0;
                 foreach (var other in enemies)
-                    if (other != null && other.Alive && ((Vector2)(other.transform.position - candidate.transform.position)).sqrMagnitude <= blastRadius * blastRadius) count++;
+                    if (other != null && other.Alive && ((Vector2)other.transform.position-position).sqrMagnitude <= blastRadiusSquared) count++;
                 bool preferGround = best != null && best.Kind != EnemyKind.Ground && groundPriority;
                 if (best == null || preferGround || count > bestCount || (count == bestCount && distance < nearest))
                 { best = candidate; bestCount = count; nearest = distance; }
@@ -858,14 +897,17 @@ namespace MegaTanks
         public void DetonateMortar(Vector2 position, float damage, float fullRadius, float halfRadius)
             => DetonateMortar(position,new DamageAttack(damage,Mortar.Stats),fullRadius,halfRadius);
 
-        public void DetonateMortar(Vector2 position, DamageAttack attack, float fullRadius, float halfRadius)
+        public void DetonateMortar(Vector2 position, DamageAttack attack, float fullRadius, float halfRadius,TankShotContext shot=null)
         {
             // Snapshot before applying damage: kills can remove enemies and open the wave reward screen.
             foreach (var enemy in enemies.ToArray())
             {
                 if (enemy == null || !enemy.Alive) continue;
                 float multiplier = MortarDamageAtDistance(Vector2.Distance(position, enemy.transform.position), 1, fullRadius, halfRadius);
-                if (multiplier > 0) enemy.ReceiveAttack(attack,multiplier);
+                if (multiplier <= 0) continue;
+                var areaAttack=shot!=null&&shot.normal?PrepareSpecialCrewHit(enemy,attack,shot):attack;
+                var result=enemy.ReceiveAttack(areaAttack,multiplier);
+                if(result.Hit&&shot!=null&&shot.normal)RecordSpecialCrewHit(enemy,shot);
             }
             if(Vfx.Catalog!=null)Vfx.Blast(position,true,position.y<=GroundHeight+.3f);
             else
@@ -889,16 +931,17 @@ namespace MegaTanks
             if(!Running)return new DamageResult(false,false,0,attack.DamageType);
             var result=ResolveTankSkillAttack(attack,areaMultiplier,incoming);
             if(!result.Hit)ShowDamageNumber(TankAimPoint + Vector2.up * 1.2f,0,true,true);
-            DamageHull(result.Damage);return result;
+            DamageHull(result.Damage,attack.Source);return result;
         }
 
         // Direct HP loss remains available for scripted effects and debug helpers.
-        public void DamageHull(float damage)
+        public void DamageHull(float damage,EnemyEntity source=null)
         {
             if (!Running || damage <= 0) return;
             ShowDamageNumber(TankAimPoint + Vector2.up * 1.2f, Mathf.Min(Hull, damage), true);
             float before=Hull;
             Hull = Mathf.Max(0, Hull - damage);
+            if(Hull>0&&source!=null)Commando?.RecordCrewHullAttacker(source);
             AfterSkillHullDamage(before-Hull);
             if(Application.platform==RuntimePlatform.Android && GameAudioSettings.Vibration && Time.unscaledTime-lastVibration>.25f)
             { Handheld.Vibrate();lastVibration=Time.unscaledTime; }

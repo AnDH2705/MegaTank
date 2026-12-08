@@ -13,7 +13,7 @@ namespace MegaTanks
             var v=View(UIScreen.Equipment);v.Get<RawImage>("Tank Avatar").texture=portrait;
             bool heavy=game.TankProfile.ArmorSlots>1;
             Text(v,"Tank Selection/Label",game.TankProfile.displayName.ToUpperInvariant()+"  ›\nCHANGE TANK");
-            v.Get<Button>("Tank Selection").interactable=!game.Deployed&&(game.Frontend.tanks?.Length??0)>1;
+            v.Get<Button>("Tank Selection").interactable=!game.Deployed&&(game.Frontend.tanks?.Count(game.Unlocks.IsUnlocked)??0)>1;
             Click(v,"Tank Selection",ChangeTank);
             Text(v,"Tank Stats","BASE HP "+game.TankProfile.stats.maxHull.ToString("0.#")+"   •   SPEED "+game.TankProfile.stats.advanceSpeed.ToString("0.##")+
                 "\n"+game.TankProfile.ArmorSlots+" ARMOR   •   "+game.TankProfile.AccessorySlots+(game.TankProfile.AccessorySlots==1?" ACCESSORY":" ACCESSORIES"));
@@ -25,7 +25,9 @@ namespace MegaTanks
             Text(v,"Inventory Sort/Label","ORDER BY: "+new[]{"NAME","TYPE","DAMAGE"}[sort]);Click(v,"Inventory Sort",()=>{sort=(sort+1)%3;DrawEquipment();});
             var content=v.Get<RectTransform>("Inventory/Content");
             foreach(Transform child in content){child.gameObject.SetActive(false);Destroy(child.gameObject);}
-            var items=(game.Frontend?.inventory??Array.Empty<EquipmentDefinition>()).Where(i=>i!=null&&(!filter.HasValue||i.Type==filter));
+            if (!game.Unlocks.IsUnlocked(selected)) selected = null;
+            var items=(game.Frontend?.inventory??Array.Empty<EquipmentDefinition>())
+                .Where(i=>i!=null&&(!filter.HasValue||i.Type==filter)&&game.Unlocks.IsUnlocked(i));
             Func<EquipmentDefinition,string> name=i=>string.IsNullOrEmpty(i.displayName)?i.name:i.displayName;
             IOrderedEnumerable<EquipmentDefinition> sorted=sort==1?items.OrderBy(i=>i.Type).ThenBy(name):sort==2?items.OrderBy(i=>PreviewDamage(i)).ThenBy(name):items.OrderBy(name);
             var list=(descending?sorted.Reverse():sorted).ToArray();InventoryVisibleCount=list.Length;
@@ -33,8 +35,8 @@ namespace MegaTanks
             {
                 var cell=Instantiate(layout.equipmentInventoryItem!=null?layout.equipmentInventoryItem:layout.inventoryItem,content,false);cell.name="Item "+item.name;cell.gameObject.SetActive(true);
                 Click(cell,"$root",()=>{selected=item;DrawEquipment();});
-                var icon=cell.Get<Image>("Icon");icon.sprite=item.icon;icon.gameObject.SetActive(item.icon!=null);icon.color=game.Unlocks.IsUnlocked(item)?Color.white:Color.gray;
-                ProgressionCell(cell,item);Text(cell,"Item Name",name(item)+(game.Unlocks.IsUnlocked(item)?"":"\nLOCKED"));Active(cell,"Equipped Indicator",game.Equipment.IsEquipped(item));
+                var icon=cell.Get<Image>("Icon");icon.sprite=item.icon;icon.gameObject.SetActive(item.icon!=null);
+                ProgressionCell(cell,item);Text(cell,"Item Name",name(item));Active(cell,"Equipped Indicator",game.Equipment.IsEquipped(item));
                 cell.Get<Outline>("$root").enabled=selected==item;
                 var frame=cell.transform.Find("Selection");if(frame!=null)frame.gameObject.SetActive(selected==item);
             }

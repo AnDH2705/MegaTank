@@ -69,6 +69,7 @@ namespace MegaTanks
                 rect.anchoredPosition = Position(i);
                 if (game.Tech.Nodes[i].milestone) rect.sizeDelta += new Vector2(16, 18);
                 node.button.onClick.RemoveAllListeners(); node.button.onClick.AddListener(() => Select(index));
+                CanvasButtonFeedback.Register(node.button);
                 nodes.Add(node);
             }
         }

@@ -4,19 +4,23 @@ namespace MegaTanks
 {
     public sealed class CanvasButtonFeedback : MonoBehaviour
     {
-        float next;
         void OnEnable(){RefreshButtons();}
-        void LateUpdate(){if(Time.unscaledTime>=next)RefreshButtons();}
-        public void RefreshButtons()
+        public void RefreshButtons() => RegisterControls(transform);
+
+        internal static void RegisterControls(Transform root)
         {
-            next=Time.unscaledTime+.5f;
-            foreach(var button in GetComponentsInChildren<Button>(true))
+            foreach(var button in root.GetComponentsInChildren<Button>(true))Register(button,true);
+        }
+
+        internal static void Register(Button button,bool refresh=false)
+        {
+            string name=button.name;
+            if(name=="Dismiss Backdrop"||name=="Battlefield Pan Surface"||name=="Skill Tooltip")return;
+            if(button.TryGetComponent<ButtonClickFeedback>(out var feedback))
             {
-                string name=button.name;
-                if(name=="Dismiss Backdrop"||name=="Battlefield Pan Surface"||name=="Skill Tooltip")continue;
-                var feedback=button.GetComponent<ButtonClickFeedback>()??button.gameObject.AddComponent<ButtonClickFeedback>();
-                feedback.RefreshGraphics();
+                if(refresh)feedback.RefreshGraphics();
             }
+            else button.gameObject.AddComponent<ButtonClickFeedback>();
         }
     }
 }

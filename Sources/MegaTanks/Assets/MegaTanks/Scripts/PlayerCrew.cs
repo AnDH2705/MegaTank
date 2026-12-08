@@ -29,9 +29,9 @@ namespace MegaTanks
             {
                 if (assignStarterGunner && slots.Length > 0)
                     slots[(int)CrewRole.Gunner] = catalog.members?.FirstOrDefault(member =>
-                        IsAvailable(member) && member.role == CrewRole.Gunner);
+                        IsAvailable(member) && member.UsesLegacySkills && member.role == CrewRole.Gunner);
                 if (assignStarterGunner && slots.Length > 0)
-                    slots[(int)CrewRole.Driver] = catalog.members?.FirstOrDefault(member => IsAvailable(member) && member.role == CrewRole.Driver);
+                    slots[(int)CrewRole.Driver] = catalog.members?.FirstOrDefault(member => IsAvailable(member) && member.UsesLegacySkills && member.role == CrewRole.Driver);
                 return;
             }
             SaveData saved;

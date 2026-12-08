@@ -8,17 +8,30 @@ namespace MegaTanks
     public sealed partial class CombatHudPresentation : MonoBehaviour
     {
         public Sprite cannonAmmo, mgAmmo, mortarAmmo, partsIcon;
-        readonly List<RectTransform> stops=new List<RectTransform>();
+        sealed class RouteStop
+        {
+            public RectTransform Rect;
+            public Image Icon;
+            public Text Caption;
+            public (StageNodeType node, bool camp, bool known, bool vendor, TentType tent)? Displayed;
+        }
+        readonly List<RouteStop> stops=new List<RouteStop>();
         UIView view;
         RouteUISkin route;
         Text tankName, parts, scraps, eventMessage;
+        Text hullLabel;
+        Image hullBar;
+        (string name, int level)? tankDisplay;
+        (int levels, string message)? eventDisplay;
+        (int hull, int maximum)? hullDisplay;
+        int? displayedParts, displayedScraps;
         RectTransform strip;
         Image progress;
         bool built;
         int runId=-1;
         readonly Dictionary<int,TentType> revealedCamps=new Dictionary<int,TentType>();
         static readonly Color Ink=new Color(.14f,.16f,.21f,.94f);
-        static readonly Color Gold=new Color(1,.8f,.22f);
+        internal static readonly Color Gold=new Color(1,.8f,.22f);
 
         static RectTransform Rect(Transform parent,string name,float x,float y,float w,float h)
         {
@@ -63,9 +76,10 @@ namespace MegaTanks
             strip=Rect(track,"Upcoming stops",0,0,505,118);strip.gameObject.AddComponent<RectMask2D>();
             for(int i=0;i<6;i++)
             {
-                var stop=Rect(strip,"Stop "+i,0,0,100,112);stops.Add(stop);
-                Image(stop,"Icon",null,Color.white,19,14,62,62);
+                var stop=Rect(strip,"Stop "+i,0,0,100,112);
+                var icon=Image(stop,"Icon",null,Color.white,19,14,62,62);
                 var caption=Label(stop,"Caption","",-8,80,116,27,17,TextAnchor.MiddleCenter);
+                stops.Add(new RouteStop{Rect=stop,Icon=icon,Caption=caption});
                 var outline=caption.gameObject.AddComponent<Outline>();outline.effectColor=Ink;outline.effectDistance=new Vector2(2,-2);
             }
             Label(track,"Tank pointer","▼",53,-17,32,30,23,TextAnchor.MiddleCenter).color=Gold;
@@ -88,8 +102,9 @@ namespace MegaTanks
             Plate(anchor,"HP rim",new Color(.96f,.91f,.78f),4,16,815,62);anchor.Find("HP rim").SetSiblingIndex(1);
             Plate(anchor,"HP plate",Ink,8,20,805,54);anchor.Find("HP plate").SetSiblingIndex(2);
             // Filled images require a sprite; keep the prefab's flat artwork so HP controls the visible width.
-            var bar=view.Get<Image>("Hull Anchor/Hull Bar");Place(bar.rectTransform,12,23,789,15);bar.preserveAspect=false;bar.type=UnityEngine.UI.Image.Type.Filled;bar.fillMethod=UnityEngine.UI.Image.FillMethod.Horizontal;bar.fillOrigin=0;
-            var hp=view.Get<Text>("Hull Anchor/Hull");Place(hp.rectTransform,18,42,765,30);hp.fontSize=23;hp.alignment=TextAnchor.MiddleCenter;hp.color=Color.white;hp.transform.SetAsLastSibling();
+            hullBar=view.Get<Image>("Hull Anchor/Hull Bar");Place(hullBar.rectTransform,12,23,789,15);hullBar.preserveAspect=false;hullBar.type=UnityEngine.UI.Image.Type.Filled;hullBar.fillMethod=UnityEngine.UI.Image.FillMethod.Horizontal;hullBar.fillOrigin=0;
+            hullLabel=view.Get<Text>("Hull Anchor/Hull");Place(hullLabel.rectTransform,18,42,765,30);hullLabel.fontSize=23;hullLabel.alignment=TextAnchor.MiddleCenter;hullLabel.color=Color.white;hullLabel.transform.SetAsLastSibling();
+            anchor.gameObject.SetActive(true);
             Label(anchor,"HP title","HP",24,-12,100,40,34).color=Gold;
             Ammo("cannon",cannonAmmo,910);Ammo("mg",mgAmmo,1110);Ammo("mortar",mortarAmmo,1310);
         }
@@ -113,16 +128,20 @@ namespace MegaTanks
             if(!built)return;
             RefreshOnboardingDialogue(game);
             RefreshUpgradeReveal(game);
-            tankName.text = game.TankProfile.displayName.ToUpperInvariant() + "  •  LV " + game.TankLevel;
-            eventMessage.text = game.TemporaryTankLevels > 0 ? "+" + game.TemporaryTankLevels + " LEVEL FOR THIS STAGE"
-                : game.Stage.Mode == StageMode.ResolvingEvent ? game.Stage.EventMessage : "";
-            parts.text=game.Wallet.Parts.ToString("N0");scraps.text=game.Rewards.Scraps.ToString("N0");
-            view.Get<RectTransform>("Hull Anchor").gameObject.SetActive(true);
-            view.Get<Text>("Hull Anchor/Hull").text=$"{Mathf.CeilToInt(game.Hull)} / {Mathf.CeilToInt(game.MaxHull)} HP";
-            var hp=view.Get<Image>("Hull Anchor/Hull Bar");hp.color=hp.fillAmount<=.3f?new Color(1,.24f,.24f):hp.fillAmount<=.6f?Gold:new Color(.3f,.85f,.56f);
-            AmmoValue("cannon", game.IsWeaponSlotOpen(CrewRole.Gunner), game.MainGun.Ammo, game.MainGun.ReserveCapacity);
-            AmmoValue("mg", game.IsWeaponSlotOpen(CrewRole.SubGunner), game.MachineGun.Ammo, game.MachineGun.ReserveCapacity);
-            AmmoValue("mortar", game.IsWeaponSlotOpen(CrewRole.WeaponSpecialist), game.Mortar.Ammo, game.Mortar.Stats.reserveCapacity);
+            var tank=(name:game.TankProfile.displayName,level:game.TankLevel);
+            if(tankDisplay!=tank){tankDisplay=tank;tankName.text=$"{tank.name.ToUpperInvariant()}  •  LV {tank.level}";}
+            var campMessage=(levels:game.TemporaryTankLevels,message:game.Stage.Mode==StageMode.ResolvingEvent ? game.Stage.EventMessage : "");
+            if(eventDisplay!=campMessage)
+            {
+                eventDisplay=campMessage;
+                eventMessage.text=campMessage.levels>0 ? $"+{campMessage.levels} LEVEL FOR THIS STAGE" : campMessage.message;
+            }
+            if(displayedParts!=game.Wallet.Parts){displayedParts=game.Wallet.Parts;parts.text=game.Wallet.Parts.ToString("N0");}
+            if(displayedScraps!=game.Rewards.Scraps){displayedScraps=game.Rewards.Scraps;scraps.text=game.Rewards.Scraps.ToString("N0");}
+            var hull=(current:Mathf.CeilToInt(game.Hull),maximum:Mathf.CeilToInt(game.MaxHull));
+            if(hullDisplay!=hull){hullDisplay=hull;hullLabel.text=$"{hull.current} / {hull.maximum} HP";}
+            hullBar.fillAmount=game.MaxHull>0 ? Mathf.Clamp01(game.Hull/game.MaxHull) : 0;
+            hullBar.color=hullBar.fillAmount<=.3f?new Color(1,.24f,.24f):hullBar.fillAmount<=.6f?Gold:new Color(.3f,.85f,.56f);
             var stage=game.Stage;if(stage.Current==null||stage.Route==null)return;
             if(runId!=game.RunId){runId=game.RunId;revealedCamps.Clear();}
             if(stage.Mode!=StageMode.Combat&&stage.Mode!=StageMode.WaveBreak&&stage.Mode!=StageMode.Victory)
@@ -133,14 +152,21 @@ namespace MegaTanks
                 int index=first+i,round=index/2;bool camp=index%2==1;
                 var stop=stops[i];bool valid=round<stage.Route.rounds.Count&&(!camp||round<stage.Route.rounds.Count-1);
                 float x=69+(index-position)*172;
-                stop.gameObject.SetActive(valid&&x>-65&&x<565);if(!valid)continue;
-                Place(stop,x-50,0,100,112);
+                bool visible=valid&&x>-65&&x<565;
+                if(stop.Rect.gameObject.activeSelf!=visible)stop.Rect.gameObject.SetActive(visible);
+                if(!valid)continue;
+                var positionOnStrip=new Vector2(x-50,0);
+                if(stop.Rect.anchoredPosition!=positionOnStrip)stop.Rect.anchoredPosition=positionOnStrip;
                 var node=stage.Route.rounds[round][0];
+                TentType revealed=default;
+                bool known=camp&&revealedCamps.TryGetValue(round,out revealed);
+                bool vendor=camp&&round<stage.Route.rounds.Count-1&&!game.OnboardingActive&&stage.IsScheduledVendor(round);
+                var state=(node.type,camp,known,vendor,revealed);
+                if(stop.Displayed==state)continue;
+                stop.Displayed=state;
                 Sprite icon;string caption;
                 if(camp)
                 {
-                    bool known=revealedCamps.TryGetValue(round,out var revealed);
-                    bool vendor = round < stage.Route.rounds.Count - 1 && !game.OnboardingActive && stage.IsScheduledVendor(round);
                     var type=known?revealed:vendor?TentType.Vendor:TentType.Upgrade;
                     icon=!known&&!vendor?route.unknown:type==TentType.Repair?route.repair:type==TentType.Resupply?route.supply:type==TentType.Vendor?route.shop:partsIcon;
                     caption = !known && !vendor ? "EVENT" : type switch
@@ -151,15 +177,9 @@ namespace MegaTanks
                     };
                 }
                 else{icon=route.IconFor(node.type);caption=node.type==StageNodeType.Boss?"BOSS":node.type==StageNodeType.HardBattle?"HARD BATTLE":"BATTLE";}
-                var art=stop.Find("Icon").GetComponent<Image>();art.sprite=icon;art.color=!camp&&node.type==StageNodeType.Boss?new Color(1,.4f,.46f):Color.white;
-                stop.Find("Caption").GetComponent<Text>().text=caption;
+                stop.Icon.sprite=icon;stop.Icon.color=!camp&&node.type==StageNodeType.Boss?new Color(1,.4f,.46f):Color.white;
+                stop.Caption.text=caption;
             }
-        }
-        void AmmoValue(string key, bool open, int amount, int capacity)
-        {
-            var value = view.Get<Text>(key + " Value");
-            value.text = open ? amount.ToString() : "-";
-            value.color=!open||amount<=0?new Color(.6f,.62f,.64f):capacity>0&&amount/(float)capacity<=.2f?Gold:Color.white;
         }
     }
 }

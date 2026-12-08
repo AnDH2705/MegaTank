@@ -9,6 +9,8 @@ namespace MegaTanks
         Transform barrel;
         HelicopterArtwork helicopter;
         float cooldown;
+        float aimDelay;
+        bool aimedAtCommando;
         int remainingShots;
         public int ShotsFired { get; private set; }
         public int MeleeAttacks { get; private set; }
@@ -24,6 +26,7 @@ namespace MegaTanks
             owner = enemy;
             helicopter=owner.Artwork!=null?owner.Artwork.GetComponent<HelicopterArtwork>():null;
             stats = data.Copy();Ammo=MaxAmmo;ShotsFired=MeleeAttacks=remainingShots=0;cooldown=0;
+            aimDelay=0;
             barrel = new GameObject("Enemy weapon").transform;
             barrel.SetParent(transform, false);
             barrel.localRotation = Quaternion.Euler(0, 0, 180);
@@ -40,18 +43,24 @@ namespace MegaTanks
             cooldown = Mathf.Max(0, cooldown - deltaTime);
             if(IsMelee){TickMelee(game);return;}
             var commando=game.Commando;
-            bool attackCommando=commando!=null&&commando.Active&&Vector2.Distance(MuzzlePosition,commando.AimPoint)<=stats.range&&Vector2.Distance(MuzzlePosition,commando.AimPoint)<Vector2.Distance(MuzzlePosition,game.TankAimPoint);
-            Vector2 aim=attackCommando?commando.AimPoint:game.TankAimPoint;
+            Vector2 muzzlePosition=MuzzlePosition;
+            Vector2 tankAim=game.TankAimPoint;
+            bool attackCommando=false;
+            if(commando!=null&&commando.Active)
+            {
+                float distance=(muzzlePosition-commando.AimPoint).sqrMagnitude;
+                attackCommando=stats.range>=0&&distance<=stats.range*stats.range&&distance<(muzzlePosition-tankAim).sqrMagnitude;
+            }
+            Vector2 aim=attackCommando?commando.AimPoint:tankAim;
             Vector2 targetVelocity=attackCommando?commando.Velocity:game.TankVelocity;
             if(owner.CommandoOwner!=null&&(stats.range<=0||stats.reloadTime<=0||stats.projectileSpeed<=0))return;
-            if ((!attackCommando&&!owner.InWeaponRange) || (Ammo<=0&&owner.CommandoOwner==null)) return;
-            for (int i = 0; i < 4; i++)
+            if ((!attackCommando&&!owner.InWeaponRange) || (Ammo<=0&&owner.CommandoOwner==null)) {aimDelay=0;return;}
+            aimDelay-=deltaTime;
+            if(cooldown<=0||aimedAtCommando!=attackCommando||aimDelay<=0)
             {
-                Vector2 origin = MuzzlePosition;
-                if (!Ballistics2D.TryIntercept(origin, aim, targetVelocity, stats.projectileSpeed,
-                    stats.gravity, out Vector2 velocity)) return;
-                barrel.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
-                helicopter?.Aim(velocity);
+                aimDelay=Ballistics2D.VisualAimInterval;
+                aimedAtCommando=attackCommando;
+                if(!AimBallistic(aim,targetVelocity))return;
             }
             if (cooldown > 0) return;
             if (remainingShots == 0) remainingShots = Mathf.Max(1, stats.salvoSize);
@@ -62,21 +71,34 @@ namespace MegaTanks
             var incoming = stats.type == EnemyWeaponType.Rocket ? IncomingProjectile.Rocket
                 : heavy ? IncomingProjectile.Cannon : IncomingProjectile.Other;
             Vector2 muzzle = MuzzlePosition;
-            var shell = new GameObject(owner.Data.id + " projectile").AddComponent<Projectile2D>();
+            var shell = Projectile2D.Spawn(owner.Data.id + " projectile");
             shell.Initialize(muzzle, barrel.right, stats.projectileSpeed, stats.damage,
                 heavy ? new Color(1, .45f, .2f) : new Color(1, .3f, .4f), heavy, stats.range, stats.gravity, ProjectileTeam.Enemy, combatStats:stats,
-                incomingProjectile:incoming);
+                incomingProjectile:incoming,attackSource:owner);
             ShotsFired++;
             helicopter?.Fire();
             if(owner.CommandoArtwork!=null){owner.CommandoArtwork.Face(aim.x-transform.position.x);owner.CommandoArtwork.Attack();}
             if(game.Vfx.Muzzle(owner.Artwork!=null?owner.Artwork.Muzzle:barrel,barrel.right,heavy)==null)
                 game.Flash(muzzle, new Color(1, .55f, .3f), heavy ? .3f : .15f);
         }
+
+        bool AimBallistic(Vector2 aim,Vector2 targetVelocity)
+        {
+            for(int i=0;i<4;i++)
+            {
+                Vector2 origin=MuzzlePosition;
+                if(!Ballistics2D.TryIntercept(origin,aim,targetVelocity,stats.projectileSpeed,stats.gravity,out var velocity))return false;
+                barrel.rotation=Quaternion.Euler(0,0,Mathf.Atan2(velocity.y,velocity.x)*Mathf.Rad2Deg);
+                helicopter?.Aim(velocity);
+                if((MuzzlePosition-origin).sqrMagnitude<Ballistics2D.MuzzleConvergenceSquared)break;
+            }
+            return true;
+        }
         void TickMelee(BattleGame game)
         {
             var body=owner.GetComponent<Collider2D>();var target=CommandoMelee.PlayerTarget(game,body);
             if(target==null||cooldown>0||(owner.CommandoArtwork!=null&&owner.CommandoArtwork.IsAttacking)||!CommandoMelee.InReach(body,target))return;
-            var attack=new DamageAttack(stats.damage,stats);MeleeAttacks++;cooldown=Mathf.Max(.02f,stats.EffectiveReloadTime);
+            var attack=new DamageAttack(stats.damage,stats,owner);MeleeAttacks++;cooldown=Mathf.Max(.02f,stats.EffectiveReloadTime);
             System.Action impact=()=>{
                 if(!game.Running||owner==null||!owner.Alive||!owner.gameObject.activeInHierarchy||!CommandoMelee.InReach(body,target))return;
                 var crew=target.GetComponent<CommandoUnit>();

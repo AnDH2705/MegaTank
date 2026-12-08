@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,9 +6,27 @@ namespace MegaTanks
     public sealed partial class CanvasGameUI
     {
         int inspectedNode=-1;
-        readonly Dictionary<string,int> previousAmmo=new Dictionary<string,int>();
-        readonly Dictionary<string,float> emptyAlertUntil=new Dictionary<string,float>();
-        int ammoRunId=-1;
+        sealed class AmmoCounter
+        {
+            public readonly CrewRole Role;
+            public readonly Text Value, Status;
+            public readonly Image Bar;
+            public readonly GameObject Alert;
+            public (bool open, bool manned, int amount, int capacity)? Displayed;
+            public int RunId=-1;
+            public int? PreviousAmmo;
+            public float AlertUntil;
+
+            public AmmoCounter(UIView view, string key, CrewRole role)
+            {
+                Role=role;
+                Value=view.Get<Text>(key+" Value");
+                Status=view.Get<Text>(key+" Status");
+                Bar=view.Get<Image>(key+" Bar");
+                Alert=view.Get<RectTransform>(key+" Empty Alert").gameObject;
+            }
+        }
+        AmmoCounter mgCounter, cannonCounter, mortarCounter;
 
         public static int RestoredAmmo(int amount,int capacity,float fraction)=>Mathf.Max(0,Mathf.Min(capacity-amount,Mathf.CeilToInt(capacity*Mathf.Max(0,fraction))));
 
@@ -42,18 +59,17 @@ namespace MegaTanks
             return card.EffectText+"\nDAMAGE "+gun.DamagePerShot.ToString("0.##")+" → "+(gun.DamagePerShot+gun.Stats.damage*Mathf.Max(0,card.fraction)).ToString("0.##");
         }
 
-        void UpdateAmmoWarning(UIView v,string key,int amount,int capacity)
+        void UpdateAmmoWarning(AmmoCounter counter,int amount,int capacity)
         {
-            if(game.RunId!=ammoRunId){previousAmmo.Clear();emptyAlertUntil.Clear();ammoRunId=game.RunId;}
-            int before;float until;
-            if(previousAmmo.TryGetValue(key,out before)&&before>0&&amount==0)emptyAlertUntil[key]=Time.unscaledTime+3;
-            previousAmmo[key]=amount;
+            if(game.RunId!=counter.RunId){counter.RunId=game.RunId;counter.PreviousAmmo=null;counter.AlertUntil=0;}
+            if(counter.PreviousAmmo>0&&amount==0)counter.AlertUntil=Time.unscaledTime+3;
+            counter.PreviousAmmo=amount;
             bool empty=amount<=0,low=!empty&&capacity>0&&(float)amount/capacity<=.2f;
-            Text(v,key+" Status",empty?"! EMPTY":low?"! LOW AMMO":"");
-            var status=v.Get<Text>(key+" Status");status.color=empty?layout.criticalHull:layout.hurtHull;
-            v.Get<Image>(key+" Bar").color=empty?layout.criticalHull:low?layout.hurtHull:layout.healthyHull;
-            bool alert=empty&&emptyAlertUntil.TryGetValue(key,out until)&&Time.unscaledTime<until&&game.Stage.Mode==StageMode.Combat&&!game.Paused;
-            Active(v,key+" Empty Alert",alert);
+            counter.Status.text=empty?"! EMPTY":low?"! LOW AMMO":"";
+            counter.Status.color=empty?layout.criticalHull:layout.hurtHull;
+            if(hudPresentation==null)counter.Bar.color=empty?layout.criticalHull:low?layout.hurtHull:layout.healthyHull;
+            bool alert=empty&&Time.unscaledTime<counter.AlertUntil&&game.Stage.Mode==StageMode.Combat&&!game.Paused;
+            counter.Alert.SetActive(alert);
         }
 
         string RunResources()=>"HULL "+game.Hull.ToString("0.#")+" / "+game.MaxHull.ToString("0.#")+

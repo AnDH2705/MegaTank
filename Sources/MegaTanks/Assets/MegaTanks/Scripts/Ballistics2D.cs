@@ -4,6 +4,8 @@ namespace MegaTanks
 {
     public static class Ballistics2D
     {
+        internal const float VisualAimInterval=1f/30f;
+        internal const float MuzzleConvergenceSquared=.00000001f;
         // Find the earliest intercept at a fixed launch speed, choosing the lower arc.
         public static bool TryIntercept(Vector2 origin, Vector2 target, Vector2 targetVelocity,
             float speed, float gravity, out Vector2 launchVelocity)

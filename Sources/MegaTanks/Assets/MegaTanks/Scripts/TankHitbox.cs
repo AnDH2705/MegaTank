@@ -24,6 +24,7 @@ namespace MegaTanks
 
         public void Configure(Vector2 size)
         {
+            Projectile2D.SetHitboxLayer(gameObject,ProjectileTeam.Player);
             hull = gameObject.AddComponent<BoxCollider2D>();
             hull.size = size;
             hull.isTrigger = true;

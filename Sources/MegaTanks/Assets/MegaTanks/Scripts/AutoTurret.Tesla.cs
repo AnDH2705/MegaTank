@@ -23,9 +23,9 @@ namespace MegaTanks
             TankShotContext context = null;
             if (TankSkillSource)
             {
-                context = game.TankShot(SkillRole, BattleSalvosFired, normal, leading, primary);
-                attack = attack.AsTankWeapon().Scaled(context.damageMultiplier);
-                if (SkillRole == CrewRole.Gunner && game.CrewSkillTier(SkillRole) >= 1) attack = attack.Scaled(1.10f);
+                context = game.TankShot(SkillRole, BattleSalvosFired, normal, leading, primary, transform.position);
+                attack = game.ApplyCrewShotStats(attack.AsTankWeapon().Scaled(context.damageMultiplier),context);
+                if (SkillRole == CrewRole.Gunner && game.LegacyCrewTier(SkillRole) >= 1) attack = attack.Scaled(1.10f);
             }
             Vector2 from = artwork.Muzzle.position;
             Vector2 impact = primary.transform.position;

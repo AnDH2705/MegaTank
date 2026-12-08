@@ -6,6 +6,11 @@ namespace MegaTanks
     {
         [SerializeField] GunArtwork machineGun;
         [SerializeField] GunArtwork mainGun;
+        [SerializeField] SpriteRenderer stockMainGunMantlet;
+        [SerializeField] SpriteRenderer bakedMainGunMantletFrame;
+        [SerializeField] RectInt bakedMainGunMantletRect;
+        [SerializeField] MainGunVisualOverride[] mainGunVisualOverrides = System.Array.Empty<MainGunVisualOverride>();
+        [SerializeField] Vector2 integratedMainGunOffset;
         [SerializeField, HideInInspector] GunArtwork replacementMainGun;
         [SerializeField, HideInInspector] GunArtwork mainGunVisualPrefab;
         [SerializeField, HideInInspector] GunArtwork replacementMortarGun;
@@ -18,6 +23,7 @@ namespace MegaTanks
         [SerializeField] SpriteClipPlayer[] exhaustPuffs;
         Vector3 bodyRest;
         SpriteRenderer[] wheels;
+        (SpriteRenderer renderer, Sprite sprite)[] openMountFrame;
         Quaternion[] wheelRest;
         bool initialized;
         float smokeTimer;
@@ -30,6 +36,21 @@ namespace MegaTanks
         public void BindMortar(MortarArtwork visual) { mortar = visual; }
         public TankTrackAnimator Tracks => tracks;
         public void BindTracks(TankTrackAnimator animation) { tracks = animation; }
+
+        [System.Serializable]
+        public struct MainGunVisualOverride
+        {
+            public GunDefinition weapon;
+            public GunArtwork artwork;
+        }
+
+        public GunArtwork GetMainGunVisual(GunDefinition definition)
+        {
+            if (definition == null) return null;
+            foreach (var visual in mainGunVisualOverrides)
+                if (visual.weapon == definition && visual.artwork != null) return visual.artwork;
+            return definition.artworkPrefab;
+        }
 
         public void EquipMachineGunVisual(GunDefinition definition)
         {
@@ -55,9 +76,11 @@ namespace MegaTanks
 
         public void EquipMainGunVisual(GunDefinition definition)
         {
-            var prefab = definition != null ? definition.artworkPrefab : null;
+            var prefab = GetMainGunVisual(definition);
             if (prefab == mainGunVisualPrefab) return;
             mainGun.ResetVisual();
+            bool includesMantlet = prefab != null && prefab.IncludesMantlet;
+            SetStockMantletVisible(!includesMantlet || !mainGun.gameObject.activeSelf);
             foreach (Transform part in mainGun.transform) part.gameObject.SetActive(prefab == null);
             if (replacementMainGun != null)
             {
@@ -68,10 +91,57 @@ namespace MegaTanks
             mainGunVisualPrefab = prefab;
             if (prefab == null) return;
             replacementMainGun = Instantiate(prefab, mainGun.transform.parent, false);
-            replacementMainGun.transform.localPosition = mainGun.transform.localPosition;
+            replacementMainGun.transform.localPosition = mainGun.transform.localPosition
+                + (includesMantlet ? (Vector3)integratedMainGunOffset : Vector3.zero);
             foreach (var part in replacementMainGun.GetComponentsInChildren<Transform>(true))
                 part.gameObject.layer = mainGun.gameObject.layer;
+            replacementMainGun.gameObject.SetActive(mainGun.gameObject.activeSelf);
             replacementMainGun.ResetVisual();
+        }
+
+        void SetStockMantletVisible(bool visible)
+        {
+            if (stockMainGunMantlet != null) stockMainGunMantlet.enabled = visible;
+            if (bakedMainGunMantletFrame == null) return;
+            if (!visible && openMountFrame == null)
+            {
+                // Keep the three regions of the hull frame outside the baked mantlet.
+                var source = bakedMainGunMantletFrame.sprite;
+                var cut = bakedMainGunMantletRect;
+                float rightWidth = source.rect.width - cut.xMin;
+                openMountFrame = new[]
+                {
+                    CreateFrameRegion(new Rect(0, 0, cut.xMin, source.rect.height)),
+                    CreateFrameRegion(new Rect(cut.xMin, 0, rightWidth, cut.yMin)),
+                    CreateFrameRegion(new Rect(cut.xMin, cut.yMax, rightWidth, source.rect.height - cut.yMax))
+                };
+            }
+            bakedMainGunMantletFrame.enabled = visible;
+            if (openMountFrame != null)
+                foreach (var region in openMountFrame) region.renderer.enabled = !visible;
+        }
+
+        (SpriteRenderer renderer, Sprite sprite) CreateFrameRegion(Rect region)
+        {
+            var frame = bakedMainGunMantletFrame;
+            var source = frame.sprite;
+            var piece = new GameObject("Hull frame around cannon mount").AddComponent<SpriteRenderer>();
+            piece.gameObject.layer = frame.gameObject.layer;
+            piece.transform.SetParent(frame.transform, false);
+            piece.transform.localPosition = (region.position - source.pivot) / source.pixelsPerUnit;
+            region.position += source.rect.position;
+            piece.sprite = Sprite.Create(source.texture, region, Vector2.zero, source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            piece.sharedMaterial = frame.sharedMaterial;
+            piece.color = frame.color;
+            piece.sortingLayerID = frame.sortingLayerID;
+            piece.sortingOrder = frame.sortingOrder;
+            return (piece, piece.sprite);
+        }
+
+        void OnDestroy()
+        {
+            if (openMountFrame == null) return;
+            foreach (var region in openMountFrame) Destroy(region.sprite);
         }
 
         public void EquipMortarVisual(GunDefinition definition)
@@ -95,18 +165,29 @@ namespace MegaTanks
             replacementMortarGun.ResetVisual();
         }
 
-        public void Configure(GunArtwork mg, GunArtwork cannon, Transform hull, SpriteClipPlayer[] smoke)
+        public void Configure(GunArtwork mg, GunArtwork cannon, Transform hull, SpriteClipPlayer[] smoke,
+            SpriteRenderer cannonMantlet = null, Vector2 integratedMountOffset = default)
         {
             machineGun = mg;
             mainGun = cannon;
+            stockMainGunMantlet = cannonMantlet;
+            integratedMainGunOffset = integratedMountOffset;
             body = hull;
             exhaustPuffs = smoke;
+        }
+
+        public void ConfigureMainGunOverrides(SpriteRenderer frame, RectInt mantlet, MainGunVisualOverride[] overrides)
+        {
+            bakedMainGunMantletFrame = frame;
+            bakedMainGunMantletRect = mantlet;
+            mainGunVisualOverrides = overrides;
         }
 
         internal void ShowWeaponSlots(bool main, bool sub, bool special)
         {
             mainGun.gameObject.SetActive(main);
             if (replacementMainGun != null) replacementMainGun.gameObject.SetActive(main);
+            SetStockMantletVisible(!main || mainGunVisualPrefab == null || !mainGunVisualPrefab.IncludesMantlet);
             machineGun.gameObject.SetActive(sub);
             if (replacementMachineGun != null) replacementMachineGun.gameObject.SetActive(sub);
             mortar.gameObject.SetActive(special);

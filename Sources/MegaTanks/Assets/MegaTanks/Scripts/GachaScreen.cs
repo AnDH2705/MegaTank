@@ -10,11 +10,14 @@ namespace MegaTanks
         public GameObject panel;
         public GachaCaseReveal caseReveal;
         public Button launcher, close, equipmentTab, crewTab, single, multi;
+        public Button unlockEquipment;
+        public Text unlockEquipmentLabel;
         public Text title, balance, pity, wishlistStatus, rates, message, singleLabel, multiLabel;
         public Button[] wishButtons;
         public Text[] wishLabels, rewardLabels;
         public Image[] rewardIcons;
         BattleGame game;
+        EquipmentDefinition equipmentToUnlock;
         string gachaId = "equipment";
         public bool IsOpen => panel.activeSelf;
         public void Bind(BattleGame owner, Transform home)
@@ -26,6 +29,7 @@ namespace MegaTanks
             equipmentTab.onClick.AddListener(() => Select("equipment"));
             crewTab.onClick.AddListener(() => Select("crew"));
             single.onClick.AddListener(() => Roll(1)); multi.onClick.AddListener(() => Roll(10));
+            unlockEquipment.onClick.AddListener(UnlockEquipment);
             for (int i = 0; i < wishButtons.Length; i++) { int index = i; wishButtons[i].onClick.AddListener(() => CycleWish(index)); }
             game.Gacha.Changed += Refresh;
             game.Wallet.Changed += Refresh;
@@ -66,9 +70,22 @@ namespace MegaTanks
             multiLabel.text = "ROLL x10\n" + config.multiCost.ToString("N0") + " GEMS";
             single.interactable = !game.Deployed && game.Wallet.Gems >= config.singleCost;
             multi.interactable = !game.Deployed && game.Wallet.Gems >= config.multiCost;
+            equipmentToUnlock = gachaId == "equipment" && !game.Deployed
+                ? game.Frontend.inventory.FirstOrDefault(service.CanUnlock)
+                : null;
+            unlockEquipment.gameObject.SetActive(equipmentToUnlock != null);
+            if (equipmentToUnlock != null)
+                unlockEquipmentLabel.text = "UNLOCK " + equipmentToUnlock.displayName.ToUpperInvariant()
+                    + "\n" + config.unlockFragments + " MATCHING FRAGMENTS";
             equipmentTab.interactable = gachaId != "equipment"; crewTab.interactable = gachaId != "crew";
             equipmentTab.GetComponentInChildren<Text>().color = equipmentTab.interactable ? Color.black : Color.white;
             crewTab.GetComponentInChildren<Text>().color = crewTab.interactable ? Color.black : Color.white;
+        }
+        void UnlockEquipment()
+        {
+            var item = equipmentToUnlock;
+            if (item != null && (caseReveal == null || !caseReveal.IsOpen) && game.Gacha.TryUnlock(item))
+                message.text = item.displayName + " unlocked. Find it in the Garage.";
         }
         static string ClassLabel(string id) => id == "MachineGun" ? "Machine gun" : id == "SubGunner" ? "Sub gunner" : id == "WeaponSpecialist" ? "Weapon specialist" : id;
         static string Name(UnityEngine.Object unit) => unit is CrewDefinition c ? c.displayName : ((EquipmentDefinition)unit).displayName;
@@ -94,7 +111,8 @@ namespace MegaTanks
                 rewardIcons[i].sprite = unit is CrewDefinition c ? c.portrait : ((EquipmentDefinition)unit).icon;
                 rewardIcons[i].gameObject.SetActive(rewardIcons[i].sprite != null);
             }
-            message.text = "Rewards saved. Spend " + game.Gacha.Config.unlockFragments + " matching fragments on a locked unit's UNLOCK button.";
+            message.text = "Rewards saved. Spend " + game.Gacha.Config.unlockFragments + " matching fragments to unlock "
+                + (gachaId == "crew" ? "crew from the Crew screen." : "equipment here in Supplies.");
             if(caseReveal!=null)caseReveal.Begin(results.Length);
             Refresh();
         }

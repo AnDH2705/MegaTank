@@ -2873,6 +2873,8 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   machineGun: {fileID: 7684596926536332356}
   mainGun: {fileID: 8443078532414476133}
+  stockMainGunMantlet: {fileID: 579938670766243957}
+  integratedMainGunOffset: {x: 0, y: 0.055}
   mortar: {fileID: 1245039463761762528}
   tracks: {fileID: 3789035552627719763}
   body: {fileID: 4741082246814600570}

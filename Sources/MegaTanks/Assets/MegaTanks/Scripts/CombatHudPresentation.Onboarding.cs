@@ -8,6 +8,7 @@ namespace MegaTanks
         GameObject dialogue;
         Image speakerPortrait;
         Text speakerName, dialogueBody;
+        CrewDefinition displayedSpeaker;
 
         void BuildOnboardingDialogue()
         {
@@ -36,11 +37,15 @@ namespace MegaTanks
         void RefreshOnboardingDialogue(BattleGame game)
         {
             dialogue.SetActive(game.OnboardingDialogueOpen && !game.Paused && game.Hull > 0);
-            if (!game.OnboardingDialogueOpen) return;
-            speakerPortrait.sprite = game.DialogueSpeaker.portrait;
-            speakerName.text = game.DialogueSpeaker.displayName.ToUpperInvariant();
+            if (!dialogue.activeSelf) return;
+            if(displayedSpeaker!=game.DialogueSpeaker)
+            {
+                displayedSpeaker=game.DialogueSpeaker;
+                speakerPortrait.sprite=displayedSpeaker.portrait;
+                speakerName.text=displayedSpeaker.displayName.ToUpperInvariant();
+            }
             dialogueBody.text = game.DialogueText;
-            dialogue.transform.SetAsLastSibling();
+            if(dialogue.transform.GetSiblingIndex()!=transform.childCount-1)dialogue.transform.SetAsLastSibling();
         }
     }
 }

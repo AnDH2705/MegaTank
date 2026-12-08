@@ -25,7 +25,18 @@ namespace MegaTanks
         float corpseTime;
         public int ScrapsReward => Data.baseScraps;
         public float Health { get; private set; }
-        public float Speed { get; private set; }
+        float baseMoveSpeed, bramSlowUntil;
+        public float Speed
+        {
+            get => baseMoveSpeed * (bramSlowUntil > (BattleGame.Instance?.CrewCombatClock ?? 0) ? .75f : 1f);
+            private set => baseMoveSpeed=value;
+        }
+        internal void ApplyBramSlow()
+        {
+            bramSlowUntil=BattleGame.Instance.CrewCombatClock+2f;
+            RankSkillCue.Cancel("Bram suppression",transform);
+            RankSkillCue.Show("Bram suppression",transform.position,new Color(1f,.7f,.25f),.60f,2f,transform);
+        }
         public bool Alive => Health > 0;
         public bool InWeaponRange => Boss != null ? Boss.AllWeaponsInRange : Weapon != null &&
             Vector2.Distance(transform.position, BattleGame.Instance.TankAimPoint) <= Data.weapon.range + .001f;
@@ -89,7 +100,9 @@ namespace MegaTanks
             maxHealth = definition.baseHealth;
             Health = maxHealth;
             Speed = definition.baseSpeed;
+            bramSlowUntil=0;
             if(!Alive)return;
+            Projectile2D.SetHitboxLayer(gameObject,ProjectileTeam.Enemy);
             color = definition.color;
             float healthY = .51f, artworkWidth=1.4f;
             Boss = GetComponent<BossTank>();
@@ -183,7 +196,7 @@ namespace MegaTanks
                 if (next == impact)
                 {
                     // Apply impact before removing the last enemy so lethal crashes resolve as defeat.
-                    game.DamageHull(Health);
+                    game.DamageHull(Health,this);
                     Defeat(true);
                     return;
                 }

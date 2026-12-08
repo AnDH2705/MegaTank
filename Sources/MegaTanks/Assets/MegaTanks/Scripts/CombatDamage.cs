@@ -8,20 +8,39 @@ namespace MegaTanks
         public readonly float BaseDamage,DamageBonus,Accuracy,ArmorPenetration,CriticalChance,CriticalDamage;
         public readonly DamageType DamageType;
         public readonly bool TankWeapon;
-        public DamageAttack(float baseDamage,WeaponCombatStats stats)
+        public readonly EnemyEntity Source;
+
+        public DamageAttack(float baseDamage, WeaponCombatStats stats, EnemyEntity source = null)
         {
-            TankWeapon=false;BaseDamage=baseDamage;DamageBonus=stats.damageBonus;Accuracy=stats.accuracy;
-            ArmorPenetration=stats.armorPenetration;CriticalChance=stats.criticalChance;
-            CriticalDamage=stats.criticalDamage;DamageType=stats.damageType;
+            TankWeapon = false;
+            BaseDamage = baseDamage;
+            DamageBonus = stats.damageBonus;
+            Accuracy = stats.accuracy;
+            ArmorPenetration = stats.armorPenetration;
+            CriticalChance = stats.criticalChance;
+            CriticalDamage = stats.criticalDamage;
+            DamageType = stats.damageType;
+            Source = source;
         }
-        DamageAttack(DamageAttack source, float multiplier, bool noCritical=false, bool tankWeapon=false)
+
+        DamageAttack(DamageAttack source, float multiplier, bool noCritical = false, bool tankWeapon = false,
+            float accuracy = 0, float criticalChance = 0, float penetration = 0)
         {
-            BaseDamage=source.BaseDamage*Mathf.Max(0,multiplier);DamageBonus=source.DamageBonus;
-            Accuracy=source.Accuracy;ArmorPenetration=source.ArmorPenetration;
-            CriticalChance=noCritical?0:source.CriticalChance;CriticalDamage=source.CriticalDamage;DamageType=source.DamageType;TankWeapon=source.TankWeapon||tankWeapon;
+            BaseDamage = source.BaseDamage * Mathf.Max(0, multiplier);
+            DamageBonus = source.DamageBonus;
+            Accuracy = source.Accuracy + accuracy;
+            ArmorPenetration = penetration == 0 ? source.ArmorPenetration : Mathf.Clamp(source.ArmorPenetration + penetration, 0, 100);
+            CriticalChance = noCritical ? 0 : source.CriticalChance + criticalChance;
+            CriticalDamage = source.CriticalDamage;
+            DamageType = source.DamageType;
+            TankWeapon = source.TankWeapon || tankWeapon;
+            Source = source.Source;
         }
-        public DamageAttack Scaled(float multiplier, bool noCritical=false) => new DamageAttack(this,multiplier,noCritical);
-        public DamageAttack AsTankWeapon() => new DamageAttack(this,1,false,true);
+
+        public DamageAttack Scaled(float multiplier, bool noCritical = false) => new DamageAttack(this, multiplier, noCritical);
+        public DamageAttack AsTankWeapon() => new DamageAttack(this, 1, tankWeapon: true);
+        public DamageAttack WithBonuses(float accuracy = 0, float criticalChance = 0, float penetration = 0)
+            => new DamageAttack(this, 1, accuracy: accuracy, criticalChance: criticalChance, penetration: penetration);
         public float WeaponDamage => Mathf.Max(0,BaseDamage)*Mathf.Max(0,1+DamageBonus/100);
     }
     public readonly struct DamageResult

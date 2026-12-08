@@ -10,6 +10,8 @@ namespace MegaTankVFX
         private static readonly Dictionary<int, Stack<VfxAutoRelease>> Pools = new Dictionary<int, Stack<VfxAutoRelease>>();
         private ParticleSystem[] particles;
         private TrailRenderer[] trails;
+        private FireBoltDemoMotion demoMotion;
+        private bool previewMotionEnabled;
         private int sourceId;
         private float age;
         private float trailTail;
@@ -24,12 +26,14 @@ namespace MegaTankVFX
         {
             particles = GetComponentsInChildren<ParticleSystem>(true);
             trails = GetComponentsInChildren<TrailRenderer>(true);
+            demoMotion=GetComponent<FireBoltDemoMotion>();
+            previewMotionEnabled=demoMotion!=null&&demoMotion.enabled;
             trailTail = 0f;
             foreach (var trail in trails) trailTail = Mathf.Max(trailTail, trail.time);
         }
         private void OnEnable() { age = 0f; stopping = false; }
 
-        public static GameObject Spawn(GameObject prefab, Vector3 position, Quaternion rotation, float scale = 1f)
+        public static GameObject Spawn(GameObject prefab, Vector3 position, Quaternion rotation, float scale = 1f, bool animatePreview = true)
         {
             if (!prefab) return null;
             int id = prefab.GetInstanceID();
@@ -49,7 +53,8 @@ namespace MegaTankVFX
             fx.transform.SetParent(null, false);
             fx.transform.SetPositionAndRotation(position, rotation);
             fx.transform.localScale = Vector3.one * scale;
-            fx.Cache();
+            if(fx.particles==null)fx.Cache();
+            if(fx.demoMotion!=null)fx.demoMotion.enabled=animatePreview&&fx.previewMotionEnabled;
             fx.gameObject.SetActive(true);
             fx.age = 0f; fx.stopping = false;
             foreach (var trail in fx.trails) { trail.Clear(); trail.emitting = true; }
@@ -78,7 +83,13 @@ namespace MegaTankVFX
             bool alive = false;
             foreach (var ps in particles) alive |= ps.IsAlive(false);
             if (alive || Time.time-stoppedAt < trailTail) return;
-            if (sourceId == 0) { Destroy(gameObject); return; }
+            ReturnToPool();
+        }
+
+        public void ReturnToPool()
+        {
+            if(!gameObject.activeSelf)return;
+            if (sourceId == 0) { gameObject.SetActive(false); Destroy(gameObject); return; }
             Stack<VfxAutoRelease> pool;
             if (!Pools.TryGetValue(sourceId, out pool)) { pool = new Stack<VfxAutoRelease>(); Pools[sourceId] = pool; }
             transform.SetParent(null,true);

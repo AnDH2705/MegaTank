@@ -12,16 +12,17 @@ namespace MegaTanks
         bool area, resolved;
         public static void Aftershock(Vector2 position, DamageAttack source, float full, float half)
         {
-            var effect = new GameObject("Mortar aftershock").AddComponent<WeaponSkillEffect>();
+            var effect = BattleGame.Instance.CreateEncounterTransient<WeaponSkillEffect>("Mortar aftershock");
             effect.transform.position=position; effect.remaining=.4f; effect.attack=source.Scaled(.25f);
             effect.fullRadius=full; effect.halfRadius=half; effect.area=true;
         }
         public static void SecondaryDetonation(EnemyEntity target, DamageAttack source)
         {
-            var effect = new GameObject("Missile secondary detonation").AddComponent<WeaponSkillEffect>();
+            var effect = BattleGame.Instance.CreateEncounterTransient<WeaponSkillEffect>("Missile secondary detonation");
             effect.target=target; effect.remaining=.15f; effect.attack=source.Scaled(.3f);
         }
         void Update() => Tick(Time.deltaTime);
+        void OnDestroy(){if(BattleGame.Instance!=null)BattleGame.Instance.ForgetEncounterTransient(gameObject);}
         internal void Tick(float delta)
         {
             if(resolved) return;

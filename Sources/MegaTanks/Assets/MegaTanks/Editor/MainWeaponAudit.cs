@@ -94,12 +94,20 @@ namespace MegaTanks.Editor
             if (native != null)
             {
                 native.SelectPart(1);
-                int index = Array.IndexOf(game.Frontend.inventory.Where(e => e != null && e.Type == EquipmentType.Cannon).ToArray(), weapon);
+                int index = Array.IndexOf(game.Frontend.inventory.Where(e => e != null && e.Type == EquipmentType.Cannon && game.Unlocks.IsUnlocked(e)).ToArray(), weapon);
                 native.SelectCandidate(index); Require(native.EquipButton.interactable, "Garage equip enabled"); native.Equip();
             }
             else { Require(game.Equipment.Equip(weapon, EquipmentType.Cannon), "Equip main slot"); game.UI.RefreshEquipmentArtwork(); }
             Require(game.Equipment.Cannon == weapon && game.MainGun.Definition == weapon, "Garage must configure the actual main turret");
-            Require(game.MainGun.Artwork == game.Artwork.MainGun && game.Artwork.MainGun.name.StartsWith(weapon.artworkPrefab.name), "Selected mount must be bound");
+            var expected = game.Artwork.GetMainGunVisual(weapon);
+            bool heavy = game.TankProfile.id == "tank.heavy";
+            Require((expected != weapon.artworkPrefab) == heavy, "Heavy tank uses its own weapon assembly");
+            Require(game.MainGun.Artwork == game.Artwork.MainGun && game.Artwork.MainGun.name == expected.name + "(Clone)", "Selected mount must be bound");
+            if (heavy)
+            {
+                var frame = (SpriteRenderer)new SerializedObject(game.Artwork).FindProperty("bakedMainGunMantletFrame").objectReferenceValue;
+                Require(frame != null && !frame.enabled, "Integrated heavy mount hides the baked stock mantlet");
+            }
             var defaults = AssetDatabase.LoadAssetAtPath<WeaponLoadout>("Assets/MegaTanks/Data/Weapons/StartingLoadout.asset");
             Require(new PlayerEquipment(defaults, game.Frontend).Cannon == weapon, "Stable-ID saved selection");
             Require(game.Progression.Supports(weapon), "Progression registered");
@@ -119,6 +127,8 @@ namespace MegaTanks.Editor
                     var cannon = AssetDatabase.LoadAssetAtPath<GunDefinition>("Assets/MegaTanks/Data/Weapons/Cannon.asset");
                     Require(game.Equipment.Equip(cannon, EquipmentType.Cannon), "Original cannon re-equips"); game.RefreshEquipmentArtwork();
                     Require(game.MainGun.Definition == cannon && new SerializedObject(game.Artwork).FindProperty("mainGun").objectReferenceValue == game.Artwork.MainGun, "Original cannon visuals restore");
+                    var frame = (SpriteRenderer)new SerializedObject(game.Artwork).FindProperty("bakedMainGunMantletFrame").objectReferenceValue;
+                    Require(frame == null || frame.enabled, "Heavy tank restores the original hull frame with the stock cannon");
                 }
                 Equip(game, twin);
                 var stage = Object.Instantiate(game.Stage.Definition); stage.playerOnboarding = false; game.SelectStage(stage);

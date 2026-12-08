@@ -5,34 +5,113 @@ namespace MegaTanks
 {
     public enum ProjectileTeam { Player, Enemy }
 
+    [DefaultExecutionOrder(50)]
     public sealed class Projectile2D : MonoBehaviour
     {
         public const float HeavyCollisionRadius = .14f;
+        const int PoolCapacity=128;
+        const string EnemyHitboxLayer="Enemy Hitbox", AlliedHitboxLayer="Allied Hitbox";
+        static readonly Queue<Projectile2D> pool=new Queue<Projectile2D>();
+        static readonly List<Projectile2D> active=new List<Projectile2D>();
+        static int syncedFrame=-1;
         Vector2 velocity, launchOrigin;
         float radius, maxRange, gravity;
+        float groundHitRange;
         public DamageAttack Attack { get; private set; }
         public Vector2 Velocity => velocity;
         Color color;
         LineRenderer trail;
         Vector3[] trailPoints;
-        int trailCount;
+        int trailCount,trailPointLimit;
         float trailTimer;
         Transform shellVisual;
+        SpriteRenderer visual;
+        Transform motor;
         BattleVfxEffect projectileEffect;
         float age;
         const float SafetyLifetime = 30f;
         bool released;
+        bool reusable;
+        int activeIndex=-1,releaseFrame;
+        ContactFilter2D hitFilter;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetRegistry(){pool.Clear();active.Clear();syncedFrame=-1;}
+
+        internal static void SetHitboxLayer(GameObject target,ProjectileTeam targetTeam)
+        {
+            int layer=TargetLayer(targetTeam);
+            if(layer>=0)target.layer=layer;
+        }
+
+        static int TargetLayer(ProjectileTeam targetTeam) => LayerMask.NameToLayer(targetTeam==ProjectileTeam.Enemy?EnemyHitboxLayer:AlliedHitboxLayer);
+
+        internal static Projectile2D Spawn(string name)
+        {
+            while(pool.Count>0&&pool.Peek()==null)pool.Dequeue();
+            // A hit can synchronously clear its own encounter. Reuse only after that frame unwinds.
+            var projectile=pool.Count>0&&pool.Peek().releaseFrame<Time.frameCount
+                ? pool.Dequeue() : new GameObject(name).AddComponent<Projectile2D>();
+            projectile.gameObject.name=name;
+            projectile.reusable=true;
+            projectile.released=false;
+            projectile.age=0;
+            projectile.IsMortar=projectile.IsMissile=projectile.IsTracer=projectile.detonated=projectile.pierceRemaining=false;
+            projectile.LockedTarget=projectile.piercedEnemy=null;
+            projectile.tankShot=null;
+            projectile.crewBurstOwner=null;
+            projectile.crewBurst=false;
+            projectile.Attack=default;
+            projectile.skillFamily=WeaponSkillFamily.None;
+            projectile.skillTier=0;
+            projectile.enabled=true;
+            projectile.gameObject.SetActive(true);
+            return projectile;
+        }
+
+        internal static void ClearActive()
+        {
+            while(active.Count>0)active[active.Count-1].Release();
+        }
+
+        void Unregister()
+        {
+            if(activeIndex<0)return;
+            int last=active.Count-1;
+            if(activeIndex!=last)
+            {
+                active[activeIndex]=active[last];
+                active[activeIndex].activeIndex=activeIndex;
+            }
+            active.RemoveAt(last);
+            activeIndex=-1;
+        }
+
         void Release()
         {
             if(released)return;
             released=true;
-            if(projectileEffect!=null)projectileEffect.Detach(transform.position);
-            projectileEffect=null;
-            Destroy(gameObject);
+            Unregister();
+            DetachEffect();
+            gameObject.SetActive(false);
+            if(reusable&&pool.Count<PoolCapacity)
+            {
+                releaseFrame=Time.frameCount;
+                pool.Enqueue(this);
+            }
+            else Destroy(gameObject);
         }
-        void OnDisable()
+        void FinishFlight()
         {
-            if(projectileEffect!=null)projectileEffect.Detach(transform.position);
+            if(!released)BattleGame.Instance?.CompleteCrewProjectile(tankShot);
+            Release();
+        }
+
+        void OnDestroy()=>Unregister();
+        void OnDisable()=>DetachEffect();
+        void DetachEffect()
+        {
+            if(projectileEffect!=null)projectileEffect.DetachFrom(IsMissile?motor:shellVisual,transform.position);
             projectileEffect=null;
         }
         ProjectileTeam team;
@@ -52,10 +131,12 @@ namespace MegaTanks
         bool crewBurst;
         public void ConfigureTankShot(TankShotContext context)
         {
-            tankShot=context;Attack=Attack.AsTankWeapon().Scaled(context.damageMultiplier);
-            if(context.role==CrewRole.Gunner&&BattleGame.Instance.CrewSkillTier(CrewRole.Gunner)>=1)Attack=Attack.Scaled(1.10f);
+            tankShot=context;
+            Attack=BattleGame.Instance.ApplyCrewShotStats(Attack.AsTankWeapon().Scaled(context.damageMultiplier),context);
+            if(context.role==CrewRole.Gunner&&BattleGame.Instance.LegacyCrewTier(CrewRole.Gunner)>=1)Attack=Attack.Scaled(1.10f);
         }
         public void ConfigureCrewBurst(CommandoUnit owner,bool burst){crewBurstOwner=owner;crewBurst=burst;}
+        internal void LimitGroundHitRange(float range) => groundHitRange = range;
         EnemyEntity piercedEnemy;
         public bool IsTracer { get; private set; }
         public void ConfigureWeaponSkills(WeaponSkillFamily family, int tier, bool tracer=false)
@@ -65,10 +146,10 @@ namespace MegaTanks
             Attack=Attack.Scaled(2);
             pierceRemaining=tier>=3;
             // Keep tracers visible even when ordinary bullet VFX hide the fallback art.
-            if(projectileEffect!=null) projectileEffect.Detach(transform.position);
-            projectileEffect=null;
-            var visual=shellVisual.GetComponent<SpriteRenderer>(); visual.enabled=true; visual.color=Color.yellow;
-            trail.enabled=true; trail.startColor=Color.yellow; trail.startWidth=.07f;
+            DetachEffect();
+            visual.enabled=true; visual.color=Color.yellow;
+            ShowTrail(transform.position);
+            trail.startColor=Color.yellow; trail.startWidth=.07f;
         }
 
         public void InitializeMissile(Vector2 origin, Vector2 forward, GunStats stats, EnemyEntity target)
@@ -82,9 +163,13 @@ namespace MegaTanks
             Initialize(origin, forward, stats.projectileSpeed, stats.damage, new Color(.8f,.8f,.75f), true,
                 float.PositiveInfinity, 0, ProjectileTeam.Player, stats.projectileSprite, stats.projectileWidth, false, stats);
             shellVisual.localScale = Vector3.Scale(shellVisual.localScale, new Vector3(.7f, 1, 1));
-            var motor = new GameObject("Missile exhaust socket").transform;
-            motor.SetParent(shellVisual, false);
-            motor.localPosition = Vector3.left * shellVisual.GetComponent<SpriteRenderer>().sprite.bounds.extents.x;
+            if(motor==null)
+            {
+                motor=new GameObject("Missile exhaust socket").transform;
+                motor.SetParent(shellVisual,false);
+            }
+            motor.gameObject.SetActive(true);
+            motor.localPosition = Vector3.left * visual.sprite.bounds.extents.x;
             projectileEffect = BattleGame.Instance.Vfx.Play(BattleVfxKind.Smoke, motor.position, .6f,
                 -forward, motor, missileLifetime);
         }
@@ -101,14 +186,14 @@ namespace MegaTanks
         bool heavyProjectile;
         float fullDamageRadius, halfDamageRadius;
         public void InitializeMortar(Vector2 origin, Vector2 launchVelocity, float hitDamage, float downwardGravity,
-            float fullRadius, float halfRadius, float width, Sprite projectileSprite = null, WeaponCombatStats combatStats = null, ProjectileTeam faction = ProjectileTeam.Player)
+            float fullRadius, float halfRadius, float width, Sprite projectileSprite = null, WeaponCombatStats combatStats = null, ProjectileTeam faction = ProjectileTeam.Player,
+            EnemyEntity attackSource=null)
         {
             Initialize(origin, launchVelocity.normalized, launchVelocity.magnitude, hitDamage, new Color(1, .8f, .3f), true,
-                float.PositiveInfinity, downwardGravity, faction, projectileSprite, width, faction == ProjectileTeam.Player, combatStats);
+                float.PositiveInfinity, downwardGravity, faction, projectileSprite, width, faction == ProjectileTeam.Player, combatStats,attackSource:attackSource);
             IsMortar = true; fullDamageRadius = fullRadius; halfDamageRadius = halfRadius;
             if(faction==ProjectileTeam.Enemy)incoming=IncomingProjectile.Mortar;
-            var renderer = shellVisual.GetComponent<SpriteRenderer>();
-            shellVisual.localScale = Vector3.one * (width / renderer.sprite.bounds.size.x);
+            shellVisual.localScale = Vector3.one * (width / visual.sprite.bounds.size.x);
         }
         void Detonate(Vector2 position)
         {
@@ -116,7 +201,7 @@ namespace MegaTanks
             detonated = true;
             if (team == ProjectileTeam.Player)
             {
-                BattleGame.Instance.DetonateMortar(position, Attack, fullDamageRadius, halfDamageRadius);
+                BattleGame.Instance.DetonateMortar(position, Attack, fullDamageRadius, halfDamageRadius,tankShot);
                 if(skillFamily==WeaponSkillFamily.Mortar && skillTier>=2)
                     WeaponSkillEffect.Aftershock(position,Attack,fullDamageRadius,halfDamageRadius);
             }
@@ -134,11 +219,11 @@ namespace MegaTanks
                 if(game.Vfx.Catalog!=null)game.Vfx.Blast(position,true,position.y<=BattleGame.GroundHeight+.3f);
                 else game.Flash(position, color, Mathf.Max(.3f, halfDamageRadius));
             }
-            Release();
+            FinishFlight();
         }
         public void Initialize(Vector2 origin, Vector2 forward, float speed, float hitDamage, Color tint, bool heavy, float maxDistance, float downwardGravity = 0,
             ProjectileTeam faction = ProjectileTeam.Player, Sprite projectileSprite = null, float projectileWidth = -1, bool inheritCannonArt = true, WeaponCombatStats combatStats = null,
-            IncomingProjectile incomingProjectile = IncomingProjectile.Other)
+            IncomingProjectile incomingProjectile = IncomingProjectile.Other,EnemyEntity attackSource=null)
         {
             transform.position = origin;
             team = faction;
@@ -147,45 +232,58 @@ namespace MegaTanks
             launchOrigin = origin;
             velocity = forward.normalized * speed;
             maxRange = maxDistance;
+            groundHitRange = float.PositiveInfinity;
             gravity = Mathf.Max(0, downwardGravity);
-            Attack = new DamageAttack(hitDamage,combatStats??new WeaponCombatStats());
+            Attack = new DamageAttack(hitDamage,combatStats??new WeaponCombatStats(),attackSource);
             color = tint;
             radius = heavy ? HeavyCollisionRadius : .055f;
-            SpriteRenderer visual;
+            if(activeIndex<0){activeIndex=active.Count;active.Add(this);}
+            int targetLayer=TargetLayer(faction==ProjectileTeam.Player?ProjectileTeam.Enemy:ProjectileTeam.Player);
+            hitFilter=new ContactFilter2D().NoFilter();
+            if(targetLayer>=0)hitFilter.SetLayerMask(1<<targetLayer);
             var game = BattleGame.Instance;
             Sprite sprite = projectileSprite != null ? projectileSprite : heavy && inheritCannonArt ? game.CannonProjectileSprite : null;
-            if (sprite != null)
+            if(visual==null)
             {
-                var shell = new GameObject("Cannon shell art");
+                var shell=new GameObject("Shell");
                 shell.transform.SetParent(transform, false);
-                visual = shell.AddComponent<SpriteRenderer>();
-                visual.sprite = sprite;
-                visual.color = Color.white;
-                visual.sortingOrder = 70;
-                float scale = (projectileWidth > 0 ? projectileWidth : game.CannonProjectileWidth) / visual.sprite.bounds.size.x;
-                shell.transform.localScale = Vector3.one * scale;
+                visual=shell.AddComponent<SpriteRenderer>();
+                visual.sortingOrder=70;
+                shellVisual=visual.transform;
             }
-            else visual = ShapeFactory.Create("Shell", transform, Vector2.zero, Vector2.one * radius * 2, color, true, 70);
-            shellVisual = visual.transform;
+            if(motor!=null)motor.gameObject.SetActive(false);
+            visual.sprite=sprite!=null?sprite:ShapeFactory.CircleSprite;
+            visual.color=sprite!=null?Color.white:color;
+            float scale=sprite!=null?(projectileWidth>0?projectileWidth:game.CannonProjectileWidth)/sprite.bounds.size.x:radius*2;
+            shellVisual.localScale=Vector3.one*scale;
+            shellVisual.localRotation=Quaternion.identity;
             AlignVisual();
-            trail = gameObject.AddComponent<LineRenderer>();
-            trail.sharedMaterial = visual.sharedMaterial;
-            trail.useWorldSpace = true;
-            trail.sortingOrder = 69;
-            trail.startWidth = heavy ? .055f : .022f;
+            visual.enabled=IsMissile||!game.Vfx.Projectile(shellVisual,heavy,out projectileEffect);
+            if(visual.enabled)ShowTrail(origin);
+            else if(trail!=null)trail.enabled=false;
+        }
+
+        void ShowTrail(Vector2 origin)
+        {
+            if(trail==null)
+            {
+                trail=gameObject.AddComponent<LineRenderer>();
+                trail.useWorldSpace=true;
+                trail.sortingOrder=69;
+                trailPoints=new Vector3[24];
+            }
+            trail.enabled=true;
+            trail.sharedMaterial=visual.sharedMaterial;
+            trail.startWidth = heavyProjectile ? .055f : .022f;
             trail.endWidth = 0;
             trail.startColor = color;
             trail.endColor = new Color(color.r, color.g, color.b, 0);
-            trailPoints = new Vector3[heavy ? 24 : 7];
+            trailPointLimit=heavyProjectile?24:7;
             trailPoints[0] = origin;
             trailCount = 1;
+            trailTimer=0;
             trail.positionCount = 1;
             trail.SetPosition(0, origin);
-            if(!IsMissile && game.Vfx.Projectile(shellVisual,heavy,out projectileEffect))
-            {
-                trail.enabled=false;
-                visual.enabled=false;
-            }
         }
 
         void AlignVisual()
@@ -194,23 +292,38 @@ namespace MegaTanks
                 shellVisual.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
         }
 
-        void Update() => Tick(Time.deltaTime);
+        void Update()
+        {
+            if(released||BattleGame.Instance==null||!BattleGame.Instance.Running)return;
+            // Gameplay movement updates first. All projectile sweeps then use the same synced hitboxes.
+            if(!IsMortar&&syncedFrame!=Time.frameCount)
+            {
+                Physics2D.SyncTransforms();
+                syncedFrame=Time.frameCount;
+            }
+            TickFlight(Time.deltaTime);
+        }
 
         void Tick(float delta)
         {
-            if (released || !BattleGame.Instance.Running) return;
+            if(!IsMortar)Physics2D.SyncTransforms();
+            TickFlight(delta);
+        }
+
+        void TickFlight(float delta)
+        {
+            if (released || BattleGame.Instance==null || !BattleGame.Instance.Running) return;
             age+=delta;
-            if(IsMissile && age>=missileLifetime){Release();return;}
-            if(age>=SafetyLifetime){Release();return;}
+            if(IsMissile && age>=missileLifetime){FinishFlight();return;}
+            if(age>=SafetyLifetime){FinishFlight();return;}
             // Contact is at the shell's lower edge, rather than waiting for its center to sink below ground.
             if (transform.position.y - radius <= BattleGame.GroundHeight)
             {
                 if (IsMortar) Detonate(new Vector2(transform.position.x, BattleGame.GroundHeight));
-                else {BattleGame.Instance.Vfx.Impact(new Vector2(transform.position.x,BattleGame.GroundHeight),heavyProjectile);Release();}
+                else {BattleGame.Instance.Vfx.Impact(new Vector2(transform.position.x,BattleGame.GroundHeight),heavyProjectile);FinishFlight();}
                 return;
             }
             // Small exact ballistic steps keep curved sweeps accurate even on slow frames.
-            if(!IsMortar)Physics2D.SyncTransforms();
             float remainingTime = delta;
             while (remainingTime > 0)
             {
@@ -246,8 +359,7 @@ namespace MegaTanks
                 // Mortar shells pass through every unit; only the ground sweep can detonate them.
                 if(!IsMortar)
                 {
-                    var filter = new ContactFilter2D().NoFilter();
-                    Physics2D.CircleCast(transform.position, radius, displacement.normalized, filter, hits, displacement.magnitude);
+                    Physics2D.CircleCast(transform.position, radius, displacement.normalized, hitFilter, hits, displacement.magnitude);
                     float closest = float.PositiveInfinity;
                     EnemyEntity targetEnemy = null;
                     TankHitbox targetHull = null;
@@ -255,20 +367,22 @@ namespace MegaTanks
                     Vector2 impact = Vector2.zero;
                     foreach (var hit in hits)
                     {
-                        var enemy = hit.collider.GetComponent<EnemyEntity>();
-                        var hull = hit.collider.GetComponent<TankHitbox>();
-                        var commando=hit.collider.GetComponent<CommandoUnit>();
-                        bool valid = team == ProjectileTeam.Player ? enemy != null && enemy.Alive : hull != null||(commando!=null&&commando.Active);
-                        if(enemy!=null && enemy==piercedEnemy) valid=false;
-                        if (IsMissile && enemy != null && enemy.Kind != missileTargetKind) valid = false;
-                        if (valid && hit.distance < closest)
+                        if(hit.distance>=closest)continue;
+                        EnemyEntity enemy=null;
+                        TankHitbox hull=null;
+                        CommandoUnit commando=null;
+                        if(team==ProjectileTeam.Player)
                         {
-                            closest = hit.distance;
-                            targetEnemy = enemy;
-                            targetHull = hull;
-                            targetCommando=commando;
-                            impact = hit.point;
+                            if(!hit.collider.TryGetComponent(out enemy)||!enemy.Alive||enemy==piercedEnemy
+                                ||(enemy.Kind==EnemyKind.Ground&&(hit.point-launchOrigin).sqrMagnitude>groundHitRange*groundHitRange)
+                                ||(IsMissile&&enemy.Kind!=missileTargetKind))continue;
                         }
+                        else if(!hit.collider.TryGetComponent(out hull)&&(!hit.collider.TryGetComponent(out commando)||!commando.Active))continue;
+                        closest=hit.distance;
+                        targetEnemy=enemy;
+                        targetHull=hull;
+                        targetCommando=commando;
+                        impact=hit.point;
                     }
                     if (targetEnemy != null || targetHull != null || targetCommando!=null)
                     {
@@ -278,6 +392,7 @@ namespace MegaTanks
                             var flak = IsMissile && skillFamily==WeaponSkillFamily.AntiAirMissile && skillTier>=3
                                 ? BattleGame.Instance.NearbyAirTargets(impact,targetEnemy,2,2) : null;
                             var direct=tankShot!=null?BattleGame.Instance.PrepareTankDirectHit(targetEnemy,Attack,tankShot):Attack;
+                            if(crewBurstOwner!=null)direct=crewBurstOwner.PrepareIntegratedCrewHit(targetEnemy,direct);
                             var result=targetEnemy.ReceiveAttack(direct);
                             if(tankShot!=null)BattleGame.Instance.OnTankDirectHit(targetEnemy,Attack,tankShot,result);
                             if(crewBurstOwner!=null)crewBurstOwner.OnIntegratedSkillHit(targetEnemy,Attack,crewBurst,result);
@@ -300,6 +415,7 @@ namespace MegaTanks
                         }
                         if(BattleGame.Instance.Vfx.Catalog!=null)BattleGame.Instance.Vfx.Impact(impact,heavyProjectile);
                         else BattleGame.Instance.Flash(impact, color, .22f);
+                        if(released)return;
                         if(team==ProjectileTeam.Player && pierceRemaining)
                         {
                             pierceRemaining=false; piercedEnemy=targetEnemy;
@@ -313,7 +429,7 @@ namespace MegaTanks
                             continue;
                         }
                         transform.position=impact;
-                        Release();
+                        FinishFlight();
                         return;
                     }
                 }
@@ -322,16 +438,16 @@ namespace MegaTanks
                 if (expired || hitGround)
                 {
                     if(hitGround)BattleGame.Instance.Vfx.Impact(new Vector2(transform.position.x,BattleGame.GroundHeight),heavyProjectile);
-                    Release(); return;
+                    FinishFlight(); return;
                 }
             }
             AlignVisual();
-            if(!trail.enabled)return;
+            if(trail==null||!trail.enabled)return;
             trailTimer -= delta;
             if (trailTimer <= 0)
             {
                 trailTimer = .02f;
-                trailCount = Mathf.Min(trailCount + 1, trailPoints.Length);
+                trailCount = Mathf.Min(trailCount + 1, trailPointLimit);
                 for (int i = trailCount - 1; i > 0; i--) trailPoints[i] = trailPoints[i - 1];
                 trailPoints[0] = transform.position;
                 trail.positionCount = trailCount;

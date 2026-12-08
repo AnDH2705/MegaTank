@@ -47,16 +47,30 @@ namespace MegaTanks.Editor
                 Require(EditorApplication.timeSinceStartup<deadline,"UI audit timed out");var game=BattleGame.Instance;Require(game!=null&&game.UI!=null,"Battle and frontend initialized");var layout=game.UI.GetComponent<UICanvasLayout>();var crew=layout.View(UIScreen.Crew).GetComponent<CrewHtmlScreen>();var equip=layout.View(UIScreen.Equipment).GetComponent<EquipmentHtmlScreen>();
                 switch(step++)
                 {
-                    case 0:Require(!game.Deployed,"Starts on Home");Require(layout.View(UIScreen.Home).GetComponent<HtmlMainPresentation>()!=null,"Home presentation present");Shot(game,"Home");Click(layout.View(UIScreen.Home).Get<Button>("Crew"));break;
-                    case 1:Require(game.UI.Popup=="Crew"&&crew.VisibleCount>0,"Crew roster opens");foreach(var role in (CrewRole[])Enum.GetValues(typeof(CrewRole)))crew.SelectStation(role);crew.SelectStation(CrewRole.Gunner);Shot(game,"Crew");Click(crew.back);break;
-                    case 2:Require(game.UI.Popup=="","Crew back returns Home");Click(layout.View(UIScreen.Home).Get<Button>("Equipment"));break;
-                    case 3:Require(equip.VisibleCount>0,"Equipment roster opens");for(int i=0;i<8;i++)equip.SelectPart(i);equip.SelectPart(1);Require(equip.Selected==game.Equipment.Cannon,"Current cannon selected");Shot(game,"Equipment");game.Wallet.TryAdd(CurrencyType.Parts,10000);int before=game.Progression.Get(equip.Selected).Level;int food=game.Wallet.PetFood;Click(equip.UpgradeButton);Require(game.Progression.Get(equip.Selected).Level==before+1&&game.Wallet.PetFood==food,"Upgrade uses main Parts and level save");break;
-                    case 4:
-                        var originalHull=game.TankProfile;equip.SelectPart(3);if(equip.VisibleCount>1){equip.SelectCandidate(1);var hull=(TankDefinition)equip.Selected;equip.Equip();Require(game.TankProfile==hull,"Hull selection updates the game");Shot(game,"Equipment-Heavy");equip.SelectCandidate(Array.IndexOf(game.Frontend.tanks,originalHull));equip.Equip();Require(game.TankProfile==originalHull,"Hull restored");}
-                        equip.SelectPart(2);var originalMortar=game.Equipment.MortarSlot;var missiles=game.Frontend.inventory.Where(e=>e!=null&&e.Type==EquipmentType.Mortar).ToArray();int other=Array.FindIndex(missiles,e=>e!=originalMortar);if(other>=0){equip.SelectCandidate(other);equip.Equip();Require(game.Equipment.MortarSlot==missiles[other],"Alternate mortar/missiles equip");equip.SelectCandidate(Array.IndexOf(missiles,originalMortar));equip.Equip();}
-                        equip.SelectPart(2);Require(equip.VisibleCount==game.Frontend.inventory.Count(e=>e!=null&&e.Type==EquipmentType.Mortar),"Mortar roster retains missile packs");equip.SelectPart(4);Require(equip.VisibleCount>0,"Armor accessible");Shot(game,"Equipment-Armor");Click(equip.transform.Find("Equipment Design 770x436/Back").GetComponent<Button>());break;
-                    case 5:Click(layout.View(UIScreen.Home).Get<Button>("Play"));break;
-                    case 6:Require(game.Deployed&&game.Stage!=null,"Play starts main battle");if(Environment.GetCommandLineArgs().Contains("-frontendFreshProfile"))Require(game.OnboardingActive,"Fresh profile starts main onboarding");game.ReturnHome();Require(!game.Deployed,"Battle returns Home");Require(!errors,"No runtime errors");Finish(true);break;
+                    case 0:
+                        Require(!game.Deployed,"Starts on Home");Require(layout.View(UIScreen.Home).GetComponent<HtmlMainPresentation>()!=null,"Home presentation present");
+                        var supplies=UnityEngine.Object.FindObjectOfType<GachaScreen>();
+                        var launcher=(RectTransform)supplies.launcher.transform;var tech=layout.View(UIScreen.Home).Get<RectTransform>("Tech");
+                        Require(launcher.parent==tech.parent&&launcher.anchoredPosition.x==tech.anchoredPosition.x
+                            &&launcher.anchoredPosition.y<tech.anchoredPosition.y&&launcher.sizeDelta==tech.sizeDelta
+                            &&launcher.GetComponentInChildren<Text>(true)==null,"Supplies is aligned beneath Tech and uses only an icon");
+                        Shot(game,"Home");Click(supplies.launcher);Require(supplies.IsOpen,"Supplies opens from Home");break;
+                    case 1:
+                        Click(UnityEngine.Object.FindObjectOfType<GachaScreen>().close);
+                        Click(layout.View(UIScreen.Home).Get<Button>("Crew"));break;
+                    case 2:Require(game.UI.Popup=="Crew"&&crew.VisibleCount>0,"Crew roster opens");foreach(var role in (CrewRole[])Enum.GetValues(typeof(CrewRole)))crew.SelectStation(role);crew.SelectStation(CrewRole.Gunner);Shot(game,"Crew");Click(crew.back);break;
+                    case 3:Require(game.UI.Popup=="","Crew back returns Home");Click(layout.View(UIScreen.Home).Get<Button>("Equipment"));break;
+                    case 4:Require(equip.VisibleCount>0,"Equipment roster opens");for(int i=0;i<8;i++)equip.SelectPart(i);equip.SelectPart(1);Require(equip.Selected==game.Equipment.Cannon,"Current cannon selected");Shot(game,"Equipment");game.Wallet.TryAdd(CurrencyType.Parts,10000);int before=game.Progression.Get(equip.Selected).Level;int food=game.Wallet.PetFood;Click(equip.UpgradeButton);Require(game.Progression.Get(equip.Selected).Level==before+1&&game.Wallet.PetFood==food,"Upgrade uses main Parts and level save");break;
+                    case 5:
+                        var originalHull=game.TankProfile;equip.SelectPart(3);
+                        var hulls=game.Frontend.tanks.Where(game.Unlocks.IsUnlocked).ToArray();
+                        Require(equip.VisibleCount==hulls.Length,"Garage shows only unlocked hulls");
+                        int otherHull=Array.FindIndex(hulls,h=>h!=originalHull);
+                        if(otherHull>=0){equip.SelectCandidate(otherHull);var hull=(TankDefinition)equip.Selected;equip.Equip();Require(game.TankProfile==hull,"Hull selection updates the game");Shot(game,"Equipment-Heavy");equip.SelectCandidate(Array.IndexOf(hulls,originalHull));equip.Equip();Require(game.TankProfile==originalHull,"Hull restored");}
+                        equip.SelectPart(2);var originalMortar=game.Equipment.MortarSlot;var missiles=game.Frontend.inventory.Where(e=>e!=null&&e.Type==EquipmentType.Mortar&&game.Unlocks.IsUnlocked(e)).ToArray();int other=Array.FindIndex(missiles,e=>e!=originalMortar);if(other>=0&&game.Equipment.IsSlotOpen(EquipmentType.Mortar)){equip.SelectCandidate(other);equip.Equip();Require(game.Equipment.MortarSlot==missiles[other],"Alternate mortar/missiles equip");equip.SelectCandidate(Array.IndexOf(missiles,originalMortar));equip.Equip();}
+                        equip.SelectPart(2);Require(equip.VisibleCount==missiles.Length,"Garage shows only unlocked mortars and missile packs");equip.SelectPart(4);Shot(game,"Equipment-Armor");Click(equip.transform.Find("Equipment Design 770x436/Back").GetComponent<Button>());break;
+                    case 6:Click(layout.View(UIScreen.Home).Get<Button>("Play"));break;
+                    case 7:Require(game.Deployed&&game.Stage!=null,"Play starts main battle");if(Environment.GetCommandLineArgs().Contains("-frontendFreshProfile"))Require(game.OnboardingActive,"Fresh profile starts main onboarding");game.ReturnHome();Require(!game.Deployed,"Battle returns Home");Require(!errors,"No runtime errors");Finish(true);break;
                 }
             }
             catch(Exception e){File.AppendAllText(Path.Combine(output,"errors.txt"),e+"\n");Debug.LogException(e);Finish(false);}

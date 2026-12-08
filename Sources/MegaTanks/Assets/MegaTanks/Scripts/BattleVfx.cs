@@ -6,6 +6,7 @@ namespace MegaTanks
     public sealed class BattleVfx : MonoBehaviour
     {
         readonly List<BattleVfxEffect> active=new List<BattleVfxEffect>();
+        readonly Stack<BattleVfxEffect> pool=new Stack<BattleVfxEffect>();
         BattleGame game;
         public BattleVfxCatalog Catalog { get; private set; }
         public int ActiveCount => active.Count;
@@ -16,11 +17,9 @@ namespace MegaTanks
         {
             var clip=Catalog!=null?Catalog.Get(kind):null;
             if(clip==null||clip.frames==null||clip.frames.Length==0)return null;
-            for(int i=active.Count-1;i>=0;i--)if(active[i]==null)active.RemoveAt(i);
             // A skipped effect must never remove a tracer from a still-live projectile.
             if(active.Count>=Catalog.maxEffects)return null;
-            var effect=new GameObject("VFX "+kind).AddComponent<BattleVfxEffect>();
-            effect.transform.SetParent(transform,false);effect.transform.position=position;
+            var effect=Acquire("VFX "+kind);effect.transform.position=position;
             int order=kind==BattleVfxKind.Smoke?69:kind==BattleVfxKind.Tracer?70:kind==BattleVfxKind.Muzzle?75:kind==BattleVfxKind.GroundFire?80:85;
             effect.Configure(kind,clip,Mathf.Max(.01f,size),order,follow,lifetime,direction);
             active.Add(effect);return effect;
@@ -29,10 +28,8 @@ namespace MegaTanks
             float scale, Transform follow=null, bool projectile=false)
         {
             if(prefab==null)return null;
-            for(int i=active.Count-1;i>=0;i--)if(active[i]==null)active.RemoveAt(i);
             if(active.Count>=Catalog.maxEffects)return null;
-            var effect=new GameObject("Arcade VFX "+kind).AddComponent<BattleVfxEffect>();
-            effect.transform.SetParent(transform,false);
+            var effect=Acquire("Arcade VFX "+kind);
             effect.ConfigureParticle(prefab,kind,position,direction,scale,follow,projectile);
             active.Add(effect);return effect;
         }
@@ -83,10 +80,30 @@ namespace MegaTanks
                 Play(BattleVfxKind.GroundFire,position+Vector2.right*x,height,Vector2.right,null,Catalog.groundFireSeconds);
             }
         }
+        BattleVfxEffect Acquire(string name)
+        {
+            while(pool.Count>0&&pool.Peek()==null)pool.Pop();
+            BattleVfxEffect effect;
+            if(pool.Count>0)effect=pool.Pop();
+            else
+            {
+                effect=new GameObject(name).AddComponent<BattleVfxEffect>();
+                effect.transform.SetParent(transform,false);
+            }
+            effect.name=name;
+            effect.Activate();
+            return effect;
+        }
+
         void Release(int index)
         {
-            if(active[index]!=null){active[index].gameObject.SetActive(false);Destroy(active[index].gameObject);}
+            var effect=active[index];
             active.RemoveAt(index);
+            if(effect==null)return;
+            effect.Recycle();
+            effect.gameObject.SetActive(false);
+            if(Catalog!=null&&pool.Count<Catalog.maxEffects)pool.Push(effect);
+            else Destroy(effect.gameObject);
         }
         public void Clear(){for(int i=active.Count-1;i>=0;i--)Release(i);}
         void LateUpdate()

@@ -2,7 +2,7 @@ using UnityEngine;
 namespace MegaTanks
 {
     // An independent allied unit. Its integrated weapon never inherits tank equipment or crew bonuses.
-    public sealed class CommandoUnit : MonoBehaviour
+    public sealed partial class CommandoUnit : MonoBehaviour
     {
         BattleGame game;
         CrewDefinition member;
@@ -23,7 +23,7 @@ namespace MegaTanks
         Renderer knockoutRenderer;
         int standingSortingOrder;
         int integratedAttacks;
-        public void ResetSkillCounter(){integratedAttacks=0;}
+        public void ResetSkillCounter(){integratedAttacks=0;ResetAdvancedCommandoBattle();}
         public bool InsideTank => initialized&&!defeated&&!rescuing&&motion==CrewMotion.Aboard&&!Active;
         public void HealInside(float amount)
         {
@@ -32,10 +32,12 @@ namespace MegaTanks
         }
         public void OnIntegratedSkillHit(EnemyEntity target,DamageAttack attack,bool burst,DamageResult result)
         {
-            if(burst&&result.Hit&&Role==CrewRole.Commando&&member!=null&&game.Progression.Get(member).Stars>=15)
+            if(!result.Hit)return;
+            RecordIntegratedCrewHit(target);
+            if(burst&&Role==CrewRole.Commando&&member!=null&&member.UsesLegacySkills&&game.Progression.Get(member).Stars>=15)
                 game.SkillBurst(target.transform.position,target,attack.Scaled(.5f,true),1.5f,2,true,"Olive impact burst");
         }
-        bool NextIntegratedSkillAttack(){integratedAttacks++;return Role==CrewRole.Commando&&integratedAttacks%4==0;}
+        bool NextIntegratedSkillAttack(){integratedAttacks++;return Role==CrewRole.Commando&&member.UsesLegacySkills&&integratedAttacks%4==0;}
         Vector3 rescueExit;
         internal bool CanManStation => !rescuing && !IsUnconscious && motion == CrewMotion.Aboard;
 
@@ -64,6 +66,7 @@ namespace MegaTanks
             var portraitObject = new GameObject("Crew sprite");
             portraitObject.transform.SetParent(visual.transform, false);
             portrait=portraitObject.AddComponent<SpriteRenderer>();
+            Projectile2D.SetHitboxLayer(gameObject,ProjectileTeam.Player);
             hitbox=gameObject.AddComponent<BoxCollider2D>();hitbox.size=new Vector2(.65f,.9f);hitbox.isTrigger=true;
             ResetForRun();
         }
@@ -74,6 +77,7 @@ namespace MegaTanks
             defense = null; weapon = null;
             IsUnconscious = false;
             ResetSkillCounter();
+            ResetAdvancedCommandoRun();
             regenerationTime = 0;
             motion = CrewMotion.Aboard;
             if(visual!=null)Stow();
@@ -100,6 +104,7 @@ namespace MegaTanks
                     bool alreadyAboard = motion == CrewMotion.Aboard && !Active;
                     if (motion != CrewMotion.Aboard || Active) Stow();
                     motion = CrewMotion.Aboard;
+                    if (alreadyAboard && game.Stage.Mode != StageMode.WaveBreak) TickFernAboard(deltaTime);
                     if (alreadyAboard && game.Stage.Mode == StageMode.WaveBreak)
                         TickAboard(deltaTime);
                     else { HealInside(game.AdditionalCrewHealing(this,deltaTime)); FollowSeat(0); }
@@ -130,7 +135,9 @@ namespace MegaTanks
             {
                 if (Active)
                 {
+                    if (member.skillFamily == CrewSkillFamily.Moss && !ReturnMossToTank(deltaTime)) return;
                     Stow();
+                    motion = CrewMotion.Aboard;
                     FollowSeat(0);
                 }
                 else TickAboard(deltaTime);
@@ -145,6 +152,7 @@ namespace MegaTanks
                 artwork?.SetPhysicsReference(null);
                 artwork?.ResetVisual();
                 SetTargetable(true);
+                fernAboardTime = 0;
             }
             cooldown=Mathf.Max(0,cooldown-deltaTime);
             if(weapon.range<=0){TickMelee(deltaTime);return;}
@@ -166,10 +174,10 @@ namespace MegaTanks
             if(target==null||cooldown>0||weapon.projectileSpeed<=0||weapon.reloadTime<=0)return;
             if(!Ballistics2D.TryIntercept(AimPoint,target.transform.position,target.Velocity,weapon.projectileSpeed,0,out var launch))return;
             portrait.flipX=launch.x<0;artwork?.Attack();
-            var shell=new GameObject("Commando round").AddComponent<Projectile2D>();
+            var shell=Projectile2D.Spawn("Commando round");
             shell.Initialize(AimPoint,launch,weapon.projectileSpeed,weapon.damage,new Color(.4f,1,.6f),false,weapon.range,0,ProjectileTeam.Player,inheritCannonArt:false,combatStats:weapon);
             shell.ConfigureCrewBurst(this,NextIntegratedSkillAttack());
-            cooldown=weapon.EffectiveReloadTime;ShotsFired++;
+            cooldown=IntegratedAttackInterval();ShotsFired++;
         }
 
         void InitializeCrew()
@@ -187,8 +195,8 @@ namespace MegaTanks
             if (Role != CrewRole.Commando)
             {
                 // Supporting crew borrow Olive's base combat profile, never her personal passives.
-                if(source.role==CrewRole.Commando&&state.Stars>=5)defense.maxHull/=1.15f;
-                if(source.role==CrewRole.Commando&&state.Stars>=10)weapon.reloadTime/=.85f;
+                if(source.UsesLegacySkills&&source.role==CrewRole.Commando&&state.Stars>=5)defense.maxHull/=1.15f;
+                if(source.UsesLegacySkills&&source.role==CrewRole.Commando&&state.Stars>=10)weapon.reloadTime/=.85f;
                 defense.maxHull *= .5f;
                 healthRegeneration *= .5f;
                 defense.evasion *= .5f;
@@ -225,6 +233,7 @@ namespace MegaTanks
                 artworkPrefab = member.commandoPrefab;
             }
             artwork?.SetCombatMaterial(member.combatMaterial);
+            artwork?.SetCombatTint(member.combatTint);
             SetStationArtwork(false);
             visual.SetActive(true);
             artwork?.ResetVisual();
@@ -388,6 +397,7 @@ namespace MegaTanks
 
         void TickAboard(float deltaTime)
         {
+            TickFernAboard(deltaTime);
             HealInside(game.AdditionalCrewHealing(this,deltaTime));
             if (Health < MaxHealth && healthRegeneration > 0)
             {
@@ -533,11 +543,11 @@ namespace MegaTanks
                 artwork.Locomotion(Velocity.sqrMagnitude>.00001f);artwork.Advance(deltaTime);
             }
             if(target==null||cooldown>0||(artwork!=null&&artwork.IsAttacking)||!CommandoMelee.InReach(hitbox,body))return;
-            var attack=new DamageAttack(weapon.damage,weapon);MeleeAttacks++;cooldown=Mathf.Max(.02f,weapon.EffectiveReloadTime);
+            var attack=new DamageAttack(weapon.damage,weapon);MeleeAttacks++;cooldown=Mathf.Max(.02f,IntegratedAttackInterval());
             bool burst=NextIntegratedSkillAttack();
             System.Action impact=()=>{
                 if(game.Running&&Active&&target!=null&&target.Alive&&CommandoMelee.InReach(hitbox,body))
-                {var result=target.ReceiveAttack(attack);OnIntegratedSkillHit(target,attack,burst,result);}
+                {var result=target.ReceiveAttack(PrepareIntegratedCrewHit(target,attack));OnIntegratedSkillHit(target,attack,burst,result);}
             };
             if(artwork!=null)artwork.Attack(impact);else impact();
         }

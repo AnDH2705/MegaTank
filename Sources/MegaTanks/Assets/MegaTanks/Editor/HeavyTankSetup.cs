@@ -90,7 +90,8 @@ namespace MegaTanks.Editor
                     smoke[i].transform.localPosition=Point(manifest.vfx_sockets.exhaust.position_canvas_px)-Point(bodyPivot);
                     smoke[i].transform.localScale=Vector3.one*.72f;smoke[i].Configure(frames,.04f,5);
                 }
-                var art=root.AddComponent<TankArtwork>();art.Configure(mg,cannon,body,smoke);art.BindMortar(mortarArt);
+                var art=root.AddComponent<TankArtwork>();art.Configure(mg,cannon,body,smoke,integratedMountOffset:new Vector2(-.72f,.025f));art.BindMortar(mortarArt);
+                MainWeaponSetup.BindHeavyMounts(art);
                 PrefabUtility.SaveAsPrefabAsset(root,PrefabPath);
             }
             finally{Object.DestroyImmediate(root);}

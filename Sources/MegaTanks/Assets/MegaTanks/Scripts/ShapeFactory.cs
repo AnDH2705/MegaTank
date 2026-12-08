@@ -22,11 +22,11 @@ namespace MegaTanks
             }
         }
 
-        public static SpriteRenderer Create(string name, Transform parent, Vector2 position,
-            Vector2 size, Color color, bool round = false, int order = 0)
+        internal static Sprite CircleSprite
         {
-            if (round && circle == null)
+            get
             {
+                if(circle!=null)return circle;
                 const int resolution = 64;
                 circleTexture = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
                 circleTexture.name = "Shared circle texture";
@@ -40,13 +40,19 @@ namespace MegaTanks
                 circleTexture.SetPixels(pixels);
                 circleTexture.Apply();
                 circle = Sprite.Create(circleTexture, new Rect(0, 0, resolution, resolution), Vector2.one * .5f, resolution);
+                return circle;
             }
+        }
+
+        public static SpriteRenderer Create(string name, Transform parent, Vector2 position,
+            Vector2 size, Color color, bool round = false, int order = 0)
+        {
             var obj = new GameObject(name);
             obj.transform.SetParent(parent, false);
             obj.transform.localPosition = position;
             obj.transform.localScale = new Vector3(size.x, size.y, 1);
             var renderer = obj.AddComponent<SpriteRenderer>();
-            renderer.sprite = round ? circle : SquareSprite;
+            renderer.sprite = round ? CircleSprite : SquareSprite;
             renderer.color = color;
             renderer.sortingOrder = order;
             return renderer;

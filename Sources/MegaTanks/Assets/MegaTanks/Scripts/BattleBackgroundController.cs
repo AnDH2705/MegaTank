@@ -23,6 +23,7 @@ namespace MegaTanks
             public Camera camera;
             public int layer, originalMask;
             public GameObject root;
+            public (Vector3 position,float size,float aspect,float sceneryScale)? Framing;
             public readonly List<LayerView> layers = new List<LayerView>();
         }
         BattleBackgroundCatalog catalog;
@@ -69,6 +70,7 @@ namespace MegaTanks
                 view.root = new GameObject(view.camera.name + " background");
                 view.root.transform.SetParent(transform, false);
                 view.layers.Clear();
+                view.Framing=null;
                 var preset = catalog.presets[index];
                 for (int i = 0; i < preset.layers.Length; i++)
                 {
@@ -93,22 +95,26 @@ namespace MegaTanks
         {
             foreach (var view in views)
             {
-                float height = view.camera.orthographicSize * 2;
-                float viewWidth = height * view.camera.aspect;
+                var framing=(position:view.camera.transform.position,size:view.camera.orthographicSize,
+                    aspect:view.camera.aspect,sceneryScale:SceneryScale);
+                if(view.Framing==framing)continue;
+                view.Framing=framing;
+                float height = framing.size * 2;
+                float viewWidth = height * framing.aspect;
                 foreach (var layer in view.layers)
                 {
                     float scale = height / layer.data.sprite.bounds.size.y;
-                    float sceneryFactor=layer.data.repeatHorizontally?SceneryScale:1;
+                    float sceneryFactor=layer.data.repeatHorizontally?framing.sceneryScale:1;
                     scale*=sceneryFactor;
                     if (!layer.data.repeatHorizontally) scale = Mathf.Max(scale, viewWidth / layer.data.sprite.bounds.size.x);
                     // Scale scenery around the ground line so the tank stays planted on the road.
                     float centerY=layer.data.repeatHorizontally
-                        ? BattleGame.SceneryGroundHeight+(view.camera.transform.position.y-BattleGame.SceneryGroundHeight)*sceneryFactor
-                        : view.camera.transform.position.y;
+                        ? BattleGame.SceneryGroundHeight+(framing.position.y-BattleGame.SceneryGroundHeight)*sceneryFactor
+                        : framing.position.y;
                     if(layer.data.sprite.name=="05_foreground_debris")
-                        centerY=view.camera.transform.position.y-height*.5f-layer.data.sprite.bounds.min.y*scale;
+                        centerY=framing.position.y-height*.5f-layer.data.sprite.bounds.min.y*scale;
                     else if(layer.data.sprite.name=="06_overhead_cables")
-                        centerY=view.camera.transform.position.y+height*.5f-layer.data.sprite.bounds.max.y*scale;
+                        centerY=framing.position.y+height*.5f-layer.data.sprite.bounds.max.y*scale;
                     float width = layer.data.sprite.bounds.size.x * scale;
                     int radius = layer.data.repeatHorizontally ? Mathf.Max(1, Mathf.CeilToInt(viewWidth / width)) : 0;
                     int count = radius * 2 + 1;
@@ -124,14 +130,14 @@ namespace MegaTanks
                         Destroy(layer.tiles[last].gameObject); layer.tiles.RemoveAt(last);
                     }
                     // Camera travel is converted to a screen-space offset independently for each depth layer.
-                    double travel = (double)view.camera.transform.position.x * layer.data.parallaxFactor;
+                    double travel = (double)framing.position.x * layer.data.parallaxFactor;
                     double centreTile = Math.Floor(travel / width);
                     for (int i = 0; i < count; i++)
                     {
                         double tile = centreTile + i - radius;
                         var renderer = layer.tiles[i];
                         float x = layer.data.repeatHorizontally
-                            ? view.camera.transform.position.x + (float)(tile * width - travel) : view.camera.transform.position.x;
+                            ? framing.position.x + (float)(tile * width - travel) : framing.position.x;
                         renderer.transform.position = new Vector3(x, centerY, 5);
                         renderer.transform.localScale = Vector3.one * scale;
                         // Alternating mirror tiles join identical edges; these source images are not seamless repeats.
@@ -145,7 +151,7 @@ namespace MegaTanks
                                 layer.roadExtensions.Add(fill);
                             }
                             var extension=layer.roadExtensions[i];extension.gameObject.SetActive(true);
-                            float bottom=view.camera.transform.position.y-height*.5f;
+                            float bottom=framing.position.y-height*.5f;
                             float roadBottom=centerY-layer.data.sprite.bounds.size.y*scale*.5f;
                             float fillHeight=Mathf.Max(0,roadBottom-bottom);
                             extension.enabled=fillHeight>.001f;extension.flipX=renderer.flipX;extension.flipY=true;
