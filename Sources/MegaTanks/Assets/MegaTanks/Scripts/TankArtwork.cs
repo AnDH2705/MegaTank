@@ -20,6 +20,7 @@ namespace MegaTanks
         [SerializeField] MortarArtwork mortar;
         [SerializeField] TankTrackAnimator tracks;
         [SerializeField] Transform body;
+        [SerializeField] BossCrewSeat[] bossCrewSeats = System.Array.Empty<BossCrewSeat>();
         [SerializeField] SpriteClipPlayer[] exhaustPuffs;
         Vector3 bodyRest;
         SpriteRenderer[] wheels;
@@ -42,6 +43,42 @@ namespace MegaTanks
         {
             public GunDefinition weapon;
             public GunArtwork artwork;
+        }
+
+        [System.Serializable]
+        public struct BossCrewSeat
+        {
+            public CrewRole role;
+            public Vector3 position;
+            [Min(.01f)] public float size;
+            public int sortingOrder;
+
+            public BossCrewSeat(CrewRole role, Vector3 position, float size, int sortingOrder)
+            {
+                this.role = role;
+                this.position = position;
+                this.size = size;
+                this.sortingOrder = sortingOrder;
+            }
+        }
+
+        public void ConfigureBossCrewSeats(BossCrewSeat[] seats) => bossCrewSeats = seats;
+
+        internal void AddBossCrewArtwork(BossEncounterSettings settings)
+        {
+            foreach (var seat in bossCrewSeats)
+            {
+                var member = settings.CrewMember(seat.role);
+                if (seat.role == CrewRole.Commando || member == null || member.equippedSprite == null) continue;
+                var visual = new GameObject($"Boss crew - {seat.role}").AddComponent<SpriteRenderer>();
+                visual.gameObject.layer = body.gameObject.layer;
+                visual.sprite = member.equippedSprite;
+                visual.sortingOrder = seat.sortingOrder;
+                visual.transform.SetParent(body, false);
+                visual.transform.localPosition = seat.position;
+                var spriteSize = visual.sprite.bounds.size;
+                visual.transform.localScale = Vector3.one * (seat.size / Mathf.Max(spriteSize.x, spriteSize.y));
+            }
         }
 
         public GunArtwork GetMainGunVisual(GunDefinition definition)

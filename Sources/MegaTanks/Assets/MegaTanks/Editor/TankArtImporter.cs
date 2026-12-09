@@ -129,8 +129,16 @@ namespace MegaTanks.Editor
                     if (main) parts[barrelName].localPosition -= CannonSetback(gun);
                     if (main) cannon = gun; else machineGun = gun;
                 }
-                root.AddComponent<TankArtwork>().Configure(machineGun, cannon, groups["body"], smoke,
+                var artwork = root.AddComponent<TankArtwork>();
+                artwork.Configure(machineGun, cannon, groups["body"], smoke,
                     parts["07_main_gun_mantlet"].GetComponent<SpriteRenderer>(), IntegratedCannonOffset);
+                artwork.ConfigureBossCrewSeats(new[]
+                {
+                    new TankArtwork.BossCrewSeat(CrewRole.Gunner, new Vector3(.66f, 2.86f), 1.15f, 35),
+                    new TankArtwork.BossCrewSeat(CrewRole.Driver, new Vector3(-.98f, .82f, .01f), 1.13f, 43),
+                    new TankArtwork.BossCrewSeat(CrewRole.SubGunner, new Vector3(.26f, 4.99f), 1.12f, 42),
+                    new TankArtwork.BossCrewSeat(CrewRole.WeaponSpecialist, new Vector3(-1.00f, 2.82f), 1.13f, 35)
+                });
                 MortarArtImporter.AttachTo(root);
                 TrackAnimationImporter.AttachTo(root);
                 Directory.CreateDirectory("Assets/MegaTanks/Prefabs");

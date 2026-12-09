@@ -11,12 +11,20 @@ namespace MegaTanks.Editor
         public static void Run()
         {
             SharedBossSlotsSetup.Run();
+            var bossCrew=AssetDatabase.LoadAssetAtPath<CrewCatalog>(BossTankSetup.CrewCatalogPath);
+            var playerCrew=AssetDatabase.LoadAssetAtPath<CrewCatalog>(CrewSetup.CatalogPath);
+            Require(!bossCrew.members.Intersect(playerCrew.members).Any(),"Boss and player crew must use separate assets.");
+            Require(bossCrew.members.All(member=>member!=null&&member.portrait!=null),"Every boss crew member must have a portrait.");
             foreach(var guid in AssetDatabase.FindAssets("t:BossTankProfile"))
             {
                 var boss=AssetDatabase.LoadAssetAtPath<BossTankProfile>(AssetDatabase.GUIDToAssetPath(guid));
-                var inventory=AssetDatabase.LoadAssetAtPath<FrontendCatalog>(CanvasUISetup.CatalogPath).inventory;
-                Require(inventory.Contains(boss.equipment.machineGun)&&inventory.Contains(boss.equipment.cannon)&&inventory.Contains(boss.equipment.mortar),"Boss weapons must reference player inventory definitions.");
-                new BossEncounterSettings {template=boss}.Validate();
+                var settings=new BossEncounterSettings {template=boss};
+                settings.Validate();
+                foreach(CrewRole role in Enum.GetValues(typeof(CrewRole)))
+                {
+                    var member=settings.CrewMember(role);
+                    Require(member==null||bossCrew.members.Contains(member),$"{boss.name} must use the boss catalog for {role}.");
+                }
             }
             saves=new StageRewardSaveScope();
             EditorSceneManager.OpenScene(MegaTanksSetup.ScenePath);
@@ -37,7 +45,14 @@ namespace MegaTanks.Editor
                 var entity=new GameObject("Shared boss slot probe").AddComponent<EnemyEntity>();entity.transform.position=game.TankAimPoint+Vector2.right*20;
                 var boss=entity.gameObject.AddComponent<BossTank>();boss.Configure(settings);entity.Initialize(settings.CreateEnemy(),game.Wave);
                 Require(Mathf.Approximately(boss.CannonStats.damage,ProgressionRules.Damage(source.equipment.cannon.stats.damage,7,3)),"Boss weapon damage must use stage level/stars.");
-                Require(!ReferenceEquals(boss.CannonStats,source.equipment.cannon.stats),"Boss must copy shared weapon stats.");
+                Require(!ReferenceEquals(boss.CannonStats,source.equipment.cannon.stats),"Boss must copy weapon stats.");
+                var gunner=settings.CrewMember(CrewRole.Gunner);
+                var gunnerProgression=settings.crew.First(slot=>slot.station==CrewDefinition.RoleLabel(CrewRole.Gunner));
+                gunnerProgression.level=7;gunnerProgression.stars=3;
+                var gunnerStats=new WeaponCombatStats();
+                float baseDamageBonus=gunnerStats.damageBonus;
+                settings.ApplyCrew(CrewRole.Gunner,gunnerStats);
+                Require(Mathf.Approximately(gunnerStats.damageBonus,baseDamageBonus+gunner.stats.damageBonus.AtLevel(7,3)),"Boss crew must use their own stats and stage progression.");
                 boss.CannonStats.damage+=123;Require(JsonUtility.ToJson(source.equipment.cannon)==weaponBefore,"Boss combat must not mutate shared player definitions.");
                 var accessory=AssetDatabase.LoadAssetAtPath<FrontendCatalog>(CanvasUISetup.CatalogPath).inventory.OfType<AccessoryDefinition>().First();
                 var template=UnityEngine.Object.Instantiate(source);template.accessory=accessory;template.secondAccessory=null;
@@ -48,7 +63,7 @@ namespace MegaTanks.Editor
                 if(accessory.bonusType==AccessoryBonusType.Accuracy)Require(testWeapon.accuracy==baseAccuracy+accessory.Bonus(5),"Accuracy accessory must modify weapon stats.");
                 Require(!ReferenceEquals(settings.Copy().accessory,settings.accessory),"Accessory progression must be copied.");
                 entity.gameObject.SetActive(false);UnityEngine.Object.Destroy(entity.gameObject);UnityEngine.Object.Destroy(template);
-                Debug.Log("BOSS_SHARED_SLOTS_AUDIT_OK: shared inventory links, typed inline slots, stage progression, accessory bonuses, runtime copies and no shared asset mutation.");
+                Debug.Log("BOSS_SHARED_SLOTS_AUDIT_OK: boss-only crew catalog, typed equipment slots, stage progression, accessory bonuses and runtime copies.");
             }
             catch(Exception e){Debug.LogException(e);result=1;}
             finally{saves?.Dispose();EditorSettings.enterPlayModeOptionsEnabled=false;EditorApplication.Exit(result);}

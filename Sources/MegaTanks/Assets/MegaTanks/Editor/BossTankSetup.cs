@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -9,6 +10,19 @@ namespace MegaTanks.Editor
     {
         public const string Folder = "Assets/MegaTanks/Data/Boss";
         public const string ProfilePath = Folder + "/BossTank.asset";
+        public const string CrewCatalogPath = Folder + "/Crew/BossCrewCatalog.asset";
+
+        internal static BossCrewStation[] DefaultCrew(int lineup)
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<CrewCatalog>(CrewCatalogPath);
+            if (catalog == null)
+                throw new System.InvalidOperationException("The boss crew catalog is missing.");
+            return System.Enum.GetValues(typeof(CrewRole)).Cast<CrewRole>().Select(role => new BossCrewStation
+            {
+                station = CrewDefinition.RoleLabel(role),
+                member = catalog.members.Where(member => member != null && member.role == role).ElementAt(lineup)
+            }).ToArray();
+        }
         static T Copy<T>(string source, string name) where T : Object
         {
             string target = Folder + "/" + name + ".asset";
@@ -26,7 +40,9 @@ namespace MegaTanks.Editor
             var profile = AssetDatabase.LoadAssetAtPath<BossTankProfile>(ProfilePath);
             if (profile == null)
             {
+                var crew = DefaultCrew(0);
                 profile = ScriptableObject.CreateInstance<BossTankProfile>();
+                profile.sharedSlotVersion = 1;
                 profile.tank = Copy<TankDefinition>("Assets/MegaTanks/Data/Tanks/PlayerTank.asset", "BossHull");
                 profile.tank.stats.maxHull = 300; EditorUtility.SetDirty(profile.tank);
                 profile.artworkPrefab = AssetDatabase.LoadAssetAtPath<TankArtwork>("Assets/MegaTanks/Prefabs/TankCutaway.prefab");
@@ -42,15 +58,7 @@ namespace MegaTanks.Editor
                 profile.equipment = loadout;
                 profile.armor = Copy<ArmorDefinition>("Assets/MegaTanks/Data/Armor/BasicArmor.asset", "BossArmor");
                 profile.armor.id = "boss-armor"; EditorUtility.SetDirty(profile.armor);
-                var catalog = AssetDatabase.LoadAssetAtPath<CrewCatalog>(CrewSetup.CatalogPath);
-                profile.crew = new BossCrewStation[catalog.stations.Length];
-                for (int i = 0; i < profile.crew.Length; i++)
-                {
-                    var member = Copy<CrewDefinition>(AssetDatabase.GetAssetPath(catalog.members[i]), "BossCrew" + i);
-                    member.id = "boss-crew-" + i; member.displayName = "Boss " + catalog.members[i].displayName;
-                    member.baseDamage = 0; EditorUtility.SetDirty(member);
-                    profile.crew[i] = new BossCrewStation { station = catalog.stations[i], member = member };
-                }
+                profile.crew = crew;
                 AssetDatabase.CreateAsset(profile, ProfilePath);
             }
             SharedBossSlotsSetup.Configure(profile);

@@ -346,6 +346,23 @@ MonoBehaviour:
   mortar: {fileID: 6654000136954197487}
   tracks: {fileID: 0}
   body: {fileID: 6055761057912560496}
+  bossCrewSeats:
+  - role: 0
+    position: {x: 0.6, y: 2.82, z: 0.01}
+    size: 1.08
+    sortingOrder: 17
+  - role: 1
+    position: {x: -0.91, y: 0.99, z: 0.01}
+    size: 1.03
+    sortingOrder: 17
+  - role: 2
+    position: {x: 0.29, y: 4.78, z: 0.01}
+    size: 1.08
+    sortingOrder: 17
+  - role: 3
+    position: {x: -0.98, y: 2.77, z: 0.01}
+    size: 1.1
+    sortingOrder: 17
   exhaustPuffs:
   - {fileID: 8779255607448189792}
   - {fileID: 7431769036248890654}

@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fb7123e62a298044b48e644c5b79c86, type: 3}
+  m_Name: Dash
+  m_EditorClassIdentifier:
+  id: boss.crew.dash
+  baseDamage: 0
+  displayName: Dash
+  rarity: 0
+  role: 1
+  specialty: Driver
+  description: Dash can hear a rough idle over the tracks.
+  portrait: {fileID: 21300000, guid: 167644cfef7c4b3db86adb9b812707da, type: 3}
+  equippedSprite: {fileID: 21300000, guid: 17043c95d83f4d0fb78e44f2aeb3d32f, type: 3}
+  stats:
+    accuracy:
+      value: 0
+      gain: 0
+    damageBonus:
+      value: 0
+      gain: 0
+    reloadSpeed:
+      value: 0
+      gain: 0
+    criticalChance:
+      value: 0
+      gain: 0
+    criticalDamage:
+      value: 0
+      gain: 0
+    hp:
+      value: 40
+      gain: 4
+    evasion:
+      value: 4
+      gain: 0.2
+    speed:
+      value: 0
+      gain: 0
+    damage:
+      value: 0
+      gain: 0
+    armor:
+      value: 0
+      gain: 0
+    armorPenetration:
+      value: 0
+      gain: 0
+    criticalChanceReduction:
+      value: 0
+      gain: 0
+    criticalDamageReduction:
+      value: 0
+      gain: 0
+    weaponRange:
+      value: 0
+      gain: 0
+    baseReloadTime:
+      value: 0
+      gain: 0
+    projectileSpeed:
+      value: 0
+      gain: 0
+    activationRange:
+      value: 0
+      gain: 0
+    healthRegeneration:
+      value: 0
+      gain: 0

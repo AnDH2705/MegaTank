@@ -37,8 +37,10 @@ namespace MegaTanks.Editor
             Directory.CreateDirectory(Folder); AssetDatabase.Refresh();
             if (AssetDatabase.LoadAssetAtPath<BossTankProfile>(TemplatePath) == null)
             {
+                var crew = BossTankSetup.DefaultCrew(1);
                 var profile = ScriptableObject.CreateInstance<BossTankProfile>();
                 profile.id = "HeavyBossTank";
+                profile.sharedSlotVersion = 1;
                 profile.tank = Copy<TankDefinition>(heavy, "HeavyBossHull", hull => { hull.id = "boss.heavy.hull"; hull.displayName = "Heavy Boss Hull"; });
                 profile.artworkPrefab = heavy.artworkPrefab;
                 profile.equipment = new BossEquipmentSlots();
@@ -47,14 +49,7 @@ namespace MegaTanks.Editor
                 profile.equipment.mortar = Copy<MortarDefinition>(source.equipment.mortar, "HeavyBossMortar", gun => { gun.id = "boss.heavy.mortar"; gun.displayName = "Heavy Boss Mortar"; });
                 profile.armor = Copy<ArmorDefinition>(source.armor, "HeavyBossArmor", armor => { armor.id = "boss.heavy.armor"; armor.displayName = "Heavy Boss Armor"; });
                 profile.secondArmor = Copy<ArmorDefinition>(source.armor, "HeavyBossSecondArmor", armor => { armor.id = "boss.heavy.second-armor"; armor.displayName = "Heavy Boss Second Armor"; });
-                profile.crew = new BossCrewStation[source.crew.Length];
-                for (int i = 0; i < source.crew.Length; i++)
-                {
-                    int station = i;
-                    var member = Copy<CrewDefinition>(source.crew[i].member, "HeavyBossCrew" + i,
-                        crew => { crew.id = "boss.heavy.crew." + station; crew.displayName = "Heavy Boss " + source.crew[station].member.displayName.Replace("Boss ", ""); });
-                    profile.crew[i] = new BossCrewStation { station = source.crew[i].station, member = member };
-                }
+                profile.crew = crew;
                 profile.score = source.score; profile.scraps = source.scraps; profile.healthBarColor = source.healthBarColor;
                 AssetDatabase.CreateAsset(profile, TemplatePath);
             }

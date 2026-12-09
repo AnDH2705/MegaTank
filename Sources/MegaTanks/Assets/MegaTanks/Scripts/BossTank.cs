@@ -115,6 +115,8 @@ namespace MegaTanks
             Vector3 artPosition = Artwork.transform.position;
             transform.position = bounds.center;
             Artwork.transform.position = artPosition;
+            // Crew follows the mirrored hull without changing the tank's collision or ground alignment.
+            Artwork.AddBossCrewArtwork(Settings);
             sprites = Artwork.GetComponentsInChildren<SpriteRenderer>();
             colors = new Color[sprites.Length];
             for (int i = 0; i < sprites.Length; i++) colors[i] = sprites[i].color;

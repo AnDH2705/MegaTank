@@ -91,6 +91,13 @@ namespace MegaTanks.Editor
                     smoke[i].transform.localScale=Vector3.one*.72f;smoke[i].Configure(frames,.04f,5);
                 }
                 var art=root.AddComponent<TankArtwork>();art.Configure(mg,cannon,body,smoke,integratedMountOffset:new Vector2(-.72f,.025f));art.BindMortar(mortarArt);
+                art.ConfigureBossCrewSeats(new[]
+                {
+                    new TankArtwork.BossCrewSeat(CrewRole.Gunner, new Vector3(.60f, 2.82f, .01f), 1.08f, 17),
+                    new TankArtwork.BossCrewSeat(CrewRole.Driver, new Vector3(-.91f, .99f, .01f), 1.03f, 17),
+                    new TankArtwork.BossCrewSeat(CrewRole.SubGunner, new Vector3(.29f, 4.78f, .01f), 1.08f, 17),
+                    new TankArtwork.BossCrewSeat(CrewRole.WeaponSpecialist, new Vector3(-.98f, 2.77f, .01f), 1.10f, 17)
+                });
                 MainWeaponSetup.BindHeavyMounts(art);
                 PrefabUtility.SaveAsPrefabAsset(root,PrefabPath);
             }

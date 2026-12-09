@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 106d96f15a6bd9e49be524c5659f64a7, type: 3}
+  m_Name: BossCrewCatalog
+  m_EditorClassIdentifier:
+  members:
+  - {fileID: 11400000, guid: 66763db4855645b1a32f1de97fe1e2ae, type: 2}
+  - {fileID: 11400000, guid: 922d8a80e8ee4071a35c06c32f6665d3, type: 2}
+  - {fileID: 11400000, guid: e049ee00bc6d4702bc72dc1ae608d39e, type: 2}
+  - {fileID: 11400000, guid: a6450ef47f0e40b0a8952c57f0c81d85, type: 2}
+  - {fileID: 11400000, guid: 7bf03a8480804dd4ad87b9a131699489, type: 2}
+  - {fileID: 11400000, guid: 434ad2adc0fc456c8de2b071a15ddf87, type: 2}
+  - {fileID: 11400000, guid: e25067269e88436caf1f214b20231681, type: 2}
+  - {fileID: 11400000, guid: 7fad4ce704cc498191e00923431add29, type: 2}
+  - {fileID: 11400000, guid: 40621d9dce06461dad739dc249b9516c, type: 2}
+  - {fileID: 11400000, guid: 35ffd7edda8346bebe5f32110186fc36, type: 2}
+  - {fileID: 11400000, guid: cc329fa57ebc4117ad1c342fce339d77, type: 2}
+  - {fileID: 11400000, guid: 411b6f360ca9443f8ae9028c95eee1b3, type: 2}
+  - {fileID: 11400000, guid: 2b855d0d03bd4bef928d3c288a4e2cb5, type: 2}
+  - {fileID: 11400000, guid: 2a22ac0375e044119fc3476149cf1de2, type: 2}
+  - {fileID: 11400000, guid: cb12ef00a6cf4d62a0f449f78c3d686c, type: 2}
+  stations:
+  - Gunner
+  - Driver
+  - Sub gunner
+  - Weapon specialist
+  - Commando

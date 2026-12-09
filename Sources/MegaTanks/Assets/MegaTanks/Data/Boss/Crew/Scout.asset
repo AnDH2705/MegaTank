@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fb7123e62a298044b48e644c5b79c86, type: 3}
+  m_Name: Scout
+  m_EditorClassIdentifier:
+  id: boss.crew.scout
+  baseDamage: 0
+  displayName: Scout
+  rarity: 2
+  role: 0
+  skillFamily: 6
+  specialty: Gunner
+  description: Scout spots a weak point before anyone else.
+  portrait: {fileID: 21300000, guid: ac23cc18c9f5450ca361d01c244dd3b7, type: 3}
+  equippedSprite: {fileID: 21300000, guid: 412ff31fd60249fe89b52df380c2b060, type: 3}
+  stats:
+    accuracy:
+      value: 12.5
+      gain: 0
+    damageBonus:
+      value: 25
+      gain: 0.125
+    reloadSpeed:
+      value: 6.25
+      gain: 0.3125
+    criticalChance:
+      value: 0
+      gain: 0
+    criticalDamage:
+      value: 0
+      gain: 0
+    hp:
+      value: 0
+      gain: 0
+    evasion:
+      value: 0
+      gain: 0
+    speed:
+      value: 0
+      gain: 0
+    damage:
+      value: 0
+      gain: 0
+    armor:
+      value: 0
+      gain: 0
+    armorPenetration:
+      value: 0
+      gain: 0
+    criticalChanceReduction:
+      value: 0
+      gain: 0
+    criticalDamageReduction:
+      value: 0
+      gain: 0
+    weaponRange:
+      value: 0
+      gain: 0
+    baseReloadTime:
+      value: 0
+      gain: 0
+    projectileSpeed:
+      value: 0
+      gain: 0
+    activationRange:
+      value: 0
+      gain: 0
+    healthRegeneration:
+      value: 0
+      gain: 0

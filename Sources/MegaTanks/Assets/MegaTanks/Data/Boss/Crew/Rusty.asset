@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fb7123e62a298044b48e644c5b79c86, type: 3}
+  m_Name: Rusty
+  m_EditorClassIdentifier:
+  id: boss.crew.rusty
+  baseDamage: 0
+  displayName: Rusty
+  rarity: 2
+  role: 3
+  skillFamily: 9
+  specialty: Weapon specialist
+  description: Rusty can judge a mortar arc by eye.
+  portrait: {fileID: 21300000, guid: 42db7bcdb7b24cf78e24ea0b93518886, type: 3}
+  equippedSprite: {fileID: 21300000, guid: 080a3689c8ba47df8ca5adf843cd7d3d, type: 3}
+  stats:
+    accuracy:
+      value: 0
+      gain: 0
+    damageBonus:
+      value: 25
+      gain: 0.125
+    reloadSpeed:
+      value: 12.5
+      gain: 0.125
+    criticalChance:
+      value: 0
+      gain: 0
+    criticalDamage:
+      value: 0
+      gain: 0
+    hp:
+      value: 0
+      gain: 0
+    evasion:
+      value: 0
+      gain: 0
+    speed:
+      value: 0
+      gain: 0
+    damage:
+      value: 0
+      gain: 0
+    armor:
+      value: 0
+      gain: 0
+    armorPenetration:
+      value: 0
+      gain: 0
+    criticalChanceReduction:
+      value: 0
+      gain: 0
+    criticalDamageReduction:
+      value: 0
+      gain: 0
+    weaponRange:
+      value: 0
+      gain: 0
+    baseReloadTime:
+      value: 0
+      gain: 0
+    projectileSpeed:
+      value: 0
+      gain: 0
+    activationRange:
+      value: 0
+      gain: 0
+    healthRegeneration:
+      value: 0
+      gain: 0
