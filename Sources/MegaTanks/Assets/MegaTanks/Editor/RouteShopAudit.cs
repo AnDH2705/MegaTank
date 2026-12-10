@@ -17,6 +17,38 @@ namespace MegaTanks.Editor
         static double deadline;
         static StageDefinition stage;
         static void Require(bool value, string message) { if (!value) throw new Exception(message); }
+        static void RefreshShop(BattleGame game)
+            => typeof(CanvasGameUI).GetMethod("Refresh", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(game.UI, null);
+        static void CheckServiceAvailability(BattleGame game)
+        {
+            var rewards = game.Rewards;
+            var shop = game.UI.GetComponent<UICanvasLayout>().View(UIScreen.Shop);
+            typeof(BattleGame).GetProperty(nameof(BattleGame.Hull)).SetValue(game, game.MaxHull);
+            game.MachineGun.Resupply(1); game.MainGun.Resupply(1); game.Mortar.Resupply(1);
+            RefreshShop(game);
+            int scraps = rewards.Scraps;
+            Require(!shop.Get<Button>("Card 0/Action").interactable && !shop.Get<Button>("Card 1/Action").interactable,
+                "Full hull and ammo disable shop service buttons even with enough scraps.");
+            Require(!rewards.Buy(0) && !rewards.Buy(1) && rewards.Scraps == scraps && !rewards.Offers[0].purchased && !rewards.Offers[1].purchased,
+                "No-benefit purchases leave scraps and stock untouched.");
+            typeof(BattleGame).GetProperty(nameof(BattleGame.Hull)).SetValue(game, game.MaxHull - .5f);
+            RefreshShop(game);
+            Require(shop.Get<Button>("Card 0/Action").interactable && !shop.Get<Button>("Card 1/Action").interactable,
+                "Even fractional missing HP enables only repair.");
+            foreach (var gun in new[] { game.MachineGun, game.MainGun })
+            {
+                Require(gun.TryConsumeRound(), "Service test needs one round to consume.");
+                RefreshShop(game);
+                Require(shop.Get<Button>("Card 1/Action").interactable && rewards.CanBuy(1), "A single depleted weapon enables resupply.");
+                gun.Resupply(1);
+            }
+            typeof(MortarWeapon).GetProperty(nameof(MortarWeapon.Ammo)).SetValue(game.Mortar, game.Mortar.ReserveCapacity - 1);
+            RefreshShop(game);
+            Require(shop.Get<Button>("Card 1/Action").interactable && rewards.CanBuy(1), "Missing mortar ammo alone enables resupply.");
+            game.Mortar.Resupply(1);
+            RefreshShop(game);
+            Require(!shop.Get<Button>("Card 1/Action").interactable, "Refilling ammo disables resupply without reopening the shop.");
+        }
         public static void Run()
         {
             var definition = ScriptableObject.CreateInstance<StageDefinition>();
@@ -102,10 +134,17 @@ namespace MegaTanks.Editor
                     Require(game.UI.GetComponent<UICanvasLayout>().View(UIScreen.Shop).gameObject.activeInHierarchy, "Prefab shop visible.");
                     Require(!game.Rewards.Buy(0), "Insufficient scraps blocks purchase.");
                     game.Rewards.AddScraps(100000);
+                    CheckServiceAvailability(game);
                     for (int i = 0; i < offers.Length; i++)
                     {
+                        if (offers[i].card.effect == CardEffect.Repair)
+                            typeof(BattleGame).GetProperty(nameof(BattleGame.Hull)).SetValue(game, game.MaxHull - .5f);
+                        if (offers[i].card.effect == CardEffect.Resupply) game.MachineGun.TryConsumeRound();
                         int before = game.Rewards.Scraps;
                         Require(game.Rewards.Buy(i) && game.Rewards.Scraps == before - offers[i].card.price && !game.Rewards.Buy(i), "Purchases spend exact price once.");
+                        RefreshShop(game);
+                        Require(!game.UI.GetComponent<UICanvasLayout>().View(UIScreen.Shop).Get<Button>("Card " + i + "/Action").interactable,
+                            "Purchased cards remain disabled.");
                     }
                     game.Rewards.LeaveShop();
                     Require(game.Stage.Mode == StageMode.Advancing && game.Stage.Current.completed && !game.Rewards.IsOpen, "Leaving the shop starts travel.");

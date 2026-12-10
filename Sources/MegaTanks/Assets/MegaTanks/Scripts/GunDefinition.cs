@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MegaTanks
 {
-    public enum GunFireMode { Ballistic, TwinAutocannon, Tesla }
+    public enum GunFireMode { Ballistic, TwinAutocannon, Tesla, QuadAA, Flak88 }
     [Serializable]
     public sealed class GunStats : WeaponCombatStats
     {
@@ -20,6 +20,12 @@ namespace MegaTanks
         public bool heavyProjectile;
         [Header("Main weapon behavior")]
         public GunFireMode fireMode;
+        [Header("Flak 88")]
+        [Min(0)] public float flakProximityRadius = .75f;
+        [Min(0)] public float flakFullDamageRadius = 2.5f;
+        [Min(0)] public float flakHalfDamageRadius = 4;
+        [Range(0, 100), Tooltip("Additional armor penetration applied only to ground direct hits.")] public float flakGroundPenetration = 70;
+        [Min(0)] public float flakAirDamageMultiplier = 1;
         [Min(0), Tooltip("Additional Tesla targets after the primary hit.")] public int chainTargets = 3;
         [Min(0)] public float chainRange = 3;
         [Range(0, 1)] public float chainDamageMultiplier = .65f;
@@ -40,6 +46,8 @@ namespace MegaTanks
         public GunStats stats = new GunStats();
         [Tooltip("Optional replacement artwork for this weapon's tank mount.")]
         public GunArtwork artworkPrefab;
-        public override EquipmentType Type => stats.homingMissile ? EquipmentType.Mortar : stats.heavyProjectile ? EquipmentType.Cannon : EquipmentType.MachineGun;
+        public override EquipmentType Type => stats.homingMissile ? EquipmentType.Mortar
+            : stats.fireMode == GunFireMode.QuadAA || stats.fireMode == GunFireMode.Flak88 ? EquipmentType.MachineGun
+            : stats.heavyProjectile ? EquipmentType.Cannon : EquipmentType.MachineGun;
     }
 }

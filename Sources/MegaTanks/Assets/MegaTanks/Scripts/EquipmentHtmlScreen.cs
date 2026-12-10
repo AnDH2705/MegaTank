@@ -195,9 +195,11 @@ namespace MegaTanks
             if (Selected is GunDefinition main && main.stats.fireMode != GunFireMode.Ballistic)
             {
                 var stats = (GunStats)game.PreviewWeaponStats(main);
-                string behavior = stats.fireMode == GunFireMode.TwinAutocannon
+                string behavior = stats.fireMode == GunFireMode.TwinAutocannon || stats.fireMode == GunFireMode.QuadAA
                     ? stats.salvoSize + " alternating shells, " + stats.shotDelay.ToString("0.##") + "s apart; one ammo per shell."
                     : "Chains to " + stats.chainTargets + " additional enemies within " + stats.chainRange.ToString("0.#") + " units per jump, retaining " + (stats.chainDamageMultiplier * 100).ToString("0") + "% damage each jump. Every " + stats.overloadHits + " consecutive hits on the same target adds " + (stats.overloadDamageMultiplier * 100).ToString("0") + "% overload damage.";
+                if (stats.fireMode == GunFireMode.Flak88)
+                    behavior = "Aircraft first. Proximity airburst deals full damage within " + stats.flakFullDamageRadius.ToString("0.#") + " units and half damage within " + stats.flakHalfDamageRadius.ToString("0.#") + ". Flyers only. Ground direct hits gain " + stats.flakGroundPenetration.ToString("0") + " percentage points of armor penetration. One shell per shot.";
                 description = behavior + "\n\n" + description;
             }
             box.Find("Text").GetComponent<Text>().text=title+"\n"+status+"\n"+description;

@@ -11,7 +11,7 @@ namespace MegaTanks
         CombatHudPresentation hudPresentation;
         Text mortarTitle;
         (bool deployed, StageMode mode, bool? paid, bool paused, bool defeated, IntermissionMode rewards,
-            int scraps, int? node, bool freeClaimed, bool paidPurchased, CardOffer[] offers, int purchases)? screenState;
+            int scraps, int? node, bool freeClaimed, bool paidPurchased, CardOffer[] offers, int purchases, int buyableOffers)? screenState;
         (int round, int rounds, int level, int enemies)? roundDisplay;
         (StageMode mode, string camp, bool rewards, string message, StageNodeType? encounter, int wave, int waves)? encounterDisplay;
         int? displayedScore, displayedScraps;
@@ -102,10 +102,13 @@ namespace MegaTanks
             var offers=game.Rewards.Offers;
             int purchases=0;
             if(game.Rewards.IsOpen)foreach(var offer in offers)if(offer.purchased)purchases++;
+            int buyableOffers=0;
+            if(game.Rewards.Mode==IntermissionMode.Shop)
+                for(int i=0;i<offers.Length;i++)if(game.Rewards.CanBuy(i))buyableOffers|=1<<i;
             var state=game.Deployed
                 ? (true,stage.Mode,game.StageRewards.LastReceipt?.paid,game.Paused,game.Hull<=0,game.Rewards.Mode,
                     game.Rewards.IsOpen||stage.Mode==StageMode.Service||stage.Mode==StageMode.Map ? game.Rewards.Scraps : 0,
-                    stage.Current?.id,stage.FreeClaimed,stage.PaidPurchased,offers,purchases)
+                    stage.Current?.id,stage.FreeClaimed,stage.PaidPurchased,offers,purchases,buyableOffers)
                 : default;
             if(screenState==state)return;screenState=state;foreach(var s in encounterScreens)View(s).gameObject.SetActive(false);
             if(campCards!=null)campCards.gameObject.SetActive(false);
@@ -152,7 +155,7 @@ namespace MegaTanks
                 for (int i = 0; i < 3; i++) Active(v, "Card " + i, offers.Length == 1 ? i == 1 : i < offers.Length);
             for(int i=0;i<offers.Length;i++)
             {
-                int index=i;var offer=offers[i];BindCard(v,"Card "+(offers.Length == 1 ? 1 : i),offer.card,offer.purchased?"PURCHASED":shop?"BUY / "+offer.card.price+" SCRAPS":offers.Length == 1 ? "TAKE UPGRADE" : "TAKE CARD",()=>{if(shop)game.Rewards.Buy(index);else game.Rewards.ChooseReward(index);},!offer.purchased&&(!shop||game.Rewards.Scraps>=offer.card.price));
+                int index=i;var offer=offers[i];BindCard(v,"Card "+(offers.Length == 1 ? 1 : i),offer.card,offer.purchased?"PURCHASED":shop?"BUY / "+offer.card.price+" SCRAPS":offers.Length == 1 ? "TAKE UPGRADE" : "TAKE CARD",()=>{if(shop)game.Rewards.Buy(index);else game.Rewards.ChooseReward(index);},!offer.purchased&&(!shop||game.Rewards.CanBuy(index)));
             }
             if(shop)Click(v,"Leave Shop",()=>game.Rewards.LeaveShop());
         }

@@ -4,6 +4,20 @@ namespace MegaTanks
 {
     public sealed class TankArtwork : MonoBehaviour
     {
+        [SerializeField] TankPaintPalette paintPalette;
+        public TankPaintPalette PaintPalette => paintPalette;
+        public void SetPaintPalette(TankPaintPalette palette)
+        {
+            paintPalette = palette;
+            foreach (var paint in GetComponentsInChildren<WeaponPaintMask>(true))
+                if (paint.enabled) paint.Apply();
+        }
+        void OnValidate()
+        {
+            foreach (var paint in GetComponentsInChildren<WeaponPaintMask>(true))
+                if (paint.isActiveAndEnabled) paint.Apply();
+        }
+
         [SerializeField] GunArtwork machineGun;
         [SerializeField] GunArtwork mainGun;
         [SerializeField] SpriteRenderer stockMainGunMantlet;
@@ -92,6 +106,9 @@ namespace MegaTanks
         public void EquipMachineGunVisual(GunDefinition definition)
         {
             var prefab = definition != null ? definition.artworkPrefab : null;
+            bool showStock = prefab == null || !prefab.IncludesMachineGunReceiver;
+            foreach (var part in GetComponentsInChildren<SpriteRenderer>(true))
+                if (part.name == "33_roof_gun_mount" || part.name == "34_roof_gun_grips" || part.name == "35_roof_gun_receiver") part.enabled = showStock;
             if (prefab == machineGunVisualPrefab) return;
             machineGun.ResetVisual();
             // Keep the mount and its AutoTurret alive while hiding the original artwork.

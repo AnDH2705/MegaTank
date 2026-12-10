@@ -114,6 +114,7 @@ namespace MegaTanks.Editor
             var image = game.UI.CaptureEquipmentTank(game.TankProfile);
             Directory.CreateDirectory(Output); File.WriteAllBytes(Output + weapon.name + "-" + game.TankProfile.id + ".png", image.EncodeToPNG()); Object.Destroy(image);
             game.UI.ClosePopup();
+            if (weapon == twin) TwinAutocannonArtSetup.CaptureEquippedTank(game.Artwork,Output + "TwinRoot-" + game.TankProfile.id);
         }
         static void Live()
         {

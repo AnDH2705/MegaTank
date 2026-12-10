@@ -322,6 +322,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c033d31f8999f14f8176991bf7b0edb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  paintPalette: {fileID: 11400000, guid: 48e36b7fdd2abd248a1008ca569b859c, type: 2}
   machineGun: {fileID: 7223198002552967220}
   mainGun: {fileID: 4968653062350642575}
   stockMainGunMantlet: {fileID: 0}
@@ -1044,6 +1045,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7187168976352285903}
   - component: {fileID: 3820394313411565106}
+  - component: {fileID: 7666326719862616401}
   m_Layer: 0
   m_Name: 09_mortar_barrel
   m_TagString: Untagged
@@ -1087,7 +1089,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1267,6 +1269,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6172321478301072799}
   - component: {fileID: 1505781230854581545}
+  - component: {fileID: 308782636966723146}
   m_Layer: 0
   m_Name: 08_roof_machine_gun
   m_TagString: Untagged
@@ -1310,7 +1313,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1839,3 +1842,35 @@ Transform:
   - {fileID: 2502549359753882379}
   m_Father: {fileID: 1035357390413913390}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &308782636966723146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6498108657970748749}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91348c1e101cef84b805319ea5a578d3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  mask: {fileID: 2800000, guid: 5393de18fa432854f9f1541594f9e46d, type: 3}
+  paintMaterial: {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
+  unpaintedMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  shadeRange: {x: 0.025, y: 0.65}
+--- !u!114 &7666326719862616401
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4479793746799922389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91348c1e101cef84b805319ea5a578d3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  mask: {fileID: 2800000, guid: 0b3032395d989e64e85662d82d1a2c4c, type: 3}
+  paintMaterial: {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
+  unpaintedMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  shadeRange: {x: 0.025, y: 0.65}

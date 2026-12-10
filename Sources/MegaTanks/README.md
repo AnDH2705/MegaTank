@@ -1,5 +1,17 @@
 # MegaTanks
 
+## Weapon paint masks
+
+The standard cannon and both tanks' MG receivers use explicit black/white paint masks under `Assets/MegaTanks/Art/Weapons/Paint`. The entire standard cannon, including its collar and rim, inherits the owning `TankArtwork`'s **Paint Palette**. MG masks cover the complete painted housing; no green/blue trim is deliberately retained. Metal MG barrels and fittings outside the housing, other equipment and inventory icons keep their original art. The handmade heavy-tank cannon is exclusive to the heavy tank and always keeps its original blue artwork; it has no paint-mask component. Masks match the complete source texture dimensions and UVs; keep these sprites out of sprite atlases.
+
+Both stock mortar tubes also inherit the tank palette. Their brass muzzle rims, medium-tank barrel fasteners, and separate metal support sprites retain their source artwork. The two mortar masks have `Medium_` and `Heavy_` prefixes because their artwork and muzzle boundaries differ. `Checks/WeaponPaint/MortarPreview.png` compares original, green, blue, and red with the medium mortar above the heavy mortar.
+
+The approved palettes are bound to the playable tank prefabs and apply in the world and Garage tank previews. Portrait creation and equipment refresh freeze animation/gameplay while retaining the paint components, so switching hulls or restoring stock weapons keeps the same colors in both views. The isolated live check `MegaTanks.Editor.WeaponPaintLiveAudit.Run` verifies these transitions, battle entry and returning Home in a copy with Product Name `MegaTanks-PaintValidation`; results and in-game captures are written to `Checks/WeaponPaintLive`.
+
+Green and Blue palettes are assigned to the medium and heavy tank prefabs. A Red palette is supplied for preview/future use. To change a tank, assign its Paint Palette in the Inspector; at runtime call `TankArtwork.SetPaintPalette(palette)`. Clearing the palette restores the original material. The mask component can also be disabled to restore the original art.
+
+Edit the individual `_Mask.png` files to choose exactly which regions inherit paint; no hue detection is used. White recolors, black preserves the source, and grey feathers an edge. `MegaTanks > Art > Install Weapon Paint Masks` installs missing assets and preserves existing masks/palette tuning. `MegaTanks > Art > Regenerate Weapon Paint Masks` replaces the five masks with their authored painted-surface coverage. `MegaTanks > Validate Weapon Paint Masks` renders original/green/blue/red samples, checks protected pixels/transparency, and verifies the heavy cannon stays blue for every palette; evidence is written to `Checks/WeaponPaint`.
+
 ## Canvas UI and front-end flow
 
 ### Decision clarity improvements
@@ -377,6 +389,8 @@ The counters and cost icons are authored in their existing screen prefabs. `Mega
 
 ## Stage completion rewards
 
+Returning Home after any stage victory selects and saves the next stage in the catalog, including regular Stage 4 → Stage 5. The final stage stays selected. Play Again replays the completed stage, and defeat or leaving an unfinished run preserves its selection. `StageSelectionAudit.Run` covers victory/Home, saved selection, next Play, repeated Home, replay, defeat/abort and the final-stage boundary.
+
 First clears also award account XP according to `100 + 10 × (stage number − 1)`. An account starts at Level 1, and advancing from its current level costs `100 + 25 × (current level − 1)` XP. Excess XP carries into the next level. Victory shows the first-clear XP and account progress. Home shows the account level. Existing first-clear records retain their eligibility status, and XP from new first clears saves alongside the clear history even when currency payment is deferred.
 
 Stages now award persistent currencies automatically when the final boss is defeated. Every successful clear gives `100 + (stageNumber - 1) * 10` Parts and the same amount of Pet Food. The first clear additionally gives `500 + (stageNumber - 1) * 50` Parts, the same amount of Pet Food, and 100 Gems. The first clear receives both reward types.
@@ -551,3 +565,17 @@ Tune `Assets/MegaTanks/Data/Weapons/TwinAutocannon.asset` and `TeslaCannon.asset
 For direct testing, **MegaTanks > Playtesting > Grant Twin Autocannon And Tesla Cannon** acquires both without spending currency, changing levels/stars or bypassing weapon-slot progression. Normal acquisition is also supported through Equipment Supply or 20 matching fragments.
 
 **MegaTanks > Validate Epic And Legendary Main Weapons** checks both tank mounts, Garage equip/save/reload, original cannon restoration, twin burst timing/ammo/collision damage, Tesla chain falloff and limits, overload/reset behavior, pause/resupply, rank upgrades, supply pools and immutable definition data. Run it in an isolated Unity batch project. Evidence and the initial nominal DPS comparison are under `Checks/MainWeapons`. These are starting balance values for playtesting.
+
+## Epic and Legendary MG-slot anti-air weapons
+
+**Quad AA Gun (Epic)** and **Flak 88 (Legendary)** equip through **Garage > MG** on both hulls, retaining the main cannon and mortar slots. Both prefer flying targets and fall back to ground targets. Existing Sub Gunner, saved loadouts, damage cards, upgrades, reload/accuracy bonuses, ammo and resupply systems apply. Both weapons also appear in Equipment Supply at their respective rarities.
+
+- Quad AA copies the MG's per-round stats and multiplies its burst count by four: initially 12 rounds at 6 damage each, 0.1-second shot spacing, 1.25-second Base Reload Time, 7-unit range and 120% accuracy. Four distinct barrels fire in sequence with independent recoil. Reserves are increased from 150 to 600 to support the heavier bursts. Each round consumes one ammo; an incomplete burst resumes after resupply. Rank 5 adds 20 accuracy points; rank 10 adds 20 reload-speed points; rank 15 adds four paid rounds per burst.
+- Flak 88 copies the main cannon's single-shot cadence and damage: initially 50 damage, 4-second Base Reload Time (2 seconds at default 100% Reload Speed), 50 shells and 10-unit range. It remains an MG-slot weapon despite its heavy projectile. A swept 0.75-unit proximity fuse detonates near aircraft: the primary is hit once, and other flyers take full damage within 2.5 units or half damage within 4 units. Airbursts exclude ground units. A direct ground hit instead gains 70 armor-penetration points, capped at 100% together with other bonuses, and causes no splash. A nearer ground vehicle can intercept a shell before its airburst. Rank 5 adds 15 ground-penetration points; rank 10 increases both airburst radii by 25%; rank 15 increases airborne blast damage by 25%.
+
+Tune `Assets/MegaTanks/Data/Weapons/QuadAAGun.asset` and `Flak88.asset` independently. **MegaTanks > Configure Quad AA Gun And Flak 88** restores missing definitions, mounts and icons without resetting existing tuning. The mounts and transparent icons reuse the supplied gun artwork, assembled by `AAWeaponSetup`, with a code-authored long Flak barrel and muzzle brake. Icons live under `Art/Weapons/AAVariants` and mounts under `Prefabs/Weapons`.
+
+Quad AA uses the approved side-view generated artwork in Art/Weapons/QuadAAReference/QuadAASideViewGenerated.png. **MegaTanks > Art > Rebuild Reference Quad AA Gun** rebuilds the prefab and icon from non-destructive Unity sprite rectangles, retaining four independently recoiling barrels and aligned muzzle sockets. It hides the stock MG receiver when equipped and restores it for other MGs. Assembly/icon exports are in Art/Weapons/QuadAAReference; provenance, generation prompt, validation results and tank previews are in Checks/QuadAAArt/SideViewGeneration.md. Gameplay values and saved weapon identity are preserved.
+
+**MegaTanks > Playtesting > Grant Quad AA Gun And Flak 88** acquires both without spending currency, changing levels/stars or bypassing slot progression. **MegaTanks > Validate Quad AA Gun And Flak 88** checks both tank mounts, native Garage equip/persistence, real turret firing, twelve-round bursts, timing/ammo, airburst geometry and exclusions, ground penetration, blockers, pause, range, lethal primary hits, pooled-state reset and supply pools. Run in an isolated Unity batch project with **Product Name = MegaTanks-AAValidation**; the audit enforces this separate PlayerPrefs location. Evidence is saved under `Checks/AAWeapons`. Initial values are intended for balance playtesting.
+

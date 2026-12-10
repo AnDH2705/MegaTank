@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace MegaTanks
 {
-    public enum WeaponSkillFamily { None, Cannon, MachineGun, Mortar, Gatling, AntiTankMissile, AntiAirMissile, TwinAutocannon, Tesla }
+    public enum WeaponSkillFamily { None, Cannon, MachineGun, Mortar, Gatling, AntiTankMissile, AntiAirMissile, TwinAutocannon, Tesla, QuadAA, Flak88 }
 
     // Snapshot of MegaTankData / WeaponsSkills, 2026-12-01. Rank is the saved star rank.
     public static class WeaponSkills
@@ -17,6 +17,19 @@ namespace MegaTanks
             var gun = stats as GunStats;
             switch (weapon.skillFamily)
             {
+                case WeaponSkillFamily.QuadAA:
+                    stats.accuracy += 20;
+                    if (tier >= 2) stats.reloadSpeed += 20;
+                    if (tier >= 3 && gun != null) gun.salvoSize += 4;
+                    break;
+                case WeaponSkillFamily.Flak88:
+                    if (gun != null)
+                    {
+                        gun.flakGroundPenetration = Mathf.Min(100, gun.flakGroundPenetration + 15);
+                        if (tier >= 2) { gun.flakFullDamageRadius *= 1.25f; gun.flakHalfDamageRadius *= 1.25f; }
+                        if (tier >= 3) gun.flakAirDamageMultiplier *= 1.25f;
+                    }
+                    break;
                 case WeaponSkillFamily.TwinAutocannon:
                     stats.armorPenetration += 10;
                     if (tier >= 2) stats.criticalChance += 15;
@@ -56,6 +69,8 @@ namespace MegaTanks
             string[] descriptions;
             switch (family)
             {
+                case WeaponSkillFamily.QuadAA: descriptions = new[]{"Increase accuracy by 20 percentage points.", "Increase reload speed by 20 percentage points.", "Fire 4 additional rounds per burst. Each round consumes ammo."}; break;
+                case WeaponSkillFamily.Flak88: descriptions = new[]{"Increase ground-hit armor penetration by 15 percentage points, capped at 100% with other bonuses.", "Increase full and half airburst damage radii by 25%.", "Increase damage against all airborne blast targets by 25%. Ground damage is unchanged."}; break;
                 case WeaponSkillFamily.TwinAutocannon: descriptions = new[]{"Increase armor penetration by 10 percentage points.", "+15 percentage points critical chance.", "Fire 2 additional alternating shells per salvo. Each shell consumes ammo."}; break;
                 case WeaponSkillFamily.Tesla: descriptions = new[]{"Lightning can chain to 1 additional enemy.", "Increase lightning jump range by 25%.", "Overload requires 1 fewer consecutive primary hit, with a minimum of 2."}; break;
                 case WeaponSkillFamily.Cannon: descriptions = new[]{"Increase armor penetration by 10%.", "+25% critical chance and +100% critical damage.", "25% chance to fire another shot immediately without using ammo."}; break;

@@ -31,6 +31,7 @@ namespace MegaTanks.Editor
                 EditorUtility.SetDirty(item);
             }
             InstallHeavyMounts(twin, tesla);
+            TwinAutocannonArtSetup.Install();
             var catalog = AssetDatabase.LoadAssetAtPath<FrontendCatalog>(CanvasUISetup.CatalogPath);
             catalog.inventory = (catalog.inventory ?? Array.Empty<EquipmentDefinition>()).Concat(new EquipmentDefinition[] { twin, tesla }).Distinct().ToArray();
             EditorUtility.SetDirty(catalog);
@@ -153,6 +154,7 @@ namespace MegaTanks.Editor
                     gun.ConfigureSecondBarrel(null, lower, lowerFlash);
                 }
                 string path = "Assets/MegaTanks/Prefabs/Weapons/" + assetName + ".prefab";
+                if (twin) TwinAutocannonArtSetup.SeparateMantlet(root,heavy);
                 return PrefabUtility.SaveAsPrefabAsset(root, path).GetComponent<GunArtwork>();
             }
             finally { Object.DestroyImmediate(root); }

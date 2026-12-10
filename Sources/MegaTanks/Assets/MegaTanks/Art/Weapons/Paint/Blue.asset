@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c822a388cc095b468354c6885f98cdd, type: 3}
+  m_Name: Blue
+  m_EditorClassIdentifier: 
+  shadow: {r: 0.005, g: 0.025, b: 0.17, a: 1}
+  midtone: {r: 0.015, g: 0.32, b: 0.83, a: 1}
+  highlight: {r: 0.48, g: 0.96, b: 1, a: 1}

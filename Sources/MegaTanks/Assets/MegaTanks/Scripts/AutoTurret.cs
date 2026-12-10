@@ -137,7 +137,7 @@ namespace MegaTanks
                 return;
             }
             if (!game.Running) return;
-            artwork.SelectBarrel(stats.fireMode == GunFireMode.TwinAutocannon ? BattleBulletsFired : 0);
+            artwork.SelectBarrel(stats.fireMode == GunFireMode.TwinAutocannon || stats.fireMode == GunFireMode.QuadAA ? BattleBulletsFired : 0);
             // Compensate for gravity and enemy movement from the rotating artwork's actual muzzle.
             if (stats.homingMissile) artwork.Aim(Vector2.up);
             else if (stats.fireMode == GunFireMode.Tesla) artwork.Aim((Vector2)(Target.transform.position - artwork.Muzzle.position));
@@ -201,6 +201,7 @@ namespace MegaTanks
             else shell.Initialize(origin, direction, projectileSpeed, stats.damage, tracer ? Color.yellow : shotColor, stats.heavyProjectile, shotRange, projectileGravity,
                 ProjectileTeam.Player, stats.projectileSprite, stats.projectileWidth, false, stats);
             if(shotRange>range)shell.LimitGroundHitRange(range);
+            if (stats.fireMode == GunFireMode.Flak88) shell.ConfigureFlak88(stats);
             shell.ConfigureWeaponSkills(Definition != null ? Definition.skillFamily : WeaponSkillFamily.None, SkillTier, tracer);
             if(TankSkillSource)
             {

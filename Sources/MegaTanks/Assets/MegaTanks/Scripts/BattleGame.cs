@@ -737,7 +737,7 @@ namespace MegaTanks
 
         public void ReturnHome()
         {
-            var completedIntroduction = Stage.Mode == StageMode.Victory && Stage.Definition.playerOnboarding
+            var completedStage = Stage.Mode == StageMode.Victory
                 ? Stage.Definition : null;
             deployed = false; paused = false; Time.timeScale = 1;
             ResetRankSkills(true);
@@ -749,7 +749,7 @@ namespace MegaTanks
             tankVelocity = Vector2.zero;
             Artwork.transform.position=tankStartPosition;Artwork.ResetVisual();
             CameraPan.ResetToSpawn(tankStartPosition.x,tankStartPosition.x+EnemySpawnDirection*enemySpawnDistance);FitCamera();
-            if (completedIntroduction != null) UI.SelectStageAfterIntroduction(completedIntroduction);
+            if (completedStage != null) UI.SelectStageAfterVictory(completedStage);
             ShowPendingHomeUpgrade();
         }
         public void SelectStage(StageDefinition definition)

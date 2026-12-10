@@ -90,7 +90,7 @@ namespace MegaTanks
             lastSafe=safe;lastSize=new Vector2(Screen.width,Screen.height);
         }
         public void ChangeStage(int delta){int count=game.Frontend?.stages?.Length??1;stageIndex=Mathf.Clamp(stageIndex+delta,0,Mathf.Max(0,count-1));RefreshStage();}
-        internal void SelectStageAfterIntroduction(StageDefinition completed)
+        internal void SelectStageAfterVictory(StageDefinition completed)
         {
             var stages = game.Frontend?.stages;
             if (stages == null || stages.Length == 0) return;
@@ -218,7 +218,8 @@ namespace MegaTanks
                 game.Equipment.IsSlotOpen(EquipmentType.Cannon) && game.Unlocks.IsUnlocked(game.Equipment.Cannon),
                 game.Equipment.IsSlotOpen(EquipmentType.MachineGun) && game.Unlocks.IsUnlocked(game.Equipment.MachineGun),
                 game.Equipment.IsSlotOpen(EquipmentType.Mortar) && game.Unlocks.IsUnlocked(game.Equipment.MortarSlot));
-            portraitTank.GetComponent<TankArtwork>().ResetVisual();foreach(var b in portraitTank.GetComponentsInChildren<MonoBehaviour>(true))b.enabled=false;
+            portraitTank.GetComponent<TankArtwork>().ResetVisual();
+            FreezePortraitBehaviours();
             // Prepare hidden weapon parts too, so swapping equipment preserves portrait visibility.
             foreach(var t in portraitTank.GetComponentsInChildren<Transform>(true))t.gameObject.layer=30;
             FramePortrait();portraitCamera.Render();
@@ -243,8 +244,15 @@ namespace MegaTanks
                 game.Equipment.IsSlotOpen(EquipmentType.Cannon) && game.Unlocks.IsUnlocked(game.Equipment.Cannon),
                 game.Equipment.IsSlotOpen(EquipmentType.MachineGun) && game.Unlocks.IsUnlocked(game.Equipment.MachineGun),
                 game.Equipment.IsSlotOpen(EquipmentType.Mortar) && game.Unlocks.IsUnlocked(game.Equipment.MortarSlot));
-            foreach(var behaviour in portraitTank.GetComponentsInChildren<MonoBehaviour>(true))behaviour.enabled=false;
+            FreezePortraitBehaviours();
             FramePortrait();portraitCamera.Render();
+        }
+        void FreezePortraitBehaviours()
+        {
+            // Freeze animations and gameplay while retaining the static paint bindings.
+            // Disabling WeaponPaintMask intentionally restores the unpainted material.
+            foreach(var behaviour in portraitTank.GetComponentsInChildren<MonoBehaviour>(true))
+                if(!(behaviour is WeaponPaintMask))behaviour.enabled=false;
         }
         void OnDestroy(){if(game!=null&&game.Progression!=null){game.Progression.Changed-=RefreshProgressionViews;game.Wallet.Changed-=RefreshUpgradeControls;}if(game!=null&&game.Wallet!=null)game.Wallet.Changed-=RefreshCurrencies;if(portraitTank!=null)Destroy(portraitTank);if(portraitCamera!=null)Destroy(portraitCamera.gameObject);if(portrait!=null){portrait.Release();Destroy(portrait);}}
     }

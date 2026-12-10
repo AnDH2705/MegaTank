@@ -121,8 +121,10 @@ namespace MegaTanks.Editor
                         StageProgressionAudit.DisableWeapons(game);game.Rewards.OpenForWave(5);Refresh(ui);
                         var shop=layout.View(UIScreen.Shop);foreach(int i in Enumerable.Range(0,game.Rewards.Offers.Length))FitText(shop.Get<Text>("Card "+i+"/Effect"));Shot("ShopPreviews");break;
                     case 7:
-                        game.Rewards.AddScraps(10000);Require(game.Rewards.Buy(0),"Shop purchase");Refresh(ui);
-                        Require(layout.View(UIScreen.Shop).Get<Text>("Card 0/Effect").text.EndsWith("APPLIED"),"Purchased cards must show applied rather than another prospective gain");
+                        game.Rewards.AddScraps(10000);
+                        int purchase=Enumerable.Range(0,game.Rewards.Offers.Length).First(game.Rewards.CanBuy);
+                        Require(game.Rewards.Buy(purchase),"Shop purchase");Refresh(ui);
+                        Require(layout.View(UIScreen.Shop).Get<Text>("Card "+purchase+"/Effect").text.EndsWith("APPLIED"),"Purchased cards must show applied rather than another prospective gain");
                         game.Rewards.LeaveShop();StageProgressionAudit.ClearWave(game,resolveCamp:false);
                         StageProgressionAudit.OpenCampRewards(game,TentType.Resupply);Refresh(ui);
                         var service=ui.GetComponentsInChildren<UIView>().First(view=>view.name=="Camp Event");

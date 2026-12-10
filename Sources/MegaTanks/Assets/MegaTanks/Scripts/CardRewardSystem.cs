@@ -106,11 +106,31 @@ namespace MegaTanks
             return true;
         }
 
-        public bool Buy(int index)
+        public bool CanBuy(int index)
         {
             if (Mode != IntermissionMode.Shop || index < 0 || index >= offers.Length) return false;
             var offer = offers[index];
             if (offer.purchased || Scraps < offer.card.price) return false;
+            var game = BattleGame.Instance;
+            switch (offer.card.effect)
+            {
+                case CardEffect.Repair:
+                    return Mathf.Min(game.MaxHull, game.Hull + Mathf.Ceil(game.MaxHull * offer.card.fraction)) > game.Hull;
+                case CardEffect.Resupply:
+                    bool RestoresAmmo(int ammo, int capacity) => ammo < capacity
+                        && Mathf.CeilToInt(capacity * Mathf.Max(0, offer.card.fraction)) > 0;
+                    return RestoresAmmo(game.MachineGun.Ammo, game.MachineGun.ReserveCapacity)
+                        || RestoresAmmo(game.MainGun.Ammo, game.MainGun.ReserveCapacity)
+                        || RestoresAmmo(game.Mortar.Ammo, game.Mortar.ReserveCapacity);
+                default:
+                    return true;
+            }
+        }
+
+        public bool Buy(int index)
+        {
+            if (!CanBuy(index)) return false;
+            var offer = offers[index];
             Scraps -= offer.card.price;
             offer.purchased = true;
             BattleGame.Instance.ApplyCardEffect(offer.card);

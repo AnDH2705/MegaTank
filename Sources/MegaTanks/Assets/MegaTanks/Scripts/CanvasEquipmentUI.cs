@@ -116,6 +116,8 @@ namespace MegaTanks
                 detail += "\nBURST " + preview.salvoSize + " | SHOT DELAY " + preview.shotDelay.ToString("0.##") + "s";
                 if (preview.fireMode == GunFireMode.Tesla)
                     detail += "\nCHAIN " + preview.chainTargets + " jumps / " + preview.chainRange.ToString("0.#") + " range / " + (preview.chainDamageMultiplier * 100).ToString("0") + "% per jump\nOVERLOAD every " + preview.overloadHits + " hits: +" + (preview.overloadDamageMultiplier * 100).ToString("0") + "%";
+                if (preview.fireMode == GunFireMode.Flak88)
+                    detail += "\nAIRBURST " + preview.flakFullDamageRadius.ToString("0.#") + "/" + preview.flakHalfDamageRadius.ToString("0.#") + " units (full/half)\nGROUND PEN +" + preview.flakGroundPenetration.ToString("0") + " points";
             }
             if(selected is ArmorDefinition plate) detail=ArmorDetail(plate);
             if(selected is AccessoryDefinition accessory)detail=AccessoryDetail(accessory);

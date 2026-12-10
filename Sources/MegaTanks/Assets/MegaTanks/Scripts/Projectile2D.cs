@@ -6,7 +6,7 @@ namespace MegaTanks
     public enum ProjectileTeam { Player, Enemy }
 
     [DefaultExecutionOrder(50)]
-    public sealed class Projectile2D : MonoBehaviour
+    public sealed partial class Projectile2D : MonoBehaviour
     {
         public const float HeavyCollisionRadius = .14f;
         const int PoolCapacity=128;
@@ -57,6 +57,7 @@ namespace MegaTanks
             projectile.released=false;
             projectile.age=0;
             projectile.IsMortar=projectile.IsMissile=projectile.IsTracer=projectile.detonated=projectile.pierceRemaining=false;
+            projectile.IsFlak88=false;
             projectile.LockedTarget=projectile.piercedEnemy=null;
             projectile.tankShot=null;
             projectile.crewBurstOwner=null;
@@ -226,6 +227,9 @@ namespace MegaTanks
             IncomingProjectile incomingProjectile = IncomingProjectile.Other,EnemyEntity attackSource=null)
         {
             transform.position = origin;
+            // Direct reinitialization must obey the same registry lifecycle as pool Spawn.
+            released = false;
+            IsFlak88 = false;
             team = faction;
             incoming = incomingProjectile;
             heavyProjectile=heavy;
@@ -384,8 +388,17 @@ namespace MegaTanks
                         targetCommando=commando;
                         impact=hit.point;
                     }
+                    if (IsFlak88 && team == ProjectileTeam.Player)
+                        FindFlakAirburst(displacement, ref closest, ref targetEnemy, ref impact);
                     if (targetEnemy != null || targetHull != null || targetCommando!=null)
                     {
+                        if (IsFlak88 && team == ProjectileTeam.Player && targetEnemy != null)
+                        {
+                            ResolveFlak88(targetEnemy, impact);
+                            transform.position = impact;
+                            FinishFlight();
+                            return;
+                        }
                         if (team == ProjectileTeam.Player)
                         {
                             // Capture flak recipients before the primary hit can remove enemies.

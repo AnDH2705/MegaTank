@@ -865,6 +865,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1125550143041722069}
   - component: {fileID: 1983426076490929924}
+  - component: {fileID: 2765562492234478868}
   m_Layer: 0
   m_Name: 08_main_gun_barrel
   m_TagString: Untagged
@@ -908,7 +909,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2493,6 +2494,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8308760929475717978}
   - component: {fileID: 1270833689644681433}
+  - component: {fileID: 1484802926099962439}
   m_Layer: 0
   m_Name: 09_mortar_barrel
   m_TagString: Untagged
@@ -2536,7 +2538,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2871,6 +2873,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c033d31f8999f14f8176991bf7b0edb, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  paintPalette: {fileID: 11400000, guid: 5055ab70d83adb4438904db7283f3337, type: 2}
   machineGun: {fileID: 7684596926536332356}
   mainGun: {fileID: 8443078532414476133}
   stockMainGunMantlet: {fileID: 579938670766243957}
@@ -3743,6 +3746,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7158850752800975099}
   - component: {fileID: 5392887647677205622}
+  - component: {fileID: 4473726078800753257}
   m_Layer: 0
   m_Name: 35_roof_gun_receiver
   m_TagString: Untagged
@@ -3785,7 +3789,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4547,3 +4551,51 @@ Transform:
   - {fileID: 639820456188349157}
   m_Father: {fileID: 1125550143041722069}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2765562492234478868
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2033499079902173214}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91348c1e101cef84b805319ea5a578d3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  mask: {fileID: 2800000, guid: 2be4f2623747dee4c993586c11504549, type: 3}
+  paintMaterial: {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
+  unpaintedMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  shadeRange: {x: 0.1, y: 0.86}
+--- !u!114 &4473726078800753257
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7743721801152978789}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91348c1e101cef84b805319ea5a578d3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  mask: {fileID: 2800000, guid: 92d741e5a494d654d88d3f5c3d54ae0e, type: 3}
+  paintMaterial: {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
+  unpaintedMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  shadeRange: {x: 0.1, y: 0.86}
+--- !u!114 &1484802926099962439
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5642547893304082636}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91348c1e101cef84b805319ea5a578d3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  mask: {fileID: 2800000, guid: 54ca9b9d69ad46341b7003271cb22375, type: 3}
+  paintMaterial: {fileID: 2100000, guid: a0e66bb7bb81c5347b514ea9b006995a, type: 2}
+  unpaintedMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  shadeRange: {x: 0.1, y: 0.86}
