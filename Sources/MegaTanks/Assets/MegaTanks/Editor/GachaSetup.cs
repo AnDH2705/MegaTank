@@ -83,13 +83,20 @@ namespace MegaTanks.Editor
                 reveal.rewardBackdrop=AssetDatabase.LoadAssetAtPath<Texture2D>(Art+"RewardBackdrop.png");
                 reveal.heading=Label(overlay,"Reveal Title","REWARDS",0,420,1200,70,50);reveal.heading.fontStyle=FontStyle.BoldAndItalic;
                 reveal.cards=new RectTransform[10];reveal.sheens=new Image[10];screen.rewardLabels=new Text[10];screen.rewardIcons=new Image[10];
+                screen.unitFrames = new Image[10];
+                screen.shardFrames = new Image[10];
+                screen.shardBackings = new Image[10];
                 for(int i=0;i<10;i++)
                 {
                     var card=Rect(overlay,"Reward "+i,(i%5-2)*295,i<5?175:-145,270,280);reveal.cards[i]=card;
+                    var unitFrame = Pic(card, "Unit Frame", null, 0, 28, 192, 192);
+                    unitFrame.color = Gold;
+                    screen.unitFrames[i] = unitFrame;
                     var window=Rect(card,"Portrait Window",0,28,172,172);window.gameObject.AddComponent<RectMask2D>();
-                    Pic(window,"Shard Backing",Sprite("ShardBacking"),0,0,172,172);
+                    Pic(window, "Unit Backing", null, 0, 0, 172, 172).color = Ink;
+                    screen.shardBackings[i] = Pic(window,"Shard Backing",Sprite("ShardBacking"),0,0,172,172);
                     var icon=Pic(window,"Reward Portrait",null,0,0,158,158);icon.preserveAspect=true;screen.rewardIcons[i]=icon;
-                    Pic(card,"Shard Frame",Sprite("ShardFrame"),0,28,192,192);
+                    screen.shardFrames[i] = Pic(card,"Shard Frame",Sprite("ShardFrame"),0,28,192,192);
                     var gloss=Rect(card,"Sheen Window",0,28,186,186);gloss.gameObject.AddComponent<RectMask2D>();
                     reveal.sheens[i]=Pic(gloss,"Diagonal Sheen",Sprite("Sheen"),0,0,125,186);
                     screen.rewardLabels[i]=Label(card,"Reward Text","",0,-113,270,110,22);

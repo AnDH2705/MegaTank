@@ -58,6 +58,7 @@ namespace MegaTanks
             projectile.age=0;
             projectile.IsMortar=projectile.IsMissile=projectile.IsTracer=projectile.detonated=projectile.pierceRemaining=false;
             projectile.IsFlak88=false;
+            projectile.missilePayload=null;
             projectile.LockedTarget=projectile.piercedEnemy=null;
             projectile.tankShot=null;
             projectile.crewBurstOwner=null;
@@ -156,7 +157,9 @@ namespace MegaTanks
         public void InitializeMissile(Vector2 origin, Vector2 forward, GunStats stats, EnemyEntity target)
         {
             IsMissile = true;
-            missileTargetKind = stats.preferredTarget;
+            missilePayload = stats.fireMode == GunFireMode.IncendiaryRocket || stats.fireMode == GunFireMode.Thunderstorm
+                ? stats : null;
+            missileTargetKind = !stats.RequiresPreferredTarget && target != null ? target.Kind : stats.preferredTarget;
             turnRate = Mathf.Max(0, stats.missileTurnRate);
             missileLifetime = Mathf.Max(.1f, stats.missileLifetime);
             lockRange = stats.range;
@@ -324,7 +327,7 @@ namespace MegaTanks
             if (transform.position.y - radius <= BattleGame.GroundHeight)
             {
                 if (IsMortar) Detonate(new Vector2(transform.position.x, BattleGame.GroundHeight));
-                else {BattleGame.Instance.Vfx.Impact(new Vector2(transform.position.x,BattleGame.GroundHeight),heavyProjectile);FinishFlight();}
+                else HitGround();
                 return;
             }
             // Small exact ballistic steps keep curved sweeps accurate even on slow frames.
@@ -401,6 +404,13 @@ namespace MegaTanks
                         }
                         if (team == ProjectileTeam.Player)
                         {
+                            DeployMissilePayload(impact);
+                            if (missilePayload?.fireMode == GunFireMode.Thunderstorm)
+                            {
+                                transform.position = impact;
+                                FinishFlight();
+                                return;
+                            }
                             // Capture flak recipients before the primary hit can remove enemies.
                             var flak = IsMissile && skillFamily==WeaponSkillFamily.AntiAirMissile && skillTier>=3
                                 ? BattleGame.Instance.NearbyAirTargets(impact,targetEnemy,2,2) : null;
@@ -450,8 +460,9 @@ namespace MegaTanks
                 if (hitGround && IsMortar) { Detonate(new Vector2(transform.position.x, BattleGame.GroundHeight)); return; }
                 if (expired || hitGround)
                 {
-                    if(hitGround)BattleGame.Instance.Vfx.Impact(new Vector2(transform.position.x,BattleGame.GroundHeight),heavyProjectile);
-                    FinishFlight(); return;
+                    if (hitGround) HitGround();
+                    else FinishFlight();
+                    return;
                 }
             }
             AlignVisual();

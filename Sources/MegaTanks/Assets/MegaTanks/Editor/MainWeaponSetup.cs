@@ -11,7 +11,7 @@ namespace MegaTanks.Editor
     {
         public const string TwinPath = "Assets/MegaTanks/Data/Weapons/TwinAutocannon.asset";
         public const string TeslaPath = "Assets/MegaTanks/Data/Weapons/TeslaCannon.asset";
-        const string ArtRoot = "Assets/MegaTanks/Art/Weapons/MainVariants/";
+        internal const string ArtRoot = "Assets/MegaTanks/Art/Weapons/MainVariants/";
         const string HeavyTwinPrefab = "Assets/MegaTanks/Prefabs/Weapons/TwinAutocannonHeavy.prefab";
         const string HeavyTeslaPrefab = "Assets/MegaTanks/Prefabs/Weapons/TeslaCannonHeavy.prefab";
 
@@ -32,6 +32,7 @@ namespace MegaTanks.Editor
             }
             InstallHeavyMounts(twin, tesla);
             TwinAutocannonArtSetup.Install();
+            TeslaCannonArtSetup.Install();
             var catalog = AssetDatabase.LoadAssetAtPath<FrontendCatalog>(CanvasUISetup.CatalogPath);
             catalog.inventory = (catalog.inventory ?? Array.Empty<EquipmentDefinition>()).Concat(new EquipmentDefinition[] { twin, tesla }).Distinct().ToArray();
             EditorUtility.SetDirty(catalog);
@@ -155,6 +156,7 @@ namespace MegaTanks.Editor
                 }
                 string path = "Assets/MegaTanks/Prefabs/Weapons/" + assetName + ".prefab";
                 if (twin) TwinAutocannonArtSetup.SeparateMantlet(root,heavy);
+                else TeslaCannonArtSetup.SeparateMantlet(root, heavy);
                 return PrefabUtility.SaveAsPrefabAsset(root, path).GetComponent<GunArtwork>();
             }
             finally { Object.DestroyImmediate(root); }
@@ -188,7 +190,8 @@ namespace MegaTanks.Editor
             {
                 root.transform.position = new Vector3(0, 1500, 0);
                 foreach (Transform part in root.GetComponentsInChildren<Transform>(true)) part.gameObject.layer = 30;
-                var renderers = root.GetComponentsInChildren<SpriteRenderer>().Where(r => r.sprite != null).ToArray();
+                var renderers = root.GetComponentsInChildren<Renderer>()
+                    .Where(r => r.enabled && (!(r is SpriteRenderer sprite) || sprite.sprite != null)).ToArray();
                 var bounds = renderers[0].bounds; foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
                 camera.orthographic = true; camera.orthographicSize = Mathf.Max(bounds.extents.x, bounds.extents.y) * 1.15f;
                 camera.transform.position = bounds.center + Vector3.back * 10;

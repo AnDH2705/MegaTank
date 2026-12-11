@@ -158,7 +158,7 @@ namespace MegaTanks.Editor
             rotating.sharedMesh = merged;
             foreach (var part in backing) Object.DestroyImmediate(part.gameObject);
         }
-        static void Layer(Transform parent, string label, string name, Texture2D texture, Vector2[] edge, Vector2 pivot, float ppu, bool moving, int order, int sortingLayer)
+        internal static MeshRenderer Layer(Transform parent, string label, string name, Texture2D texture, Vector2[] edge, Vector2 pivot, float ppu, bool moving, int order, int sortingLayer)
         {
             string path = ArtRoot + name + ".asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
@@ -191,6 +191,7 @@ namespace MegaTanks.Editor
             var part = new GameObject(label).AddComponent<MeshRenderer>(); part.transform.SetParent(parent,false);
             part.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh; part.sharedMaterial = material;
             part.sortingOrder = order; part.sortingLayerID = sortingLayer;
+            return part;
         }
 
         public static void Validate()
@@ -279,7 +280,7 @@ namespace MegaTanks.Editor
             Debug.Log("TWIN_ROOT_LIVE_STATE: " + state);
         }
 
-        static void Preview(Component gun, string path)
+        internal static void Preview(Component gun, string path)
         {
             var camera = new GameObject("Mantlet preview").AddComponent<Camera>();
             var target = new RenderTexture(1024,768,24); var previous = RenderTexture.active;

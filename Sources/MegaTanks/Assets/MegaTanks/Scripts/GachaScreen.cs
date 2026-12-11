@@ -13,9 +13,11 @@ namespace MegaTanks
         public Button unlockEquipment;
         public Text unlockEquipmentLabel;
         public Text title, balance, pity, wishlistStatus, rates, message, singleLabel, multiLabel;
+        [SerializeField] bool showLegendaryWishlist;
         public Button[] wishButtons;
         public Text[] wishLabels, rewardLabels;
         public Image[] rewardIcons;
+        public Image[] unitFrames, shardFrames, shardBackings;
         BattleGame game;
         EquipmentDefinition equipmentToUnlock;
         string gachaId = "equipment";
@@ -31,6 +33,12 @@ namespace MegaTanks
             single.onClick.AddListener(() => Roll(1)); multi.onClick.AddListener(() => Roll(10));
             unlockEquipment.onClick.AddListener(UnlockEquipment);
             for (int i = 0; i < wishButtons.Length; i++) { int index = i; wishButtons[i].onClick.AddListener(() => CycleWish(index)); }
+            wishlistStatus.gameObject.SetActive(showLegendaryWishlist);
+            if (!showLegendaryWishlist)
+            {
+                var position = pity.rectTransform.anchoredPosition;
+                pity.rectTransform.anchoredPosition = new Vector2(0, position.y);
+            }
             game.Gacha.Changed += Refresh;
             game.Wallet.Changed += Refresh;
             Hide();
@@ -50,12 +58,17 @@ namespace MegaTanks
             bool legendary = banner.units.Any(u => u.rarity == UnitRarity.Legendary);
             pity.text = "Guaranteed unit in " + (config.unitPity - state.rollsSinceUnit) + " rolls\n" +
                 (legendary ? "Guaranteed Legendary in " + (config.legendaryPity - state.rollsSinceLegendary) + " rolls" : "Legendary rewards unavailable. Pity progress is retained.");
-            var missing = service.MissingClasses(gachaId);
-            wishlistStatus.text = "WISHLIST STEERING  " + config.wishlistChances[state.wishlistLevel] + "%\n" +
-                (missing.Length == 0 ? "Active when a Legendary unit drops" : "Inactive - missing: " + string.Join(", ", missing.Select(ClassLabel)));
+            if (showLegendaryWishlist)
+            {
+                var missing = service.MissingClasses(gachaId);
+                wishlistStatus.text = "WISHLIST STEERING  " + config.wishlistChances[state.wishlistLevel] + "%\n" +
+                    (missing.Length == 0 ? "Active when a Legendary unit drops" : "Inactive - missing: " + string.Join(", ", missing.Select(ClassLabel)));
+            }
             for (int i = 0; i < wishButtons.Length; i++)
             {
-                bool exists = i < banner.classes.Length; wishButtons[i].gameObject.SetActive(exists); if (!exists) continue;
+                bool exists = showLegendaryWishlist && i < banner.classes.Length;
+                wishButtons[i].gameObject.SetActive(exists);
+                if (!exists) continue;
                 string classId = banner.classes[i]; var wish = state.wishlist.FirstOrDefault(w => w.classId == classId);
                 wishLabels[i].text = ClassLabel(classId) + "\n" + (wish == null ? "No selection" : Name(service.Definition(wish.unitId)));
                 wishButtons[i].interactable = !game.Deployed && banner.units.Any(u => u.classId == classId && u.rarity == UnitRarity.Legendary);
@@ -106,6 +119,10 @@ namespace MegaTanks
             for (int i = 0; i < results.Length; i++)
             {
                 var result = results[i]; var unit = game.Gacha.Definition(result.unitId);
+                // A duplicate still came from a unit roll, even though it pays out fragments.
+                unitFrames[i].enabled = result.unit;
+                shardFrames[i].enabled = !result.unit;
+                shardBackings[i].enabled = !result.unit;
                 rewardLabels[i].text = result.rarity.ToString().ToUpperInvariant() + "\n" + Name(unit) + "\n" +
                     (result.unit && !result.duplicate ? "UNLOCKED" : "+" + result.fragments + (result.fragments == 1 ? " fragment" : " fragments") + (result.duplicate ? "\nDuplicate" : ""));
                 rewardIcons[i].sprite = unit is CrewDefinition c ? c.portrait : ((EquipmentDefinition)unit).icon;

@@ -53,7 +53,7 @@ namespace MegaTanks
         internal float TankTravelThisFrame { get; private set; }
         public bool AllWeaponsInRange => FindTarget(MachineGun.transform.position, EnemyKind.Flyer, MachineGun.MaxRange,flyerRangeMultiplier:FlyerRangeMultiplier(CrewRole.SubGunner)) != null
             && FindTarget(MainGun.transform.position, EnemyKind.Ground, MainGun.MaxRange) != null
-            && (Mortar.IsMissile?FindTarget(Artwork.MissilePack.transform.position,Mortar.MissileDefinition.stats.preferredTarget,Mortar.Stats.range,true)!=null:
+            && (Mortar.IsMissile?FindTarget(Artwork.MissilePack.transform.position,Mortar.MissileDefinition.stats.preferredTarget,Mortar.Stats.range,Mortar.MissileDefinition.stats.RequiresPreferredTarget)!=null:
                  HasMortarTarget(Artwork.Mortar.Muzzle.position, Mortar.Stats.range, Mortar.Stats.fullDamageRadius));
         // Enemy cannon art and legacy projectile helpers still share the equipped cannon's visual.
         public Sprite CannonProjectileSprite => MainGun != null ? MainGun.Stats.projectileSprite : startingLoadout.cannon.stats.projectileSprite;
@@ -1105,6 +1105,10 @@ namespace MegaTanks
 
         void Update()
         {
+#if UNITY_EDITOR
+            if (Input.GetKeyDown(KeyCode.C))
+                Wallet.TryAdd(CurrencyType.Gems, 10000);
+#endif
             TickRankSkills(Time.deltaTime);
             TickUpgradeReveal(Time.unscaledDeltaTime);
             TickOnboarding(Time.deltaTime);

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace MegaTanks
 {
-    public enum GunFireMode { Ballistic, TwinAutocannon, Tesla, QuadAA, Flak88 }
+    public enum GunFireMode { Ballistic, TwinAutocannon, Tesla, QuadAA, Flak88, IncendiaryRocket, Thunderstorm }
     [Serializable]
     public sealed class GunStats : WeaponCombatStats
     {
@@ -20,6 +20,10 @@ namespace MegaTanks
         public bool heavyProjectile;
         [Header("Main weapon behavior")]
         public GunFireMode fireMode;
+        [Header("Special weapon zone")]
+        [Min(.1f)] public float zoneRadius = 2.5f;
+        [Min(.1f)] public float zonePulseInterval = .75f;
+        [Min(1)] public int zonePulseCount = 4;
         [Header("Flak 88")]
         [Min(0)] public float flakProximityRadius = .75f;
         [Min(0)] public float flakFullDamageRadius = 2.5f;
@@ -33,6 +37,7 @@ namespace MegaTanks
         [Min(0), Tooltip("Additional same-target damage as a multiple of a normal strike.")] public float overloadDamageMultiplier = 1.5f;
         [Header("Missile guidance")]
         public bool homingMissile;
+        public bool RequiresPreferredTarget => homingMissile && fireMode != GunFireMode.Thunderstorm;
         [Min(0), Tooltip("Maximum steering in degrees per second, including after retargeting.")]
         public float missileTurnRate = 240;
         [Min(.1f)] public float missileLifetime = 5;

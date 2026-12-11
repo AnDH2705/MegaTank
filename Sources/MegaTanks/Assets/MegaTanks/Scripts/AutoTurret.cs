@@ -129,7 +129,7 @@ namespace MegaTanks
             if (game.Running) cooldown = Mathf.Max(0, cooldown - Time.deltaTime);
             var previousTarget=Target;
             float flyerRange=TankSkillSource?game.FlyerRangeMultiplier(SkillRole):1f;
-            Target = game.FindTarget(transform.position, preferredTarget, range, stats.homingMissile,flyerRange);
+            Target = game.FindTarget(transform.position, preferredTarget, range, stats.RequiresPreferredTarget,flyerRange);
             if (stats.fireMode == GunFireMode.Tesla && Target != teslaTarget) ResetTeslaCharge();
             if (Target == null)
             {

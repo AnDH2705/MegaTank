@@ -34,8 +34,13 @@ namespace MegaTanks
             Counter(mgCounter, game.MachineGun.Ammo, game.MachineGun.ReserveCapacity);
             Counter(cannonCounter, game.MainGun.Ammo, game.MainGun.ReserveCapacity);
             Counter(mortarCounter, game.Mortar.Ammo, game.Mortar.Stats.reserveCapacity);
-            mortarTitle.text=game.Mortar.IsMissile
-                ? (game.Mortar.MissileDefinition.stats.preferredTarget==EnemyKind.Ground?"AT MISSILES":"AA MISSILES") : "MORTAR SHELLS";
+            var special = game.Mortar.MissileDefinition;
+            mortarTitle.text = special == null ? "MORTAR SHELLS" : special.stats.fireMode switch
+            {
+                GunFireMode.IncendiaryRocket => "INCENDIARY ROCKETS",
+                GunFireMode.Thunderstorm => "STORM BEACONS",
+                _ => special.stats.preferredTarget == EnemyKind.Ground ? "AT MISSILES" : "AA MISSILES"
+            };
             if(hudPresentation!=null){hudPresentation.Refresh(game);return;}
 
             var stage=game.Stage;

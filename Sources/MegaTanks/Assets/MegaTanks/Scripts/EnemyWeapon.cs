@@ -9,6 +9,7 @@ namespace MegaTanks
         Transform barrel;
         HelicopterArtwork helicopter;
         float cooldown;
+        float disruptionRemaining;
         float aimDelay;
         bool aimedAtCommando;
         int remainingShots;
@@ -40,6 +41,11 @@ namespace MegaTanks
         {
             var game = BattleGame.Instance;
             if (!game.Running || !owner.Alive) return;
+            if (disruptionRemaining > 0)
+            {
+                disruptionRemaining -= deltaTime;
+                return;
+            }
             cooldown = Mathf.Max(0, cooldown - deltaTime);
             if(IsMelee){TickMelee(game);return;}
             var commando=game.Commando;
@@ -80,6 +86,11 @@ namespace MegaTanks
             if(owner.CommandoArtwork!=null){owner.CommandoArtwork.Face(aim.x-transform.position.x);owner.CommandoArtwork.Attack();}
             if(game.Vfx.Muzzle(owner.Artwork!=null?owner.Artwork.Muzzle:barrel,barrel.right,heavy)==null)
                 game.Flash(muzzle, new Color(1, .55f, .3f), heavy ? .3f : .15f);
+        }
+
+        internal void Disrupt(float duration)
+        {
+            if (!IsMelee) disruptionRemaining = Mathf.Max(disruptionRemaining, duration);
         }
 
         bool AimBallistic(Vector2 aim,Vector2 targetVelocity)

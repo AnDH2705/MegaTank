@@ -107,7 +107,7 @@ namespace MegaTanks
             if (InRange(MachineGun.transform.position, subRange)
                 || InRange(MainGun.transform.position, MainGun.MaxRange)) return true;
             if (Mortar.IsMissile)
-                return enemy.Kind == Mortar.MissileDefinition.stats.preferredTarget
+                return (!Mortar.MissileDefinition.stats.RequiresPreferredTarget || enemy.Kind == Mortar.MissileDefinition.stats.preferredTarget)
                     && InRange(Mortar.MissileLauncher.transform.position, Mortar.Stats.range);
             return Mathf.Abs(position.y - GroundHeight) <= Mortar.Stats.fullDamageRadius
                 && InRange(Artwork.Mortar.Muzzle.position, Mortar.Stats.range);

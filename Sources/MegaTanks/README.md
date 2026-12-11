@@ -1,5 +1,9 @@
 # MegaTanks
 
+## Unity Game view framing
+
+The editor fits and centers the Game view after script reload and when Play mode starts, preventing a saved preview zoom/pan from cropping the tank and HUD. **MegaTanks > Fit Game View** resets an already open preview immediately. This changes only the editor preview scale; the gameplay camera and build framing remain unchanged. `GameViewFramingDiagnostic.VerifyFit` validates recovery from an oversized, off-center preview.
+
 ## Weapon paint masks
 
 The standard cannon and both tanks' MG receivers use explicit black/white paint masks under `Assets/MegaTanks/Art/Weapons/Paint`. The entire standard cannon, including its collar and rim, inherits the owning `TankArtwork`'s **Paint Palette**. MG masks cover the complete painted housing; no green/blue trim is deliberately retained. Metal MG barrels and fittings outside the housing, other equipment and inventory icons keep their original art. The handmade heavy-tank cannon is exclusive to the heavy tank and always keeps its original blue artwork; it has no paint-mask component. Masks match the complete source texture dimensions and UVs; keep these sprites out of sprite atlases.

@@ -149,6 +149,27 @@ namespace MegaTanks.Editor
         static CrewDefinition uiCrew;
         static int uiEquipmentFragments, uiCrewFragments;
         static bool openingCaptured;
+        [Serializable] sealed class RollHistory { public GachaResult[] recentRolls; }
+
+        static void CheckWishlistHidden(GachaScreen screen)
+        {
+            Check(!screen.wishlistStatus.gameObject.activeInHierarchy
+                && screen.wishButtons.All(button => !button.gameObject.activeInHierarchy)
+                && screen.pity.gameObject.activeInHierarchy && screen.rates.gameObject.activeInHierarchy,
+                "Wishlist is hidden and pity and odds are visible");
+        }
+
+        static void CheckRewardCards(GachaScreen screen, int count)
+        {
+            var history = JsonUtility.FromJson<RollHistory>(PlayerPrefs.GetString(LocalGachaService.SaveKey)).recentRolls;
+            for (int i = 0; i < count; i++)
+            {
+                var result = history[history.Length - count + i];
+                Check(screen.unitFrames[i].enabled == result.unit && screen.shardFrames[i].enabled != result.unit
+                    && screen.shardBackings[i].enabled != result.unit,
+                    "Reward art follows the rolled outcome, including units converted to fragments");
+            }
+        }
         static void Tick()
         {
             if(EditorApplication.timeSinceStartup-since<1)return;
@@ -159,14 +180,16 @@ namespace MegaTanks.Editor
                 switch(phase++)
                 {
                     case 0:
-                        Check(game!=null&&screen!=null,"Game and gacha screen created");ItemProgressionAudit.Press(screen.launcher);Check(screen.IsOpen,"Supplies launcher opens screen");Capture("case-home");break;
+                        Check(game!=null&&screen!=null,"Game and gacha screen created");ItemProgressionAudit.Press(screen.launcher);Check(screen.IsOpen,"Supplies launcher opens screen");CheckWishlistHidden(screen);Capture("case-home");break;
                     case 1:
                         ItemProgressionAudit.Press(screen.multi);Check(screen.caseReveal.IsOpen&&screen.caseReveal.Playing,"Paid roll starts crate animation");screen.Roll(10);Check(game.Wallet.Gems==8200&&screen.rewardLabels.All(l=>!string.IsNullOrEmpty(l.text)),"x10 UI results");break;
                     case 2:
                         if(screen.caseReveal.Playing){if(!openingCaptured){Capture("case-opening");openingCaptured=true;}phase--;return;}
-                        Capture("equipment");ItemProgressionAudit.Press(screen.caseReveal.continueButton);ItemProgressionAudit.Press(screen.crewTab);Check(screen.wishlistStatus.text.Contains("Inactive")&&screen.wishButtons.All(button=>button.interactable),"Incomplete wishlist visible");ItemProgressionAudit.Press(screen.single);Check(game.Wallet.Gems==8000,"Crew single UI cost");break;
+                        CheckRewardCards(screen, 10);
+                        Capture("equipment");ItemProgressionAudit.Press(screen.caseReveal.continueButton);ItemProgressionAudit.Press(screen.crewTab);CheckWishlistHidden(screen);ItemProgressionAudit.Press(screen.single);Check(game.Wallet.Gems==8000,"Crew single UI cost");break;
                     case 3:
                         if(screen.caseReveal.Playing){ItemProgressionAudit.Press(screen.caseReveal.skip);Check(game.Wallet.Gems==8000,"Skip does not buy another reward");phase--;return;}
+                        CheckRewardCards(screen, 1);
                         Capture("crew");ItemProgressionAudit.Press(screen.caseReveal.continueButton);ItemProgressionAudit.Press(screen.close);Check(!screen.IsOpen,"Close gacha screen");
                         uiEquipment=game.Frontend.inventory.First(i=>!game.Gacha.IsOwned(i));uiEquipmentFragments=game.Progression.Get(uiEquipment).Fragments;game.Progression.TryGrantFragments(uiEquipment,20);game.UI.OpenEquipment();
                         var equipment=Object.FindObjectOfType<EquipmentHtmlScreen>();

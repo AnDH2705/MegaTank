@@ -200,6 +200,10 @@ namespace MegaTanks
                     : "Chains to " + stats.chainTargets + " additional enemies within " + stats.chainRange.ToString("0.#") + " units per jump, retaining " + (stats.chainDamageMultiplier * 100).ToString("0") + "% damage each jump. Every " + stats.overloadHits + " consecutive hits on the same target adds " + (stats.overloadDamageMultiplier * 100).ToString("0") + "% overload damage.";
                 if (stats.fireMode == GunFireMode.Flak88)
                     behavior = "Aircraft first. Proximity airburst deals full damage within " + stats.flakFullDamageRadius.ToString("0.#") + " units and half damage within " + stats.flakHalfDamageRadius.ToString("0.#") + ". Flyers only. Ground direct hits gain " + stats.flakGroundPenetration.ToString("0") + " percentage points of armor penetration. One shell per shot.";
+                if (stats.fireMode == GunFireMode.IncendiaryRocket)
+                    behavior = $"Ground targets only. The rocket hits on impact and leaves burning ground for {stats.zonePulseCount * stats.zonePulseInterval:0.#} seconds.";
+                if (stats.fireMode == GunFireMode.Thunderstorm)
+                    behavior = $"Aircraft first. The beacon creates a {stats.zonePulseCount * stats.zonePulseInterval:0.#}-second storm. Lightning strikes up to two nearby aircraft per pulse and briefly disrupts ground weapons below.";
                 description = behavior + "\n\n" + description;
             }
             box.Find("Text").GetComponent<Text>().text=title+"\n"+status+"\n"+description;

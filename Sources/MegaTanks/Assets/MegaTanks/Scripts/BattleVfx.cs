@@ -69,7 +69,7 @@ namespace MegaTanks
             else Play(BattleVfxKind.Explosion,position,size,Vector2.right);
             if(ground&&!mortar)GroundFire(new Vector2(position.x,BattleGame.GroundHeight),size*.8f);
         }
-        public void GroundFire(Vector2 position,float width)
+        public void GroundFire(Vector2 position,float width,float? duration = null)
         {
             if(Catalog==null)return;
             float height=Catalog.groundFireHeight;
@@ -77,7 +77,7 @@ namespace MegaTanks
             for(int i=0;i<count;i++)
             {
                 float x=count==1?0:Mathf.Lerp(-width*.5f+height*.5f,width*.5f-height*.5f,i/(float)(count-1));
-                Play(BattleVfxKind.GroundFire,position+Vector2.right*x,height,Vector2.right,null,Catalog.groundFireSeconds);
+                Play(BattleVfxKind.GroundFire,position+Vector2.right*x,height,Vector2.right,null,duration ?? Catalog.groundFireSeconds);
             }
         }
         BattleVfxEffect Acquire(string name)
