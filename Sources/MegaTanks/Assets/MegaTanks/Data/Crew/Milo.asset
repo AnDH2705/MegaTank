@@ -17,12 +17,19 @@ MonoBehaviour:
   displayName: Milo
   rarity: 0
   role: 0
+  skillFamily: 0
+  requiresRescue: 0
   specialty: Gunner
   description: Calm under pressure, Milo keeps the crew focused on the mission.
   portrait: {fileID: 21300000, guid: 4c55ff6cfc34ea34b8a5982cf07e6fc4, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 42c8210ed8a881543b5625d7914bf99b, type: 3}
+  - {fileID: 21300000, guid: 99e61cd146f6a864b9bfcda42a81e6ef, type: 3}
+  - {fileID: 21300000, guid: 3334306eb66d2e144a6f298665210a73, type: 3}
   equippedSprite: {fileID: -7771306645068965128, guid: c2c96cd3fda78f1418a81ace52500a07, type: 3}
   commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
   combatMaterial: {fileID: 2100000, guid: 01bf7bb9655b41209d72b9f028322c6d, type: 2}
+  combatTint: {r: 1, g: 1, b: 1, a: 1}
   stats:
     accuracy:
       value: 10

@@ -39,7 +39,7 @@ namespace MegaTanks.Editor
                 projectileWidth = heavy ? Read("cannonProjectileWidth", 1.5f) : .65f
             };
             var mg = Asset<GunDefinition>(WeaponRoot + "MachineGun.asset", asset => { asset.displayName = "MG / AA"; asset.stats = Gun("mg", false); });
-            var cannon = Asset<GunDefinition>(WeaponRoot + "Cannon.asset", asset => { asset.displayName = "MAIN GUN"; asset.stats = Gun("mainGun", true); });
+            var cannon = Asset<GunDefinition>(WeaponRoot + "Cannon.asset", asset => { asset.displayName = "Cannon"; asset.stats = Gun("mainGun", true); });
             var mortar = Asset<MortarDefinition>(WeaponRoot + "Mortar.asset", asset =>
             {
                 asset.displayName = "MORTAR"; asset.projectileSprite = shell;

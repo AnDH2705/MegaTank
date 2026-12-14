@@ -12,9 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fcba3c6d707f6e34ebbe2f6e8b8f6933, type: 3}
   m_Name: Cannon
   m_EditorClassIdentifier: 
-  displayName: MAIN GUN
+  displayName: Cannon
   rarity: 0
   icon: {fileID: 21300000, guid: 4059b7b1207686b4088d5baba48d6923, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 5b275ed7c550839408fceabc950a110c, type: 3}
+  - {fileID: 21300000, guid: 8baae759dc352ab45bf21c1cb6ee3609, type: 3}
+  - {fileID: 21300000, guid: baa347f89a59c0f439a16404a8a4d999, type: 3}
   id: 5bba7f54361a4b7b945d80b71a62ef8e
   skillFamily: 1
   stats:
@@ -35,6 +39,20 @@ MonoBehaviour:
     gravity: 3
     reserveCapacity: 50
     heavyProjectile: 1
+    fireMode: 0
+    zoneRadius: 2.5
+    zonePulseInterval: 0.75
+    zonePulseCount: 4
+    flakProximityRadius: 0.75
+    flakFullDamageRadius: 2.5
+    flakHalfDamageRadius: 4
+    flakGroundPenetration: 70
+    flakAirDamageMultiplier: 1
+    chainTargets: 3
+    chainRange: 3
+    chainDamageMultiplier: 0.65
+    overloadHits: 4
+    overloadDamageMultiplier: 1.5
     homingMissile: 0
     missileTurnRate: 80
     missileLifetime: 5

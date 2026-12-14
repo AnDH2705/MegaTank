@@ -304,7 +304,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "! CANNON EMPTY \u2014 resupply at next stop"
+  m_Text: "! MAIN GUN EMPTY \u2014 resupply at next stop"
 --- !u!114 &3717437477508068197
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1832,7 +1832,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.08
-  m_Text: CANNON ROUNDS
+  m_Text: MAIN GUN ROUNDS
 --- !u!1 &4085619581285391393
 GameObject:
   m_ObjectHideFlags: 0
@@ -3217,7 +3217,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.08
-  m_Text: MG BULLETS
+  m_Text: ANTI AIR AMMO
 --- !u!1 &9004531665428835521
 GameObject:
   m_ObjectHideFlags: 0
@@ -3372,7 +3372,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "! MG EMPTY \u2014 resupply at next stop"
+  m_Text: "! ANTI AIR EMPTY \u2014 resupply at next stop"
 --- !u!114 &8382043508322873194
 MonoBehaviour:
   m_ObjectHideFlags: 0

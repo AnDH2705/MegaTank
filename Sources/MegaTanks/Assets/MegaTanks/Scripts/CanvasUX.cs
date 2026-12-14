@@ -38,7 +38,7 @@ namespace MegaTanks
                 int mg=RestoredAmmo(game.MachineGun.Ammo,game.MachineGun.ReserveCapacity,card.fraction);
                 int cannon=RestoredAmmo(game.MainGun.Ammo,game.MainGun.ReserveCapacity,card.fraction);
                 int mortar=RestoredAmmo(game.Mortar.Ammo,game.Mortar.Stats.reserveCapacity,card.fraction);
-                return "Restore "+Mathf.RoundToInt(card.fraction*100)+"% ammo\nMG +"+mg+" · CANNON +"+cannon+"\nMORTAR +"+mortar+
+                return "Restore "+Mathf.RoundToInt(card.fraction*100)+"% ammo\nANTI AIR +"+mg+" · MAIN GUN +"+cannon+"\nMORTAR +"+mortar+
                     (mg+cannon+mortar==0?"\nFULL AMMO — no benefit":
                     (game.MachineGun.Ammo==game.MachineGun.ReserveCapacity||game.MainGun.Ammo==game.MainGun.ReserveCapacity||game.Mortar.Ammo==game.Mortar.Stats.reserveCapacity?"\nFull reserves get no ammo":"\nCapped to reserve space"));
             }
@@ -73,8 +73,8 @@ namespace MegaTanks
         }
 
         string RunResources()=>"HULL "+game.Hull.ToString("0.#")+" / "+game.MaxHull.ToString("0.#")+
-            "     AMMO  MG "+game.MachineGun.Ammo+" / "+game.MachineGun.ReserveCapacity+
-            " · CANNON "+game.MainGun.Ammo+" / "+game.MainGun.ReserveCapacity+
+            "     AMMO  ANTI AIR "+game.MachineGun.Ammo+" / "+game.MachineGun.ReserveCapacity+
+            " · MAIN GUN "+game.MainGun.Ammo+" / "+game.MainGun.ReserveCapacity+
             " · MORTAR "+game.Mortar.Ammo+" / "+game.Mortar.Stats.reserveCapacity;
 
         void DrawRouteInspection()
@@ -107,7 +107,7 @@ namespace MegaTanks
 
         string DefeatSummary()=>"ROUND "+game.Stage.CurrentRoundNumber+" / "+game.Stage.Definition.rounds+
             "     ENEMIES DEFEATED "+game.EnemiesDefeated+"     SCORE "+game.Score+
-            "\n\n"+RunResources()+"\n\nLOADOUT\nMG: "+game.Equipment.MachineGun.displayName+
-            " · CANNON: "+game.Equipment.Cannon.displayName+" · MORTAR: "+game.Equipment.MortarSlot.displayName;
+            "\n\n"+RunResources()+"\n\nLOADOUT\nANTI AIR: "+game.Equipment.MachineGun.displayName+
+            " · MAIN GUN: "+game.Equipment.Cannon.displayName+" · MORTAR: "+game.Equipment.MortarSlot.displayName;
     }
 }

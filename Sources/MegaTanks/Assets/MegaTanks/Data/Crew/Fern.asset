@@ -22,10 +22,14 @@ MonoBehaviour:
   specialty: Commando
   description: Turns a quick takedown into an opening for the next attack.
   portrait: {fileID: 21300000, guid: 6d24fd6196314f9590b6d83e808ee706, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 71aa09d413d73c8418443e5e3beec489, type: 3}
+  - {fileID: 21300000, guid: 26ff1e27cec8bc948a0e91b8229955ba, type: 3}
+  - {fileID: 21300000, guid: 7b54c443b1725bc498f8f56cbbbaee86, type: 3}
   equippedSprite: {fileID: 21300000, guid: 6d24fd6196314f9590b6d83e808ee706, type: 3}
   commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
   combatMaterial: {fileID: 2100000, guid: c0d690ead8b94a6391cf55751d38febd, type: 2}
-  combatTint: {r: 1, g: .91, b: .74, a: 1}
+  combatTint: {r: 1, g: 0.91, b: 0.74, a: 1}
   stats:
     accuracy:
       value: 100

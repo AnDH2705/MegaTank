@@ -8,6 +8,15 @@ namespace MegaTanks
         static CrewBitmapText font;
         static bool Secondary(string name)=>name=="Battle Settings"||name=="Return Home"||name=="Result Home"||name=="Cancel Leave";
         public static void Configure(CrewBitmapText reference)=>font=reference;
+        public static void CloseButton(Button button,Sprite icon)
+        {
+            Frame(button.image,false,false);
+            var symbol=new GameObject("Close Symbol",typeof(RectTransform),typeof(Image));symbol.transform.SetParent(button.transform,false);
+            var rect=(RectTransform)symbol.transform;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;
+            rect.offsetMin=new Vector2(8,8);rect.offsetMax=new Vector2(-8,-8);
+            var image=symbol.GetComponent<Image>();image.sprite=icon;image.color=Color.white;image.preserveAspect=true;image.raycastTarget=false;
+            CanvasButtonFeedback.Register(button);
+        }
         public static void Frame(Image image,bool gold=false,bool bolts=true)
         {
             if(image==null)return;

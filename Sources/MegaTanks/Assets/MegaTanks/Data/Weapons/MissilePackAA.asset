@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: AA Missile Pack
   rarity: 0
   icon: {fileID: 21300000, guid: 9a19da68d78ee1645aa42aa96c619744, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 9b560bb8f6e0ef64eaa5283a0d2d3bcf, type: 3}
+  - {fileID: 21300000, guid: f35e00107c3a44940a1fff4522c26a9f, type: 3}
+  - {fileID: 21300000, guid: 40e861a7c3a1a044485e072df1738063, type: 3}
   id: weapon.missile-pack.aa
   skillFamily: 6
   stats:
@@ -36,6 +40,14 @@ MonoBehaviour:
     reserveCapacity: 60
     heavyProjectile: 1
     fireMode: 0
+    zoneRadius: 2.5
+    zonePulseInterval: 0.75
+    zonePulseCount: 4
+    flakProximityRadius: 0.75
+    flakFullDamageRadius: 2.5
+    flakHalfDamageRadius: 4
+    flakGroundPenetration: 70
+    flakAirDamageMultiplier: 1
     chainTargets: 3
     chainRange: 3
     chainDamageMultiplier: 0.65

@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Recon Drone
   rarity: 2
   icon: {fileID: 21300000, guid: c1d34ade4d764435a376320680d93e4b, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: d94302d55e8e3f84cb5aa0432c8b5d4a, type: 3}
+  - {fileID: 21300000, guid: 2be835837c9235644a6a6027909bc721, type: 3}
+  - {fileID: 21300000, guid: 9f6fe655425ab3c449fa529d4c16b1eb, type: 3}
   id: accessory.recon-drone
   bonusType: 1
   skillFamily: 3

@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Twin Autocannon
   rarity: 1
   icon: {fileID: 21300000, guid: c2bc2d2e07cedc64ea5342054208f554, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: fd13b512df444ba4ba887bb02ce17525, type: 3}
+  - {fileID: 21300000, guid: c1b37663492734b478e75041f2e2ad01, type: 3}
+  - {fileID: 21300000, guid: e44e9593dc32a574fb0d952e020aa761, type: 3}
   id: weapon.main.twin-autocannon
   skillFamily: 7
   stats:
@@ -36,6 +40,14 @@ MonoBehaviour:
     reserveCapacity: 160
     heavyProjectile: 1
     fireMode: 1
+    zoneRadius: 2.5
+    zonePulseInterval: 0.75
+    zonePulseCount: 4
+    flakProximityRadius: 0.75
+    flakFullDamageRadius: 2.5
+    flakHalfDamageRadius: 4
+    flakGroundPenetration: 70
+    flakAirDamageMultiplier: 1
     chainTargets: 3
     chainRange: 3
     chainDamageMultiplier: 0.65

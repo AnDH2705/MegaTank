@@ -40,6 +40,8 @@ namespace MegaTanks
         [HideInInspector] public string specialty;
         [TextArea] public string description;
         public Sprite portrait;
+        [Tooltip("Artwork for this crew member's rank 5 / 10 / 15 skills.")]
+        public Sprite[] skillIcons = new Sprite[3];
         [Tooltip("Transparent full-body sprite used at the tank station in the equip screen and battle.")]
         public Sprite equippedSprite;
         public CommandoArtwork commandoPrefab;
@@ -49,7 +51,7 @@ namespace MegaTanks
         public CrewStats stats=new CrewStats();
         public string RoleName=>RoleLabel(role);
         public static string RoleLabel(CrewRole role)=>role==CrewRole.SubGunner?"Sub gunner":role==CrewRole.WeaponSpecialist?"Weapon specialist":role.ToString();
-        public static string AssociatedSlot(CrewRole role)=>role==CrewRole.Gunner?"Main gun (cannon)":role==CrewRole.SubGunner?"Sub gun (machine gun / gatling)":role==CrewRole.WeaponSpecialist?"Special weapon (mortar)":role==CrewRole.Driver?"Main hull":"Independent unit / integrated weapon";
+        public static string AssociatedSlot(CrewRole role)=>role==CrewRole.Gunner?"Main Gun":role==CrewRole.SubGunner?"Anti Air":role==CrewRole.WeaponSpecialist?"Special weapon (mortar)":role==CrewRole.Driver?"Main hull":"Independent unit / integrated weapon";
         public void ApplyWeapon(WeaponCombatStats weapon,int level,int stars=0)
         {
             if(role==CrewRole.Driver||role==CrewRole.Commando)return;

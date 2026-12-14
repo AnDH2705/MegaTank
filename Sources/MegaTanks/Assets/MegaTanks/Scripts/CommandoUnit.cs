@@ -278,6 +278,14 @@ namespace MegaTanks
                     case CrewRole.Driver: seatOffset = new Vector3(0, -.46f, 0); break;
                     case CrewRole.Commando: seatOffset = new Vector3(-.40f, -.83f, 0); break;
                 }
+                // The five original Rare crew use bottom-center pivots. Keep their
+                // station positions as the default even when a replacement uses a center pivot.
+                if (sprite != null)
+                {
+                    var bounds = sprite.bounds;
+                    seatOffset -= new Vector3(bounds.center.x, bounds.min.y, 0)
+                        * portrait.transform.localScale.x;
+                }
             }
             portrait.transform.localPosition = seatOffset;
             // Draw lower-deck crew above the interior fittings and beneath the hull frame.

@@ -10,6 +10,8 @@ namespace MegaTanks
     public sealed class EquipmentHtmlScreen : MonoBehaviour
     {
         public CrewHtmlScreen template;
+        [SerializeField] Sprite reloadSpeedIcon, accuracyIcon, evasionIcon, repairIcon, regenerationIcon, resupplyIcon, reductionIcon;
+        [SerializeField] Sprite partsIcon;
         public int ActivePart {get;private set;}=1;
         public Object Selected {get;private set;}
         public int VisibleCount=>eligible.Length;
@@ -18,8 +20,11 @@ namespace MegaTanks
         public Button StarButton=>Find("Ascend").GetComponent<Button>();
         readonly Dictionary<TankDefinition,Texture2D> hullPortraits=new Dictionary<TankDefinition,Texture2D>();
         BattleGame game; Transform wrapper; Object[] eligible=Array.Empty<Object>(); RawImage tank;
+        readonly Image[] statIcons = new Image[6];
+        Sprite defaultPrimaryIcon, defaultFourthIcon;
+        float primaryCaptionWidth, primaryValueWidth;
         static readonly string[] Keys={"atk","hp","accuracy","defense","move_speed","crit_rate"};
-        static readonly string[] Names={"MG","CANNON","MORTAR","TANK HULL","ARMOR 1","ARMOR 2","ACCESSORY 1","ACCESSORY 2"};
+        static readonly string[] Names={"ANTI AIR","MAIN GUN","MORTAR","TANK HULL","ARMOR 1","ARMOR 2","ACCESSORY 1","ACCESSORY 2"};
         Transform Find(string path)=>wrapper.Find(path);
         CrewBitmapText TextAt(string path)=>Find(path).GetComponent<CrewBitmapText>();
         void Set(string path,string value)=>TextAt(path).Value=value;
@@ -28,6 +33,11 @@ namespace MegaTanks
         void Awake()
         {
             wrapper=transform.Find("Equipment Design 770x436");
+            for (int i = 0; i < Keys.Length; i++) statIcons[i] = Find("Stat Icon " + Keys[i]).GetComponent<Image>();
+            defaultPrimaryIcon = statIcons[0].sprite;
+            defaultFourthIcon = statIcons[3].sprite;
+            primaryCaptionWidth = TextAt("Stat Caption 0").rectTransform.rect.width;
+            primaryValueWidth = TextAt("Stat atk").rectTransform.rect.width;
             foreach(var b in wrapper.GetComponentsInChildren<Button>(true))b.onClick.RemoveAllListeners();
             Find("Back").GetComponent<Button>().onClick.AddListener(()=>game?.UI.ClosePopup());
             // Keep the original three weapon callouts and hull selector; adapt the remaining callouts to main's slots.
@@ -141,6 +151,11 @@ namespace MegaTanks
         void DrawStats(ProgressionState state)
         {
             string[] labels={"DAMAGE","AMMO","ACCURACY","RELOAD","RANGE","CRIT"};float[] values=new float[6];float? nextStat=null;string feedback="Select equipment";
+            var accessory = Selected as AccessoryDefinition;
+            statIcons[0].sprite = defaultPrimaryIcon;
+            statIcons[3].sprite = accessory != null ? partsIcon : defaultFourthIcon;
+            TextAt("Stat Caption 0").rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, primaryCaptionWidth + (accessory != null ? 94 : 0));
+            TextAt("Stat atk").rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, primaryValueWidth + (accessory != null ? 94 : 0));
             if(Selected is WeaponDefinition weapon)
             {
                 var s=game.PreviewWeaponStats(weapon);float ammo=weapon is GunDefinition gun?gun.stats.reserveCapacity:((MortarDefinition)weapon).stats.reserveCapacity;float reload=weapon is GunDefinition g?g.stats.reloadTime:((MortarDefinition)weapon).stats.reloadTime;float range=weapon is GunDefinition r?r.stats.range:((MortarDefinition)weapon).stats.range;values=new[]{game.Progression.Damage(weapon)*(1+s.damageBonus/100),ammo,s.accuracy+game.AccuracyBonus,WeaponCombatStats.CalculateReloadTime(reload,s.reloadSpeed+game.ReloadSpeedBonus)*game.TankSkillReloadMultiplier(weapon.Type==EquipmentType.Cannon?CrewRole.Gunner:weapon.Type==EquipmentType.MachineGun?CrewRole.SubGunner:CrewRole.WeaponSpecialist),s is GunStats previewGun?previewGun.range:range,s.criticalChance};
@@ -148,25 +163,34 @@ namespace MegaTanks
                 nextStat=ProgressionRules.Damage(PlayerProgression.BaseDamage(weapon),state.Level+1,state.Stars)*(1+s.damageBonus/100);
             }
             else if(Selected is ArmorDefinition armor){labels=new[]{"BONUS HP","ARMOR","EVASION","SPEED","LEVEL","STARS"};values=new[]{armor.HitPoints(state.Level,state.Stars),armor.armor,armor.evasion,armor.speed,state.Level,state.Stars};feedback="NEXT BONUS HP: "+armor.HitPoints(state.Level+1,state.Stars).ToString("0.##");}
-            else if(Selected is AccessoryDefinition acc)
+            else if(accessory != null)
             {
-                string bonusLabel=acc.bonusType switch
+                var (bonusLabel, bonusIcon) = accessory.bonusType switch
                 {
-                    AccessoryBonusType.AmmoResupply => "RESUPPLY %",
-                    AccessoryBonusType.HeavyProjectileReduction => "REDUCTION %",
-                    _ => "BONUS %"
+                    AccessoryBonusType.ReloadSpeed => ("RELOAD SPEED %", reloadSpeedIcon),
+                    AccessoryBonusType.Accuracy => ("ACCURACY %", accuracyIcon),
+                    AccessoryBonusType.Evasion => ("EVASION %", evasionIcon),
+                    AccessoryBonusType.Repair => ("HULL REPAIR %", repairIcon),
+                    AccessoryBonusType.CrewRegeneration => ("CREW REGEN %", regenerationIcon),
+                    AccessoryBonusType.AmmoResupply => ("AMMO RESUPPLY %", resupplyIcon),
+                    AccessoryBonusType.HeavyProjectileReduction => ("HEAVY DAMAGE REDUCTION %", reductionIcon),
+                    _ => (accessory.StatLabel.ToUpperInvariant() + " %", defaultPrimaryIcon)
                 };
-                labels=new[]{bonusLabel,"PER LEVEL","LEVEL","PARTS","",""};
-                values=new[]{acc.Bonus(state.Level),acc.bonusPerLevel,state.Level,ProgressionRules.LevelCost(state.Level),0,0};
-                feedback=acc.StatLabel+" | NEXT: "+acc.Bonus(state.Level+1).ToString("0.##")+"%";
+                statIcons[0].sprite = bonusIcon;
+                labels=new[]{bonusLabel,"","LEVEL","PARTS","",""};
+                values=new[]{accessory.Bonus(state.Level),0,state.Level,ProgressionRules.LevelCost(state.Level),0,0};
+                nextStat=accessory.Bonus(state.Level+1);
+                feedback=accessory.StatLabel+" | NEXT: "+nextStat.Value.ToString("0.##")+"%";
             }
             else if(Selected is TankDefinition hull){labels=new[]{"HULL HP","ARMOR","EVASION","SPEED","ARMOR SLOTS","ACCESSORIES"};var s=hull.stats;values=new[]{s.maxHull,s.armor,s.evasion,s.advanceSpeed,hull.ArmorSlots,hull.AccessorySlots};feedback="Choose a tank to update your loadout.";}
             if(Selected is ArmorDefinition nextArmor)nextStat=nextArmor.HitPoints(state.Level+1,state.Stars);
-            if(Selected is AccessoryDefinition nextAccessory)nextStat=nextAccessory.Bonus(state.Level+1);
             for(int i=0;i<6;i++)
             {
-                Set("Stat Caption "+i,Selected==null?"":labels[i]);var stat=TextAt("Stat "+Keys[i]);
-                stat.Value=Selected==null||labels[i]==""?"":values[i].ToString("0.##");stat.color=Color.black;
+                bool visible = Selected != null && labels[i].Length != 0;
+                // Accessory level is a plain number and has no combat stat icon.
+                statIcons[i].enabled = visible && !(accessory != null && i == 2);
+                Set("Stat Caption "+i,visible?labels[i]:"");var stat=TextAt("Stat "+Keys[i]);
+                stat.Value=visible?values[i].ToString("0.##"):"";stat.color=Color.black;
                 // Only actual item stats affected by a level upgrade get a preview; fixed stats stay visible.
                 stat.UpgradeValue=i==0&&nextStat.HasValue&&!Mathf.Approximately(values[i],nextStat.Value)
                     &&ProgressionRules.LevelCost(state.Level)>0?nextStat.Value.ToString("0.##"):"";
@@ -178,7 +202,10 @@ namespace MegaTanks
                 bool hasSkill=RankSkills.Has(Selected);
                 bool unlocked=hasSkill && game.Unlocks.IsUnlocked(Selected) && WeaponSkills.Unlocked(state.Stars,i);
                 Set("Skill Name "+i,hasSkill ? "Rank "+WeaponSkills.UnlockRank(i)+"\n"+(unlocked?"Unlocked":"Locked") : new[]{"Item\nStats","Level\nUpgrade","Star\nUpgrade"}[i]);
-                var icon=Find("Skill "+i+"/Icon").GetComponent<Image>();icon.sprite=template.skillIcons[i].sprite;
+                var icon=Find("Skill "+i+"/Icon").GetComponent<Image>();
+                var itemArt=Selected as EquipmentDefinition;
+                icon.sprite=itemArt!=null&&itemArt.skillIcons!=null&&i<itemArt.skillIcons.Length&&itemArt.skillIcons[i]!=null
+                    ?itemArt.skillIcons[i]:template.skillIcons[i].sprite;
                 icon.material=hasSkill&&!unlocked?template.lockedMaterial:null;
                 icon.color=hasSkill&&!unlocked?new Color(.65f,.65f,.65f,1):Color.white;
             }
@@ -192,7 +219,7 @@ namespace MegaTanks
             string title=Title(Selected)+(has?" - RANK "+WeaponSkills.UnlockRank(index):"");
             string status=has?(unlocked?"UNLOCKED":"LOCKED - ASCEND TO "+WeaponSkills.UnlockRank(index)+" STARS"):"ITEM INFORMATION";
             string description=has?RankSkills.Description(Selected,index):TextAt("Cost and Feedback").Value;
-            if (Selected is GunDefinition main && main.stats.fireMode != GunFireMode.Ballistic)
+            if (!has && Selected is GunDefinition main && main.stats.fireMode != GunFireMode.Ballistic)
             {
                 var stats = (GunStats)game.PreviewWeaponStats(main);
                 string behavior = stats.fireMode == GunFireMode.TwinAutocannon || stats.fireMode == GunFireMode.QuadAA

@@ -13,7 +13,9 @@ namespace MegaTanks.Editor
         public const string ArtRoot = "Assets/MegaTanks/Art/Weapons/QuadAAReference/";
         public const string PrefabPath = "Assets/MegaTanks/Prefabs/Weapons/QuadAAGun.prefab";
         const float PixelsPerUnit = 700;
-        static readonly Vector2 Origin = new Vector2(750,260);
+        static readonly Vector2 Origin = new Vector2(750,372);
+        static readonly Vector2 Foot = new Vector2(750,57);
+        static readonly Vector2 SupportPivot = new Vector2(742,720);
 
         [MenuItem("MegaTanks/Art/Rebuild Reference Quad AA Gun")]
         public static void Install()
@@ -51,7 +53,7 @@ namespace MegaTanks.Editor
         internal static GunArtwork BuildPrefab()
         {
             AssetDatabase.Refresh();
-            string path = ArtRoot + "QuadAASideViewGenerated.png";
+            string path = ArtRoot + "QuadAAGun.png";
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             if (importer == null) throw new InvalidOperationException("Missing approved Quad AA artwork.");
             importer.textureType = TextureImporterType.Sprite; importer.spriteImportMode = SpriteImportMode.Single;
@@ -59,19 +61,35 @@ namespace MegaTanks.Editor
             importer.textureCompression = TextureImporterCompression.Uncompressed; importer.SaveAndReimport();
             var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (texture.width != 1774 || texture.height != 887) throw new InvalidOperationException("Approved artwork dimensions changed; review slice and muzzle coordinates.");
-            var root = new GameObject("Quad AA Gun"); var gun = root.AddComponent<GunArtwork>();
+            string basePath = ArtRoot + "QuadAABase.png";
+            var baseImporter = (TextureImporter)AssetImporter.GetAtPath(basePath);
+            baseImporter.textureType = TextureImporterType.Sprite; baseImporter.spriteImportMode = SpriteImportMode.Single;
+            baseImporter.maxTextureSize = 2048; baseImporter.alphaIsTransparency = true; baseImporter.mipmapEnabled = false;
+            baseImporter.textureCompression = TextureImporterCompression.Uncompressed; baseImporter.SaveAndReimport();
+            var baseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(basePath);
+            if (baseTexture.width != 1774 || baseTexture.height != 887) throw new InvalidOperationException("Review the fixed base anchors after changing its image dimensions.");
+            bool existingPrefab = File.Exists(PrefabPath);
+            var root = existingPrefab ? PrefabUtility.LoadPrefabContents(PrefabPath) : new GameObject("QuadAAGun");
+            var gun = root.GetComponent<GunArtwork>() ?? root.AddComponent<GunArtwork>();
             try
             {
+                foreach (var child in root.transform.Cast<Transform>().ToArray()) Object.DestroyImmediate(child.gameObject);
+                Vector3 pivotPosition = (Vector3)((SupportPivot - Foot) / PixelsPerUnit) + Vector3.down * .08f;
+                var support = AddSlice(root.transform,baseTexture,"SplitFixedSupport",new Rect(470,50,440,750),65);
+                support.name = "Quad AA fixed support";
+                support.localPosition += (Vector3)((Origin - Foot) / PixelsPerUnit) + Vector3.down * .08f;
+                var pivot = new GameObject("Quad AA gun pivot").transform;
+                pivot.SetParent(root.transform,false); pivot.localPosition = pivotPosition;
                 // The body covers the barrel roots as they recoil behind it.
-                AddSlice(root.transform,texture,"GeneratedBody",new Rect(0,0,980,887),75);
-                AddSlice(root.transform,texture,"GeneratedLowerShield",new Rect(980,0,100,255),75);
+                AddSlice(pivot,texture,"SplitGunBody",new Rect(150,130,830,720),75);
+                AddSlice(pivot,texture,"SplitLowerShield",new Rect(980,0,100,255),75);
                 var barrels = new Transform[4]; var sockets = new Transform[4];
                 var effectSockets = new Transform[4];
                 float[] rows = { 557,457,357,257 };
                 float[] centers = { 601,504,405,304 };
                 for (int i = 0; i < 4; i++)
                 {
-                    barrels[i] = AddSlice(root.transform,texture,"GeneratedBarrel" + (i + 1),new Rect(980,rows[i],794,100),66 + i);
+                    barrels[i] = AddSlice(pivot,texture,"SplitBarrel" + (i + 1),new Rect(980,rows[i],794,100),66 + i);
                     sockets[i] = new GameObject("Quad AA muzzle " + (i + 1)).transform;
                     sockets[i].SetParent(barrels[i],false);
                     sockets[i].localPosition = (new Vector2(1643,centers[i]) - new Vector2(1377,rows[i] + 50)) / PixelsPerUnit;
@@ -84,11 +102,12 @@ namespace MegaTanks.Editor
                 var flash = new GameObject("Quad AA fallback flash").AddComponent<SpriteClipPlayer>();
                 flash.transform.SetParent(sockets[0],false); flash.Configure(Array.Empty<Sprite>(),.04f,80);
                 gun.Configure(barrels[0],sockets[0],flash,0,.025f); gun.ConfigureBarrels(barrels,sockets);
+                gun.ConfigureAimingPart(pivot);
                 gun.ConfigureMuzzleEffects(effectSockets);
                 gun.SetIncludesMachineGunReceiver(true);
                 return PrefabUtility.SaveAsPrefabAsset(root,PrefabPath).GetComponent<GunArtwork>();
             }
-            finally { Object.DestroyImmediate(root); }
+            finally { if(existingPrefab)PrefabUtility.UnloadPrefabContents(root);else Object.DestroyImmediate(root); }
         }
         static Sprite Render(GunArtwork prefab, string path, int width, int height, bool firing = false)
         {
@@ -107,7 +126,8 @@ namespace MegaTanks.Editor
                         var center = root.Muzzle.Find("Quad AA flame center " + (i + 1));
                         if (center == null || Vector3.Distance(center.localPosition,Vector3.right * .352f) > .001f)
                             throw new Exception("Quad AA flame anchor is not aligned with its barrel.");
-                        var effect = Object.Instantiate(catalog.muzzlePrefab,center.position,root.transform.rotation,root.transform);
+                        var effect = Object.Instantiate(catalog.muzzlePrefab,center.position,
+                            Quaternion.Euler(0,0,Mathf.Atan2(root.FireDirection.y,root.FireDirection.x)*Mathf.Rad2Deg),root.transform);
                         effect.transform.localScale = Vector3.one * (catalog.machineGunMuzzleSize / 1.1f);
                         foreach (var particle in effect.GetComponentsInChildren<ParticleSystem>())
                             particle.Simulate(.02f,false,true,true);

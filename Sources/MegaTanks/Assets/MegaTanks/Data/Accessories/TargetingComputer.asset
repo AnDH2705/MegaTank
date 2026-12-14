@@ -15,7 +15,12 @@ MonoBehaviour:
   displayName: Targeting Computer
   rarity: 0
   icon: {fileID: 21300000, guid: fc31c5cfe12a62a4e95e4d26458bbc5e, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 6e6d87eff83d73740b87aa2491f0569a, type: 3}
+  - {fileID: 21300000, guid: f3e294f23d7cf0d4cb35a534733e5171, type: 3}
+  - {fileID: 21300000, guid: 7bcd848dd0a3fa34eab8ce472f7c0df3, type: 3}
   id: accessory.targeting-computer
   bonusType: 1
+  skillFamily: 0
   baseBonus: 10
   bonusPerLevel: 0.5

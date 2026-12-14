@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: MG / AA
   rarity: 0
   icon: {fileID: 21300000, guid: 6613a0aa4316bbf44916dc4b627184f7, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: f56b38d4fa213ac469d3fa20e520c4c0, type: 3}
+  - {fileID: 21300000, guid: 5d9e8a218ed152e449d29e55daf4a243, type: 3}
+  - {fileID: 21300000, guid: 9a8f19901a2e0f34885af7c34f3e7a60, type: 3}
   id: 8de06fffdbd84c79a2bd38aecc64b647
   skillFamily: 2
   stats:
@@ -36,6 +40,14 @@ MonoBehaviour:
     reserveCapacity: 150
     heavyProjectile: 0
     fireMode: 0
+    zoneRadius: 2.5
+    zonePulseInterval: 0.75
+    zonePulseCount: 4
+    flakProximityRadius: 0.75
+    flakFullDamageRadius: 2.5
+    flakHalfDamageRadius: 4
+    flakGroundPenetration: 70
+    flakAirDamageMultiplier: 1
     chainTargets: 3
     chainRange: 3
     chainDamageMultiplier: 0.65

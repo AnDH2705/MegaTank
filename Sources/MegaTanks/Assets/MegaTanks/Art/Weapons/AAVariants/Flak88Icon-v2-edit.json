@@ -1,0 +1,6 @@
+{
+  "tool": "Built-in image_gen",
+  "asset": "Flak88Icon-v2.png",
+  "edit": "Removed the final outermost barrel segment.",
+  "prompt": "Edit this transparent Flak 88 equipment icon. Change only the final outermost barrel segment: REMOVE the long thin muzzle-end tube extending from the last collar near image coordinate (960,445) to the current tip near (1230,345). The cannon must now end at that last collar near (960,445), with a small dark open circular muzzle neatly finished there. Thus shorten the complete barrel by roughly its outermost quarter to third; do not just shorten the tip a tiny amount. Preserve the remaining stepped barrel segments, barrel angle, recoil cylinders, breech, shield, pedestal, olive and steel colors, bold outlines, painted shading and wear exactly as shown. Keep the weapon at the same scale and position on the canvas; do not enlarge or recenter it to fill the newly empty space. Removed segment area becomes fully transparent. Preserve true alpha transparency everywhere around the weapon. No text, extra objects, smoke or effects."
+}

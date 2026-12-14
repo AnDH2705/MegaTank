@@ -14,8 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Medikit
   rarity: 0
-  icon: {fileID: 1960342212436317915, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+  icon: {fileID: 21300000, guid: 15224f0e1b5ce58419614365e8eeda10, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: b63e9112c5360634a9431c650f01dc10, type: 3}
+  - {fileID: 21300000, guid: 2c69971bda180a6458fedacb0f70ccd5, type: 3}
+  - {fileID: 21300000, guid: 76e21d8d74523df41880e1d484a7f66b, type: 3}
   id: accessory.medikit
   bonusType: 4
+  skillFamily: 0
   baseBonus: 20
   bonusPerLevel: 1

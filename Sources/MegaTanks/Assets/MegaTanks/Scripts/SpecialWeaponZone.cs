@@ -6,7 +6,7 @@ namespace MegaTanks
     {
         BattleGame battle;
         DamageAttack attack;
-        Vector2 center, ground;
+        Vector2 center, ground, stormStrikeOrigin;
         float radius, interval, untilPulse;
         int pulses;
         bool storm;
@@ -26,9 +26,31 @@ namespace MegaTanks
             zone.pulses = Mathf.Max(1, stats.zonePulseCount);
             float duration = zone.interval * zone.pulses;
             if (storm)
-                RankSkillCue.Show("Storm field", zone.center, new Color(.45f, .75f, 1, .7f), zone.radius, duration, zone.transform);
+                zone.ShowStormCloud();
             else
                 battle.Vfx.GroundFire(zone.ground, zone.radius * 2, duration);
+        }
+
+        void ShowStormCloud()
+        {
+            stormStrikeOrigin = center + Vector2.up * radius;
+            var sprite = Resources.Load<Sprite>("Art/ThunderstormCloud");
+            if (sprite == null) return;
+
+            float scale = radius * 1.5f / sprite.bounds.size.x;
+            float halfHeight = sprite.bounds.extents.y * scale;
+            var cloudCenter = stormStrikeOrigin + Vector2.up * halfHeight;
+            var camera = battle.TankCamera;
+            if (camera != null)
+                cloudCenter.y = Mathf.Min(cloudCenter.y, camera.transform.position.y + camera.orthographicSize - halfHeight - .35f);
+
+            var cloud = new GameObject("Thundercloud").AddComponent<SpriteRenderer>();
+            cloud.transform.SetParent(transform, false);
+            cloud.transform.position = cloudCenter;
+            cloud.transform.localScale = Vector3.one * scale;
+            cloud.sprite = sprite;
+            cloud.sortingOrder = 96;
+            stormStrikeOrigin = cloudCenter - Vector2.up * (halfHeight * .7f);
         }
 
         void Update() => Tick(Time.deltaTime);
@@ -54,18 +76,20 @@ namespace MegaTanks
                 foreach (var enemy in flyers)
                 {
                     if (!battle.Running || !gameObject.activeInHierarchy) return;
-                    TeslaArc.Show(center + Vector2.up * radius, enemy.transform.position);
+                    TeslaArc.Show(stormStrikeOrigin, enemy.transform.position);
                     enemy.ReceiveAttack(attack);
                 }
-                if (!battle.Running || !gameObject.activeInHierarchy) return;
-                TeslaArc.Show(center + Vector2.up * radius, ground);
             }
 
             var groundAttack = attack.Scaled(storm ? .25f : 1f / 3, noCritical: true);
             foreach (var enemy in battle.SkillTargets(ground, null, radius, int.MaxValue, true))
             {
                 if (!battle.Running || !gameObject.activeInHierarchy) return;
-                if (storm) enemy.Weapon?.Disrupt(.45f);
+                if (storm)
+                {
+                    TeslaArc.Show(stormStrikeOrigin, enemy.transform.position);
+                    enemy.Weapon?.Disrupt(.45f);
+                }
                 enemy.ReceiveAttack(groundAttack);
             }
         }

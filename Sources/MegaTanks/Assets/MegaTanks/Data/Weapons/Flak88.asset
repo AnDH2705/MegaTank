@@ -14,7 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Flak 88
   rarity: 2
-  icon: {fileID: 21300000, guid: 12d9b0df188f1ae489d310df53a8ffc0, type: 3}
+  icon: {fileID: 21300000, guid: f9e5bf51c89d46d8b0c36e3509a88f28, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 83d6c333753099245b8b34d3442f6d3d, type: 3}
+  - {fileID: 21300000, guid: 03e7ef570f5b14a46bcfad2277889d1a, type: 3}
+  - {fileID: 21300000, guid: 796f114335d7ca04aa84406320280285, type: 3}
   id: weapon.sub.flak88
   skillFamily: 10
   stats:
@@ -36,6 +40,9 @@ MonoBehaviour:
     reserveCapacity: 50
     heavyProjectile: 1
     fireMode: 4
+    zoneRadius: 2.5
+    zonePulseInterval: 0.75
+    zonePulseCount: 4
     flakProximityRadius: 0.75
     flakFullDamageRadius: 2.5
     flakHalfDamageRadius: 4

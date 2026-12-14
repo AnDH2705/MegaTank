@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Heavy Armor
   rarity: 0
   icon: {fileID: 21300000, guid: b17eb7eaec4a2bd48a509ff6473dcb45, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 89a8a0e3a8c04714ebfb35fe6087a79f, type: 3}
+  - {fileID: 21300000, guid: e6946d90250ff254baa9723bd360d158, type: 3}
+  - {fileID: 21300000, guid: 1d76b59abc904b54ba9938e1d4286643, type: 3}
   id: armor.heavy
   skillFamily: 3
   hp: 150

@@ -39,8 +39,8 @@ namespace MegaTanks
 
         static string UpgradeRoleName(CrewRole role) => role switch
         {
-            CrewRole.Gunner => "CANNON",
-            CrewRole.SubGunner => "MG",
+            CrewRole.Gunner => "MAIN GUN",
+            CrewRole.SubGunner => "ANTI AIR",
             CrewRole.WeaponSpecialist => "MORTAR",
             CrewRole.Commando => "COMMANDO'S",
             _ => "TANK"

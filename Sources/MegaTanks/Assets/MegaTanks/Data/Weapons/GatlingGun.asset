@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Gatling Gun
   rarity: 0
   icon: {fileID: 21300000, guid: ac92cde0a608d2d42b92d4ec924b4b65, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 0a881f86a2c352b4989e80517be52773, type: 3}
+  - {fileID: 21300000, guid: bde224eab95a58347a57656849bc3376, type: 3}
+  - {fileID: 21300000, guid: 8c8bd632c31682441ac8dfb7f82da21d, type: 3}
   id: 1cbbff209dc84fe5a1281d72f4c39026
   skillFamily: 4
   stats:
@@ -36,6 +40,14 @@ MonoBehaviour:
     reserveCapacity: 150
     heavyProjectile: 0
     fireMode: 0
+    zoneRadius: 2.5
+    zonePulseInterval: 0.75
+    zonePulseCount: 4
+    flakProximityRadius: 0.75
+    flakFullDamageRadius: 2.5
+    flakHalfDamageRadius: 4
+    flakGroundPenetration: 70
+    flakAirDamageMultiplier: 1
     chainTargets: 3
     chainRange: 3
     chainDamageMultiplier: 0.65

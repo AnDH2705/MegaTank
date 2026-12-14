@@ -47,7 +47,8 @@ namespace MegaTanks.Editor
             catalog.sourceUrl = snapshot.sourceUrl;
             catalog.cards = snapshot.cards.Select(card => new CardDefinition
             {
-                id = card.id, title = card.name, description = card.description,
+                id = card.id, title = card.name.Replace("Cannon damage", "Main gun damage").Replace("MG damage", "Anti Air damage"),
+                description = card.description.Replace("cannon damage", "main gun damage").Replace("MG damage", "Anti Air damage"),
                 rarity = (CardRarity)Enum.Parse(typeof(CardRarity), card.rarity),
                 effect = ParseEffect(card.name), fraction = float.Parse(card.value.TrimEnd('%'), CultureInfo.InvariantCulture) / 100,
                 price = card.shopValue, art = sprites["Card_" + card.id.PadLeft(2, '0')]
@@ -68,8 +69,10 @@ namespace MegaTanks.Editor
         {
             switch (title)
             {
-                case "Cannon damage": return CardEffect.CannonDamage;
-                case "MG damage": return CardEffect.MachineGunDamage;
+                case "Cannon damage":
+                case "Main gun damage": return CardEffect.CannonDamage;
+                case "MG damage":
+                case "Anti Air damage": return CardEffect.MachineGunDamage;
                 case "Tank HP": return CardEffect.MaxHull;
                 case "Resupply order": return CardEffect.Resupply;
                 case "Repair order": return CardEffect.Repair;

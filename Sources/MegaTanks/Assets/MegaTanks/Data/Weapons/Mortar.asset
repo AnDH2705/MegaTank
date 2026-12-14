@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: MORTAR
   rarity: 0
   icon: {fileID: 21300000, guid: fc436024b17467243a8f1500c693e513, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 1c3f7661801d320469d7ab33e2449b67, type: 3}
+  - {fileID: 21300000, guid: af3fa16bdf2336a4b917571bfef305a9, type: 3}
+  - {fileID: 21300000, guid: 45dcd18c7c55c6944b593d43782b0ef8, type: 3}
   id: d6085aa1276049a8b4a82c6789205c01
   skillFamily: 3
   stats:

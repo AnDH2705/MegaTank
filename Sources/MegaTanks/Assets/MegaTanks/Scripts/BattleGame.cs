@@ -1108,6 +1108,8 @@ namespace MegaTanks
 #if UNITY_EDITOR
             if (Input.GetKeyDown(KeyCode.C))
                 Wallet.TryAdd(CurrencyType.Gems, 10000);
+            if (Input.GetKeyDown(KeyCode.U))
+                Gacha.UnlockAllForEditor(Frontend.tanks);
 #endif
             TickRankSkills(Time.deltaTime);
             TickUpgradeReveal(Time.unscaledDeltaTime);

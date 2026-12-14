@@ -22,10 +22,14 @@ MonoBehaviour:
   specialty: Gunner
   description: Finds clean lines for difficult long-range shots.
   portrait: {fileID: 21300000, guid: ac96ba1c3b30410aa3114a8b467cafff, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 0792c77ebb0669f4a812bff5c3686e91, type: 3}
+  - {fileID: 21300000, guid: 6520ef3d85ae2d942804687f7fc4ed0e, type: 3}
+  - {fileID: 21300000, guid: 87ea619bea31a914d969c655b4e68577, type: 3}
   equippedSprite: {fileID: 21300000, guid: ac96ba1c3b30410aa3114a8b467cafff, type: 3}
   commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
   combatMaterial: {fileID: 2100000, guid: 01bf7bb9655b41209d72b9f028322c6d, type: 2}
-  combatTint: {r: .66, g: .70, b: .85, a: 1}
+  combatTint: {r: 0.66, g: 0.7, b: 0.85, a: 1}
   stats:
     accuracy:
       value: 10

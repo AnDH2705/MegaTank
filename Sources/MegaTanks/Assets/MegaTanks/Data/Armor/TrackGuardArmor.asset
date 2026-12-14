@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Track Guard Armor
   rarity: 1
   icon: {fileID: 21300000, guid: 51b7f835527543a8974be677a5f6803d, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: ac55445edaf676145ba3b565a2b23c98, type: 3}
+  - {fileID: 21300000, guid: 9626466471e506c4f80bd72c60c8696e, type: 3}
+  - {fileID: 21300000, guid: 59aa817c30e2eab45bd434b420c02b3d, type: 3}
   id: armor.track-guard
   skillFamily: 4
   hp: 95

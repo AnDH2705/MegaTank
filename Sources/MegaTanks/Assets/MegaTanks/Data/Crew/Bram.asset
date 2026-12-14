@@ -22,10 +22,14 @@ MonoBehaviour:
   specialty: Sub gunner
   description: Pins down ground enemies with controlled bursts.
   portrait: {fileID: 21300000, guid: 8222a3031b7e4c139cd895ebc62d0680, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 03ce0a3990fb6144990c44d84740ffbe, type: 3}
+  - {fileID: 21300000, guid: 7da91a8b690fe2645900dfbf54fce9ff, type: 3}
+  - {fileID: 21300000, guid: 734065180a169744a96939a0b0e9a94d, type: 3}
   equippedSprite: {fileID: 21300000, guid: 8222a3031b7e4c139cd895ebc62d0680, type: 3}
   commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
   combatMaterial: {fileID: 2100000, guid: 8ae97861106240a38155449394768946, type: 2}
-  combatTint: {r: 1, g: .83, b: .65, a: 1}
+  combatTint: {r: 1, g: 0.83, b: 0.65, a: 1}
   stats:
     accuracy:
       value: 10

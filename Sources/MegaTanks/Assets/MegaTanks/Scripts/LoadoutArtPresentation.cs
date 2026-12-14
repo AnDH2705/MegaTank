@@ -46,7 +46,7 @@ namespace MegaTanks
         }
         public void DrawEquipment(UIView view,EquipmentDefinition selected,PlayerProgression progression)
         {
-            Progression(view,selected,progression);heading.text=selected!=null?selected.Type==EquipmentType.MachineGun?"Machine Gun":selected.Type.ToString():"Equipment";
+            Progression(view,selected,progression);heading.text=selected!=null?EquipmentDefinition.SlotName(selected.Type):"Equipment";
             statsScroll.gameObject.SetActive(selected!=null);statsText.text=Ascii(statsSource.text);
             float contentHeight;
             if(equipmentStats!=null)contentHeight=equipmentStats.Draw(selected,statsSource.text);
@@ -70,9 +70,11 @@ namespace MegaTanks
         public void DrawCrew(UIView view,CrewDefinition selected,PlayerProgression progression,PlayerCrew assigned,int activeSlot)
         {
             Progression(view,selected,progression);var state=progression.Get(selected);int role=selected!=null?(int)selected.role:0;
-            heading.text=selected==null?"Select a crew":new[]{"Tank Cannon","Tank Driver","Tank MG","Tank Mortar","Melee Crew"}[role];
+            heading.text=selected==null?"Select a crew":new[]{"Main Gun","Tank Driver","Anti Air","Tank Mortar","Melee Crew"}[role];
             for(int i=0;i<5;i++)
             {
+                if(i==(int)CrewRole.Gunner)slotLabels[i].text="MAIN GUN";
+                else if(i==(int)CrewRole.SubGunner)slotLabels[i].text="ANTI AIR";
                 var root=view.Get<Button>("Tank Preview/Tank Slot "+i).transform;root.Find("Selection").gameObject.SetActive(activeSlot==i||assigned.CanEquip(selected,i));
                 root.Find("Role Plate").GetComponent<Image>().sprite=activeSlot==i?labelSelected:labelNormal;slotLabels[i].color=activeSlot==i?Color.black:Color.white;
             }
@@ -101,12 +103,12 @@ namespace MegaTanks
             var s=member.stats;CrewStat stat;string effect;int role=(int)member.role;
             switch(member.role)
             {
-                case CrewRole.Gunner:stat=index==0?s.accuracy:index==1?s.reloadSpeed:s.damageBonus;effect=index==0?"Cannon accuracy":index==1?"Cannon reload speed":"Cannon damage bonus";break;
+                case CrewRole.Gunner:stat=index==0?s.accuracy:index==1?s.reloadSpeed:s.damageBonus;effect=index==0?"Main gun accuracy":index==1?"Main gun reload speed":"Main gun damage bonus";break;
                 case CrewRole.Driver:stat=index==0?s.speed:index==1?s.hp:s.evasion;effect=index==0?"Tank movement speed":index==1?"Tank HP":"Tank evasion";break;
                 case CrewRole.Commando:stat=index==0?s.damage:index==1?s.reloadSpeed:s.armor;effect=index==0?"Melee damage":index==1?"Melee reload speed":"Melee armor";break;
                 default:
                     if(role==2&&index==0||role==3&&index==1)return SkillNames[role][index].Replace('\n',' ')+"\n\nAmmo capacity comes from the equipped weapon. This crew has no ammo-capacity bonus.";
-                    stat=index==2?s.damageBonus:role==2?s.reloadSpeed:s.accuracy;effect=index==2?"Weapon damage bonus":role==2?"MG reload speed":"Mortar accuracy";break;
+                    stat=index==2?s.damageBonus:role==2?s.reloadSpeed:s.accuracy;effect=index==2?"Weapon damage bonus":role==2?"Anti Air reload speed":"Mortar accuracy";break;
             }
             return SkillNames[role][index].Replace('\n',' ')+"\n\n"+effect+": "+stat.AtLevel(level,stars).ToString("0.##")+"\nNext level: "+stat.AtLevel(level+1,stars).ToString("0.##")+"\n\nApplies while this crew is equipped.";
         }

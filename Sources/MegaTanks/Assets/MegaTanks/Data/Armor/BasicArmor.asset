@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Basic Armor
   rarity: 0
   icon: {fileID: 21300000, guid: b17eb7eaec4a2bd48a509ff6473dcb45, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: b61dbd5acefe2454192b8268ffa1695e, type: 3}
+  - {fileID: 21300000, guid: da6a2076e8baefd44b7b36ef2a8b09f2, type: 3}
+  - {fileID: 21300000, guid: 1d7d385964924e64495621b99463a7fc, type: 3}
   id: armor.basic
   skillFamily: 1
   hp: 100

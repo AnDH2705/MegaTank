@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Field-Service Armor
   rarity: 1
   icon: {fileID: 21300000, guid: fb1f784e3dc74065890ea3d923d39cb4, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 2bebbfb1c30c70b4db33da30284b8cc8, type: 3}
+  - {fileID: 21300000, guid: a3714d57b1f7d0b4ea77da83ce859b69, type: 3}
+  - {fileID: 21300000, guid: c1889fcd33783f340bc98d2d03c20457, type: 3}
   id: armor.field-service
   skillFamily: 5
   hp: 125

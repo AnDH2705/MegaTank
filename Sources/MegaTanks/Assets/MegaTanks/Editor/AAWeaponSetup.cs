@@ -31,7 +31,7 @@ namespace MegaTanks.Editor
             var catalog = AssetDatabase.LoadAssetAtPath<FrontendCatalog>(CanvasUISetup.CatalogPath);
             catalog.inventory = (catalog.inventory ?? Array.Empty<EquipmentDefinition>()).Concat(new EquipmentDefinition[] { quad, flak }).Distinct().ToArray();
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
-            Debug.Log("AA_WEAPONS_SETUP_OK: Epic Quad AA Gun and Legendary Flak 88, both in the MG slot; tuned definitions, four-barrel/88 mounts and icons.");
+            Debug.Log("AA_WEAPONS_SETUP_OK: Epic Quad AA Gun and Legendary Flak 88, both in the Anti Air slot; tuned definitions, four-barrel/88 mounts and icons.");
         }
         static GunDefinition Create(string path, string title, string id, bool quad, GunDefinition source)
         {
@@ -139,7 +139,8 @@ namespace MegaTanks.Editor
             var root = PrefabUtility.LoadPrefabContents(prefabPath);
             try
             {
-                if (root.GetComponentsInChildren<Transform>(true).Any(t => t.name == "88 mm barrel extension")) return false;
+                if (root.transform.Find("Flak gun pivot") != null
+                    || root.GetComponentsInChildren<Transform>(true).Any(t => t.name == "88 mm barrel extension")) return false;
                 string path = ArtRoot + "FlakBarrel.png";
                 var pixels = new Texture2D(320, 40, TextureFormat.RGBA32, false);
                 for (int y = 0; y < 40; y++) for (int x = 0; x < 320; x++)
@@ -182,7 +183,7 @@ namespace MegaTanks.Editor
             var unlocks = game != null ? game.Unlocks : new PlayerUnlocks(null, defaults, catalog, () => catalog.tanks[0]);
             foreach (var path in new[] { QuadPath, FlakPath })
                 if (!unlocks.TryUnlock(AssetDatabase.LoadAssetAtPath<GunDefinition>(path))) throw new InvalidOperationException("Cannot acquire " + path);
-            Debug.Log("AA_WEAPONS_PLAYTEST_GRANTED: Quad AA Gun and Flak 88 acquired; equip in Garage > MG. Saved levels, stars, currencies and loadouts preserved.");
+            Debug.Log("AA_WEAPONS_PLAYTEST_GRANTED: Quad AA Gun and Flak 88 acquired; equip in Garage > Anti Air. Saved levels, stars, currencies and loadouts preserved.");
         }
     }
 }

@@ -15,7 +15,12 @@ MonoBehaviour:
   displayName: Auto Loader
   rarity: 0
   icon: {fileID: 21300000, guid: 8a6e155f79b934649936012882b6390a, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 8a698bab0717ad949a73d99860db2ef4, type: 3}
+  - {fileID: 21300000, guid: 64143b70ad1efc54ab1116ec1715b340, type: 3}
+  - {fileID: 21300000, guid: dca9dbc588051e3448c98333d2f272f0, type: 3}
   id: accessory.autoloader
   bonusType: 0
+  skillFamily: 0
   baseBonus: 10
   bonusPerLevel: 0.5

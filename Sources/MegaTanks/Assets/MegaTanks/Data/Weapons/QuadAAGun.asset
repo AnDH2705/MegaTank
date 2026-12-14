@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Quad AA Gun
   rarity: 1
   icon: {fileID: 21300000, guid: 744848698bbc2864da0f8e02c1ff3fa5, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 7b5075c0b971cd84cbc00b30c0cbc8b8, type: 3}
+  - {fileID: 21300000, guid: f8e7b71614aa51c47809b41e8f4708ad, type: 3}
+  - {fileID: 21300000, guid: f8cff0141b31c434397e16caa33d6e35, type: 3}
   id: weapon.sub.quad-aa
   skillFamily: 9
   stats:
@@ -36,6 +40,9 @@ MonoBehaviour:
     reserveCapacity: 600
     heavyProjectile: 0
     fireMode: 3
+    zoneRadius: 2.5
+    zonePulseInterval: 0.75
+    zonePulseCount: 4
     flakProximityRadius: 0.75
     flakFullDamageRadius: 2.5
     flakHalfDamageRadius: 4

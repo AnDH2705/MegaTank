@@ -14,8 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Repair Kit
   rarity: 0
-  icon: {fileID: 1960342212436317915, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+  icon: {fileID: 21300000, guid: e4f687dae8a894f4495f8e7224e5187f, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 72daee566eb2c4e45b6b01edfac0c522, type: 3}
+  - {fileID: 21300000, guid: 7c62d9e1eb4879a4e881548daebc4048, type: 3}
+  - {fileID: 21300000, guid: 49653cb778b792e459b3ff0006b38ed1, type: 3}
   id: accessory.repair-kit
   bonusType: 3
+  skillFamily: 0
   baseBonus: 5
   bonusPerLevel: 0.5

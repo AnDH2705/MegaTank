@@ -188,7 +188,7 @@ namespace MegaTanks
             handle.anchoredPosition=v.Get<RectTransform>(enabled?"Vibration Toggle/On Position":"Vibration Toggle/Off Position").anchoredPosition;
             Text(v,"Vibration Toggle/Toggle Hint",enabled?"ON":"OFF");Active(v,"Vibration Toggle/Switch Fill",enabled);
         }
-        static string TypeName(EquipmentType t)=>t==EquipmentType.MachineGun?"MG":t==EquipmentType.Accessory?"ACCESSORIES":t.ToString().ToUpperInvariant();
+        static string TypeName(EquipmentType t)=>t==EquipmentType.Accessory?"ACCESSORIES":EquipmentDefinition.SlotName(t).ToUpperInvariant();
         void MakePortrait()
         {
             if(SystemInfo.graphicsDeviceType==UnityEngine.Rendering.GraphicsDeviceType.Null)return;

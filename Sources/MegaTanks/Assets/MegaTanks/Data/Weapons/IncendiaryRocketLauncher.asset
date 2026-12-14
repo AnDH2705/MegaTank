@@ -14,7 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   displayName: Incendiary Rocket Launcher
   rarity: 1
-  icon: {fileID: 21300000, guid: d865665e614ef1a4dab38547be050fb0, type: 3}
+  icon: {fileID: 21300000, guid: 57ed31bbda3d4ec0a6d595a1b1f00595, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: edfe47b75baf35940ba2dbb4070b7fb7, type: 3}
+  - {fileID: 21300000, guid: 5218066aabe4cf349b1e7d535746a8f8, type: 3}
+  - {fileID: 21300000, guid: 38425669e06f197498366b408798b202, type: 3}
   id: weapon.special.incendiary-rocket
   skillFamily: 0
   stats:
@@ -39,9 +43,19 @@ MonoBehaviour:
     zoneRadius: 2.5
     zonePulseInterval: 0.75
     zonePulseCount: 6
+    flakProximityRadius: 0.75
+    flakFullDamageRadius: 2.5
+    flakHalfDamageRadius: 4
+    flakGroundPenetration: 70
+    flakAirDamageMultiplier: 1
+    chainTargets: 3
+    chainRange: 3
+    chainDamageMultiplier: 0.65
+    overloadHits: 4
+    overloadDamageMultiplier: 1.5
     homingMissile: 1
     missileTurnRate: 240
     missileLifetime: 5
     projectileSprite: {fileID: 21300000, guid: 535f5c9473fed3047943169e3bfc158b, type: 3}
-    projectileWidth: 0.7
+    projectileWidth: 0.8
   artworkPrefab: {fileID: 151150309710371352, guid: ca0cf9350cd54a7d91747976490db1f1, type: 3}

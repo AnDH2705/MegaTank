@@ -17,12 +17,19 @@ MonoBehaviour:
   displayName: Pip
   rarity: 0
   role: 1
+  skillFamily: 0
+  requiresRescue: 0
   specialty: Driver
   description: Pip loves an open road and knows every sound the engine makes.
   portrait: {fileID: 21300000, guid: 3798d72f34922d04bbcce8e363dd22b8, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 17710f779052e2841ba4ad81a05f1f63, type: 3}
+  - {fileID: 21300000, guid: 6beb4009bb572eb4ab7566d2abbd1d33, type: 3}
+  - {fileID: 21300000, guid: 77d6cd07f57a7434a929e1466ecaf47f, type: 3}
   equippedSprite: {fileID: 1253686341620617858, guid: c0662e1c8e5c70d46a386580d1e04718, type: 3}
   commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
   combatMaterial: {fileID: 2100000, guid: 918026062f6f4e3a983638efa4372132, type: 2}
+  combatTint: {r: 1, g: 1, b: 1, a: 1}
   stats:
     accuracy:
       value: 0

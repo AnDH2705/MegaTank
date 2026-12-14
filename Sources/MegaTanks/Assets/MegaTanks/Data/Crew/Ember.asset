@@ -17,13 +17,19 @@ MonoBehaviour:
   displayName: Ember
   rarity: 0
   role: 2
+  skillFamily: 0
   requiresRescue: 1
   specialty: Sub gunner
   description: Patient and sharp-eyed, Ember waits for the perfect shot.
   portrait: {fileID: 21300000, guid: 180f23b3a68644c4899bbdec1729d551, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: a9a29705ad0db4042a91146596171b0a, type: 3}
+  - {fileID: 21300000, guid: 7dc7bb0d0a84ace469cd0dec9d0b4795, type: 3}
+  - {fileID: 21300000, guid: 3d67ffe3d3905ee45a11b5d9d9770d9e, type: 3}
   equippedSprite: {fileID: 6472429865916596090, guid: 6639c5790e8f60b478cec9704b1ed149, type: 3}
   commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
   combatMaterial: {fileID: 2100000, guid: 8ae97861106240a38155449394768946, type: 2}
+  combatTint: {r: 1, g: 1, b: 1, a: 1}
   stats:
     accuracy:
       value: 10

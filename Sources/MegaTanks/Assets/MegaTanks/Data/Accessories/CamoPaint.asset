@@ -15,7 +15,12 @@ MonoBehaviour:
   displayName: Camo Paint
   rarity: 0
   icon: {fileID: 21300000, guid: f0ebcb2a2c10e964b802c8ccfce6b33c, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: bb73481b3be49a64dbabd557abed764d, type: 3}
+  - {fileID: 21300000, guid: e6041c46b15394e4fb9cbf03ca2adf30, type: 3}
+  - {fileID: 21300000, guid: dd3aabb5aa7ad614795eb34b11be18d8, type: 3}
   id: accessory.camo-paint
   bonusType: 2
+  skillFamily: 0
   baseBonus: 10
   bonusPerLevel: 0.5

@@ -6,16 +6,17 @@ namespace MegaTanks
     public sealed class PopupMetalFrame : MaskableGraphic
     {
         public bool gold, bolts=true;
+        public bool rectangular;
         void LateUpdate()
         {var button=transform.parent!=null?transform.parent.GetComponent<Button>():null;canvasRenderer.SetAlpha(button!=null&&!button.IsInteractable()&&GetComponent<ButtonSurfaceEffect>()==null?.45f:1f);}
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();var r=rectTransform.rect;bool button=transform.parent!=null&&transform.parent.GetComponent<Button>()!=null;
-            float unit=button?Mathf.Clamp(Mathf.Min(r.width,r.height)/100f,.65f,1.8f):Mathf.Clamp(Mathf.Min(r.width,r.height)/240f,.35f,2f);
-            Layer(mesh,r,0,18*unit,new Color(.025f,.025f,.03f));
-            Layer(mesh,r,3*unit,16*unit,gold?new Color(1,.73f,.1f):new Color(.72f,.68f,.57f));
-            Layer(mesh,r,7*unit,13*unit,gold?new Color(.55f,.31f,.06f):new Color(.21f,.23f,.26f));
-            Layer(mesh,r,12*unit,10*unit,gold?new Color(1,.77f,.08f):new Color(.13f,.15f,.18f));
+            float unit=rectangular?1f:button?Mathf.Clamp(Mathf.Min(r.width,r.height)/100f,.65f,1.8f):Mathf.Clamp(Mathf.Min(r.width,r.height)/240f,.35f,2f);
+            Layer(mesh,r,0,rectangular?0:18*unit,new Color(.025f,.025f,.03f));
+            Layer(mesh,r,3*unit,rectangular?0:16*unit,gold?new Color(1,.73f,.1f):new Color(.72f,.68f,.57f));
+            Layer(mesh,r,7*unit,rectangular?0:13*unit,gold?new Color(.55f,.31f,.06f):new Color(.21f,.23f,.26f));
+            Layer(mesh,r,12*unit,rectangular?0:10*unit,gold?new Color(1,.77f,.08f):new Color(.13f,.15f,.18f));
             if(!bolts)return;
             float inset=22*unit;
             foreach(float x in new[]{r.xMin+inset,r.xMax-inset})foreach(float y in new[]{r.yMin+inset,r.yMax-inset})

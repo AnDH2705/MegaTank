@@ -22,10 +22,14 @@ MonoBehaviour:
   specialty: Sub gunner
   description: Tracks flying targets right to the edge of weapon range.
   portrait: {fileID: 21300000, guid: 475cb36873d248a6ab3b23b92928cc7f, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 937573e4e4b62274298a1dc8d2bb7119, type: 3}
+  - {fileID: 21300000, guid: 3b96421d9ccc1294ab28e5e15c7e8362, type: 3}
+  - {fileID: 21300000, guid: f48da48a4375daa4b8a01b650b54e6f2, type: 3}
   equippedSprite: {fileID: 21300000, guid: 475cb36873d248a6ab3b23b92928cc7f, type: 3}
   commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
   combatMaterial: {fileID: 2100000, guid: 8ae97861106240a38155449394768946, type: 2}
-  combatTint: {r: .68, g: .83, b: 1, a: 1}
+  combatTint: {r: 0.68, g: 0.83, b: 1, a: 1}
   stats:
     accuracy:
       value: 10

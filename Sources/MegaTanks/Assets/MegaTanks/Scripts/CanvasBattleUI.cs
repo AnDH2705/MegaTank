@@ -154,7 +154,7 @@ namespace MegaTanks
             bool service=game.Stage.Mode==StageMode.Event;
             var v=service?ShowCampCards():Show(shop?UIScreen.Shop:UIScreen.Rewards);
             Text(v,"Screen Title",shop?"VENDOR TENT":service?game.Stage.CampType.ToString().ToUpperInvariant()+" TENT":"UPGRADE TENT");
-            if(!service)Text(v,"Reward Caption",shop?game.Rewards.Scraps+" SCRAPS":game.OnboardingActive?"Increase your cannon damage for the next battle.":"Choose one card to continue.");
+            if(!service)Text(v,"Reward Caption",shop?game.Rewards.Scraps+" SCRAPS":game.OnboardingActive?"Increase your main gun damage for the next battle.":"Choose one card to continue.");
             var offers=game.Rewards.Offers;
             if (!shop && !service)
                 for (int i = 0; i < 3; i++) Active(v, "Card " + i, offers.Length == 1 ? i == 1 : i < offers.Length);

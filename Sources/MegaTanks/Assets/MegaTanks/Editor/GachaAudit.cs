@@ -214,11 +214,31 @@ namespace MegaTanks.Editor
                     case 5:
                         ItemProgressionAudit.Press(Object.FindObjectOfType<CrewHtmlScreen>().ascend);
                         Check(game.Crew.IsAvailable(uiCrew)&&game.Progression.Get(uiCrew).Stars==0&&game.Progression.Get(uiCrew).Fragments==uiCrewFragments,"Crew UI unlock consumes 20");game.UI.ClosePopup();
+                        CheckEditorUnlockAll(game);
                         Check(!errors,"No runtime errors");Debug.Log("GACHA_UI_PASS");Finish(0);break;
                 }
             }
             catch(Exception e){Debug.LogException(e);Finish(1);}
         }
+        static void CheckEditorUnlockAll(BattleGame game)
+        {
+            var catalog = game.Frontend;
+            int gems = game.Wallet.Gems;
+            game.Gacha.UnlockAllForEditor(catalog.tanks);
+            var savedUnlocks = new PlayerUnlocks(game.StageRewards, game.StartingLoadout, catalog, () => game.TankProfile);
+            var savedCrew = new PlayerCrew(catalog.crew);
+
+            Check(catalog.inventory.Where(item => item != null).All(item =>
+                game.Unlocks.IsUnlocked(item) && savedUnlocks.IsUnlocked(item)), "Editor cheat unlocks and saves all equipment");
+            Check(catalog.tanks.Where(tank => tank != null).All(tank =>
+                game.Unlocks.IsUnlocked(tank) && savedUnlocks.IsUnlocked(tank)), "Editor cheat unlocks and saves all tanks");
+            Check(catalog.crew.members.Where(member => member != null).All(member =>
+                game.Crew.IsAvailable(member) && savedCrew.IsAvailable(member) && savedUnlocks.IsUnlocked(member)),
+                "Editor cheat unlocks and saves all crew");
+            Check(game.Wallet.Gems == gems, "Editor cheat does not spend Gems");
+            Debug.Log("GACHA_EDITOR_UNLOCK_ALL_PASS");
+        }
+
         static void Capture(string name)
         {
             Directory.CreateDirectory("Checks/Gacha");var game=Object.FindObjectOfType<BattleGame>();

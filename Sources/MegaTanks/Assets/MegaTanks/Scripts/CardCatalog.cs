@@ -21,7 +21,7 @@ namespace MegaTanks
             : effect == CardEffect.Resupply ? "Restore " + Percent + " of all ammo reserves"
             : effect == CardEffect.Repair ? "Restore " + Percent + " of maximum HP"
             : effect == CardEffect.MaxHull ? "+" + Percent + " maximum tank HP"
-            : "+" + Percent + (effect == CardEffect.CannonDamage ? " cannon damage" : " MG damage");
+            : "+" + Percent + (effect == CardEffect.CannonDamage ? " main gun damage" : " Anti Air damage");
         string Percent => Mathf.RoundToInt(fraction * 100) + "%";
     }
 

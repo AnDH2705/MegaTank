@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Counterfire Armor
   rarity: 2
   icon: {fileID: 21300000, guid: e777f2c2b3e04de4baa9cd30a92a81c7, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 45672cec01d101b4186159d4a01afd4f, type: 3}
+  - {fileID: 21300000, guid: 0408051ed87c9734bb62102379843c2d, type: 3}
+  - {fileID: 21300000, guid: 099c35a37c545af4a9830ddbb890958d, type: 3}
   id: armor.counterfire
   skillFamily: 7
   hp: 140

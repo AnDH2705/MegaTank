@@ -219,7 +219,7 @@ namespace MegaTanks.Editor
             var unlocks = game != null ? game.Unlocks : new PlayerUnlocks(null, defaults, catalog, () => catalog.tanks[0]);
             foreach (string path in new[] { TwinPath, TeslaPath })
                 if (!unlocks.TryUnlock(AssetDatabase.LoadAssetAtPath<GunDefinition>(path))) throw new InvalidOperationException("Cannot grant " + path);
-            Debug.Log("MAIN_WEAPONS_PLAYTEST_GRANTED: both main weapons acquired; equip through Garage > Cannon. Existing levels, stars and loadouts preserved.");
+            Debug.Log("MAIN_WEAPONS_PLAYTEST_GRANTED: both main weapons acquired; equip through Garage > Main Gun. Existing levels, stars and loadouts preserved.");
         }
     }
 }

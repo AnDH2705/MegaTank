@@ -12,6 +12,27 @@ namespace MegaTanks.Editor
         public const string IconPath="Assets/MegaTanks/Art/Accessories/AutoLoader.png";
         public const string TargetingPath="Assets/MegaTanks/Data/Accessories/TargetingComputer.asset";
         public const string CamoPath="Assets/MegaTanks/Data/Accessories/CamoPaint.asset";
+        [MenuItem("MegaTanks/UI/Apply Repair Kit and Medikit Icons")]
+        public static void InstallSupportIcons()
+        {
+            foreach(string name in new[]{"RepairKit","Medikit"})
+            {
+                string iconPath="Assets/MegaTanks/Art/Accessories/"+name+".png";
+                AssetDatabase.ImportAsset(iconPath);
+                var importer=(TextureImporter)AssetImporter.GetAtPath(iconPath);
+                importer.textureType=TextureImporterType.Sprite;importer.spriteImportMode=SpriteImportMode.Single;
+                importer.alphaIsTransparency=true;importer.mipmapEnabled=false;importer.maxTextureSize=512;
+                importer.textureCompression=TextureImporterCompression.Uncompressed;importer.filterMode=FilterMode.Bilinear;importer.wrapMode=TextureWrapMode.Clamp;
+                var settings=new TextureImporterSettings();importer.ReadTextureSettings(settings);settings.spriteMeshType=SpriteMeshType.FullRect;importer.SetTextureSettings(settings);
+                importer.SaveAndReimport();
+                var item=AssetDatabase.LoadAssetAtPath<AccessoryDefinition>("Assets/MegaTanks/Data/Accessories/"+name+".asset");
+                var icon=AssetDatabase.LoadAssetAtPath<Sprite>(iconPath);
+                if(item==null||icon==null||!importer.DoesSourceTextureHaveAlpha())throw new InvalidOperationException("Missing transparent accessory artwork: "+name);
+                item.icon=icon;EditorUtility.SetDirty(item);AssetDatabase.SaveAssetIfDirty(item);
+            }
+            Debug.Log("SUPPORT_ACCESSORY_ICONS_PASS: Repair Kit and Medikit use distinct transparent accessory artwork.");
+        }
+        public static void InstallSupportIconsAndCheck(){InstallSupportIcons();EquipmentSkillIconAudit.Run();}
         static AccessoryDefinition Create(string path,string id,string title,string iconPath,AccessoryBonusType type)
         {
             AssetDatabase.ImportAsset(iconPath);

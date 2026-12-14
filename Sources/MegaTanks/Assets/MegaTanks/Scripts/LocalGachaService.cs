@@ -155,6 +155,20 @@ namespace MegaTanks
             }
             finally { busy = false; }
         }
+#if UNITY_EDITOR
+        public void UnlockAllForEditor(IEnumerable<TankDefinition> tanks)
+        {
+            var items = definitions.Values.Concat(tanks.Where(tank => tank != null)).ToArray();
+            LocalGachaTransaction.Commit(new[] {
+                LocalGachaTransaction.Write(PlayerUnlocks.SaveKey, unlocks.SnapshotWithUnlocks(items)),
+                LocalGachaTransaction.Write(crew.PreferenceKey, crew.SnapshotWithUnlocks(items.OfType<CrewDefinition>()))
+            });
+            unlocks.ReloadAfterGacha();
+            crew.ReloadAfterGacha();
+            NotifyChanged();
+        }
+#endif
+
         void NotifyChanged()
         {
             wallet.NotifyGachaChanged(); progression.NotifyGachaChanged(); crew.NotifyGachaChanged(); Changed?.Invoke();

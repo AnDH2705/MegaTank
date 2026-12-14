@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Tesla Cannon
   rarity: 2
   icon: {fileID: 21300000, guid: f29e9f4a9318d79468518861cc9b8e6b, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 5e30b03b91ae3a741b72870cf4b82033, type: 3}
+  - {fileID: 21300000, guid: 61fac32913e7ac3429a37bbea25cecbc, type: 3}
+  - {fileID: 21300000, guid: 5f1312d8281757b4d8cfbafc0a331203, type: 3}
   id: weapon.main.tesla
   skillFamily: 8
   stats:
@@ -36,6 +40,14 @@ MonoBehaviour:
     reserveCapacity: 60
     heavyProjectile: 1
     fireMode: 2
+    zoneRadius: 2.5
+    zonePulseInterval: 0.75
+    zonePulseCount: 4
+    flakProximityRadius: 0.75
+    flakFullDamageRadius: 2.5
+    flakHalfDamageRadius: 4
+    flakGroundPenetration: 70
+    flakAirDamageMultiplier: 1
     chainTargets: 3
     chainRange: 3
     chainDamageMultiplier: 0.65

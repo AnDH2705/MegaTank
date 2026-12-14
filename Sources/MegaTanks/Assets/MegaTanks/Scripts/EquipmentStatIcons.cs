@@ -46,9 +46,9 @@ namespace MegaTanks
                     }
                     if(matched)continue;
                     var accessory=selected as AccessoryDefinition;
-                    if(accessory!=null&&(upper.StartsWith("MG ")||upper.StartsWith("CANNON ")||upper.StartsWith("MORTAR ")||upper.StartsWith("MISSILES ")))
+                    if(accessory!=null&&(upper.StartsWith("ANTI AIR ")||upper.StartsWith("MAIN GUN ")||upper.StartsWith("MG ")||upper.StartsWith("CANNON ")||upper.StartsWith("MORTAR ")||upper.StartsWith("MISSILES ")))
                     {
-                        int space=text.IndexOf(' ');string id=accessory.bonusType==AccessoryBonusType.Accuracy?"accuracy":accessory.bonusType==AccessoryBonusType.Evasion?"evasion":"reload_time";
+                        int space=upper.StartsWith("ANTI AIR ")||upper.StartsWith("MAIN GUN ")?8:text.IndexOf(' ');string id=accessory.bonusType==AccessoryBonusType.Accuracy?"accuracy":accessory.bonusType==AccessoryBonusType.Evasion?"evasion":"reload_time";
                         rows.Add(new Row(id,text.Substring(0,space)+(id=="accuracy"?" ACCURACY":" RELOAD"),text.Substring(space+1)));continue;
                     }
                     if(accessory!=null&&text.StartsWith("+",StringComparison.Ordinal))

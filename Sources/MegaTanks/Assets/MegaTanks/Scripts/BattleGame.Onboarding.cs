@@ -31,7 +31,7 @@ namespace MegaTanks
         {
             OnboardingLesson.Mortar => "MORTAR SLOT",
             OnboardingLesson.Frontline => "COMMANDO'S SLOT",
-            _ => "MG SLOT"
+            _ => "ANTI AIR SLOT"
         };
 
         internal CrewDefinition OnboardingMember(CrewRole role)

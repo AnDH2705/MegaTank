@@ -15,6 +15,10 @@ MonoBehaviour:
   displayName: Light Armor
   rarity: 0
   icon: {fileID: 21300000, guid: dc3ed3966f5c0154d9bd165a563195ce, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: 74970d0735e4d0d459b3c66a232a25d7, type: 3}
+  - {fileID: 21300000, guid: 8c582dd3ca3cd5d418c25e76494e6506, type: 3}
+  - {fileID: 21300000, guid: 55e3c2eca208b4248b6f3b4e3749f280, type: 3}
   id: armor.light
   skillFamily: 2
   hp: 50

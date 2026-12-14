@@ -95,6 +95,8 @@ namespace MegaTanks
             
             foreach(var s in stations)
             {
+                if(s.role==CrewRole.Gunner)s.label.Value="MAIN GUN";
+                else if(s.role==CrewRole.SubGunner)s.label.Value="ANTI AIR";
                 s.portrait.sprite=Portrait(game.Crew.Get(s.role));
                 int required=RequiredLevel(s.role);StationLock(s,required,!game.IsWeaponSlotOpen(s.role));
                 s.outline.gameObject.SetActive(s.role==activeRole);
@@ -127,7 +129,15 @@ namespace MegaTanks
             for(int i=0;i<skillIcons.Length;i++)
             {
                 bool exists=i<roleSkills.Length;skillIcons[i].gameObject.SetActive(exists);
-                if(exists){bool unlocked=owned&&WeaponSkills.Unlocked(p.Stars,i);skillIcons[i].sprite=roleSkills[i].icon;skillIcons[i].material=unlocked?null:lockedMaterial;skillIcons[i].color=unlocked?Color.white:new Color(.65f,.65f,.65f,1);skillNames[i].Value="Rank "+WeaponSkills.UnlockRank(i)+"\n"+(unlocked?"Unlocked":"Locked");}
+                if(exists)
+                {
+                    bool unlocked=owned&&WeaponSkills.Unlocked(p.Stars,i);
+                    skillIcons[i].sprite=selected!=null&&selected.skillIcons!=null&&i<selected.skillIcons.Length&&selected.skillIcons[i]!=null
+                        ?selected.skillIcons[i]:roleSkills[i].icon;
+                    skillIcons[i].material=unlocked?null:lockedMaterial;
+                    skillIcons[i].color=unlocked?Color.white:new Color(.65f,.65f,.65f,1);
+                    skillNames[i].Value="Rank "+WeaponSkills.UnlockRank(i)+"\n"+(unlocked?"Unlocked":"Locked");
+                }
             }
             bool assigned=has&&game.Crew.Get(activeRole)==selected;
             bool slotOpen=game.IsWeaponSlotOpen(activeRole);
@@ -165,6 +175,6 @@ namespace MegaTanks
             tooltip.SetActive(true);
         }
         public static string RoleKey(CrewRole role)=>role==CrewRole.Gunner?"cannon":role==CrewRole.SubGunner?"mg":role==CrewRole.WeaponSpecialist?"mortar":role==CrewRole.Driver?"driver":"melee";
-        public static string RoleTitle(CrewRole role)=>role==CrewRole.Gunner?"Tank Cannon":role==CrewRole.SubGunner?"Machine Gun":role==CrewRole.WeaponSpecialist?"Tank Mortar":role==CrewRole.Driver?"Tank Driver":"Melee Fighter";
+        public static string RoleTitle(CrewRole role)=>role==CrewRole.Gunner?"Main Gun":role==CrewRole.SubGunner?"Anti Air":role==CrewRole.WeaponSpecialist?"Tank Mortar":role==CrewRole.Driver?"Tank Driver":"Melee Fighter";
     }
 }

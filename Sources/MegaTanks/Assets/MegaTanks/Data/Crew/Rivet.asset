@@ -22,10 +22,14 @@ MonoBehaviour:
   specialty: Weapon specialist
   description: Uses the special weapon to break armored targets.
   portrait: {fileID: 21300000, guid: b9a4023d41fb47d38aec1888b0e0bd6e, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: d26c2ad0fdc7e124bb1099c31372f56d, type: 3}
+  - {fileID: 21300000, guid: 203a0fa2709afce41a6033df367eaa26, type: 3}
+  - {fileID: 21300000, guid: 240853957cc7b7240a73832b084f06b8, type: 3}
   equippedSprite: {fileID: 21300000, guid: b9a4023d41fb47d38aec1888b0e0bd6e, type: 3}
   commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
   combatMaterial: {fileID: 2100000, guid: 5a017ae7d5c84bb6a0941d09b5d89ade, type: 2}
-  combatTint: {r: 1, g: .68, b: .58, a: 1}
+  combatTint: {r: 1, g: 0.68, b: 0.58, a: 1}
   stats:
     accuracy:
       value: 0

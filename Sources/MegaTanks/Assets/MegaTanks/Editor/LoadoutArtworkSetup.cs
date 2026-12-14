@@ -165,7 +165,7 @@ namespace MegaTanks.Editor
         static void BuildCrew(UIView v,Transform p,LoadoutArtPresentation art)
         {
             var preview=v.Get<RectTransform>("Tank Preview");Move(preview,p,0,0,306,380);foreach(Transform child in preview)child.gameObject.SetActive(false);var clip=preview.GetComponent<RectMask2D>();if(clip!=null)clip.enabled=false;
-            float[,] points={{200,159},{106,246},{156,85},{106,159},{191,246}};string[] names={"CANNON","DRIVER","MG","MORTAR","MELEE"};art.slotLabels=new Text[5];
+            float[,] points={{200,159},{106,246},{156,85},{106,159},{191,246}};string[] names={"MAIN GUN","DRIVER","ANTI AIR","MORTAR","MELEE"};art.slotLabels=new Text[5];
             for(int i=0;i<5;i++)
             {
                 string key="Tank Preview/Tank Slot "+i;var b=v.Get<Button>(key);Move(b,preview,points[i,0],points[i,1],65,65);foreach(Transform child in b.transform)child.gameObject.SetActive(false);b.image.color=Color.clear;

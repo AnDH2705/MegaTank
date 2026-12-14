@@ -1,0 +1,14 @@
+{
+  "tool": "Built-in image_gen",
+  "source": "QuadAASideViewGenerated.png",
+  "parts": [
+    {
+      "asset": "QuadAABase.png",
+      "prompt": "Create a separate FIXED SUPPORT BASE sprite for this Quad AA cannon. Use the reference image as the exact style, design, size and screen placement reference on the same 1774 x 887 transparent canvas. Keep only the bottom olive bolted pedestal foot (approximately x475..900, y755..829 in the reference), the tapered supporting neck above it, and a compact solid vertical bearing bracket extending up to the original circular gun joint centered at x750,y515. Remove ALL four long barrels, rear receiver boxes, top curved pipes, large cream angular armor plates, and rotating upper gun mechanism. Reconstruct the stationary support hidden behind the gun: olive steel pedestal with a sturdy short upright bracket, rounded bearing at x750,y515, consistent worn gold edges, a few bolts, bold dark outlines and the same hand-painted 2D game shading. The bearing should be closed solid metal, not an empty hole; the rotating gun will cover it. Keep the pedestal foot exactly in its original place, preserve original scale. Do NOT center, zoom or enlarge the isolated piece. True alpha transparency throughout all removed regions and the surrounding canvas. Only one support-base component, no gun or barrels, no labels, no guides, no text, no scenery, no floor, no shadows."
+    },
+    {
+      "asset": "QuadAAGun.png",
+      "prompt": "Create the COMPLETE ROTATING GUN sprite layer for this Quad AA weapon by removing only the stationary bottom pedestal base and support neck below the gun. Preserve ALL FOUR complete parallel gun barrels and their muzzles, the four olive receivers, upper curved pipes, cream angular shield plates, and circular central pivot cap. Preserve the exact original artwork placement and dimensions on the full 1774x887 canvas; do not zoom, scale or center. The round aiming joint remains at x750,y515 (top-down coordinates). The four muzzles must remain at approximately x1643 with center y286,383,482,583, and the first barrel collar begins at x980 as in the reference; keep them all exactly horizontal and at their existing original lengths. Remove just the olive bolted support foot at y755..829 and its tapered neck underneath the gun assembly, filling removed areas with true transparency. Keep the upper gun's cream lower angular plates and neat closed silhouette, no fragments of the pedestal attached. Keep every other detail, olive/cream/steel palette, outlines, proportions and painted texture unchanged. No labels, text, outlines marking cuts, extra parts, shadows, scenery or effects. True transparent background. This image is the full upper gun assembly that will rotate on a separately rendered fixed base."
+    }
+  ]
+}

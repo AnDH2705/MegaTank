@@ -3020,9 +3020,9 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.08
-  m_Text: 'Cannon
+  m_Text: 'Main Gun
 
-    MAIN GUN'
+    Cannon'
 --- !u!1 &992824137172508720
 GameObject:
   m_ObjectHideFlags: 0
@@ -3467,7 +3467,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.08
-  m_Text: 'MG
+  m_Text: 'ANTI AIR
 
     MG / AA'
 --- !u!1 &1079214415389984265
@@ -4969,7 +4969,7 @@ MonoBehaviour:
   metrics: {fileID: 4900000, guid: 5a6d9288dbd4cc84096e7f22fae0c046, type: 3}
   fontSize: 9
   centered: 1
-  value: CANNON
+  value: MAIN GUN
 --- !u!1 &1814445210904463879
 GameObject:
   m_ObjectHideFlags: 0
@@ -8760,7 +8760,7 @@ MonoBehaviour:
   metrics: {fileID: 4900000, guid: 5a6d9288dbd4cc84096e7f22fae0c046, type: 3}
   fontSize: 20
   centered: 1
-  value: Tank Cannon
+  value: Main Gun
 --- !u!1 &3523299707537402364
 GameObject:
   m_ObjectHideFlags: 0
@@ -12153,6 +12153,14 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   template: {fileID: 1890550488431797593, guid: af77a8e02d1fb794684bbfef2d9f9743, type: 3}
+  reloadSpeedIcon: {fileID: 21300000, guid: a128e32e984a3b84c942f31eb8d306fd, type: 3}
+  accuracyIcon: {fileID: 21300000, guid: dc877050ff461b2469ad043de5933728, type: 3}
+  evasionIcon: {fileID: 21300000, guid: 66d5e5e817cf05a439068c113ab06ebb, type: 3}
+  repairIcon: {fileID: 21300000, guid: 62244f38e4cd9ed45b8ad51590f6452a, type: 3}
+  regenerationIcon: {fileID: 21300000, guid: 31d40c982ace5f2439a51469408c9b91, type: 3}
+  resupplyIcon: {fileID: 21300000, guid: 408598a694604a240a13c355adf6ff42, type: 3}
+  reductionIcon: {fileID: 21300000, guid: 8f571d29aa13ce2479bf45a05cc385fd, type: 3}
+  partsIcon: {fileID: 21300000, guid: 5f6d0f98bc8dc594c9b02295f8c78fca, type: 3}
 --- !u!1 &4649047394339806958
 GameObject:
   m_ObjectHideFlags: 0
@@ -19736,7 +19744,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.08
-  m_Text: CANNON
+  m_Text: MAIN GUN
 --- !u!114 &8654076052899494126
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21104,7 +21112,7 @@ MonoBehaviour:
   metrics: {fileID: 4900000, guid: 5a6d9288dbd4cc84096e7f22fae0c046, type: 3}
   fontSize: 12
   centered: 1
-  value: MG
+  value: ANTI AIR
 --- !u!1 &8155155515214362266
 GameObject:
   m_ObjectHideFlags: 0
@@ -21522,7 +21530,7 @@ MonoBehaviour:
   metrics: {fileID: 4900000, guid: 5a6d9288dbd4cc84096e7f22fae0c046, type: 3}
   fontSize: 12
   centered: 1
-  value: CANNON
+  value: MAIN GUN
 --- !u!1 &8257834223606485727
 GameObject:
   m_ObjectHideFlags: 0
@@ -21602,7 +21610,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.08
-  m_Text: MG
+  m_Text: ANTI AIR
 --- !u!114 &387674697222505354
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -22297,7 +22305,7 @@ MonoBehaviour:
   metrics: {fileID: 4900000, guid: 5a6d9288dbd4cc84096e7f22fae0c046, type: 3}
   fontSize: 9
   centered: 1
-  value: MG
+  value: ANTI AIR
 --- !u!1 &8611490453507439433
 GameObject:
   m_ObjectHideFlags: 0

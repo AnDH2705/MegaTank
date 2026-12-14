@@ -100,7 +100,7 @@ namespace MegaTanks
             if (item != null && (caseReveal == null || !caseReveal.IsOpen) && game.Gacha.TryUnlock(item))
                 message.text = item.displayName + " unlocked. Find it in the Garage.";
         }
-        static string ClassLabel(string id) => id == "MachineGun" ? "Machine gun" : id == "SubGunner" ? "Sub gunner" : id == "WeaponSpecialist" ? "Weapon specialist" : id;
+        static string ClassLabel(string id) => id == "Cannon" ? "Main Gun" : id == "MachineGun" ? "Anti Air" : id == "SubGunner" ? "Sub gunner" : id == "WeaponSpecialist" ? "Weapon specialist" : id;
         static string Name(UnityEngine.Object unit) => unit is CrewDefinition c ? c.displayName : ((EquipmentDefinition)unit).displayName;
         void CycleWish(int index)
         {

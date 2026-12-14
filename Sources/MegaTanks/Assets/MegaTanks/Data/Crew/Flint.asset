@@ -22,10 +22,14 @@ MonoBehaviour:
   specialty: Gunner
   description: Switches targets quickly and keeps the main gun firing.
   portrait: {fileID: 21300000, guid: 73911562b7d74de09ba53bbd2e9afbc8, type: 3}
+  skillIcons:
+  - {fileID: 21300000, guid: e94276b3690e3604797697c1ea880bff, type: 3}
+  - {fileID: 21300000, guid: a482ecbadd269f0499114495fdd437a3, type: 3}
+  - {fileID: 21300000, guid: 298ed14087f41bd4d9da56808c81247d, type: 3}
   equippedSprite: {fileID: 21300000, guid: 73911562b7d74de09ba53bbd2e9afbc8, type: 3}
   commandoPrefab: {fileID: 6585329379900374424, guid: cccfa1d8381c19e438d04e9aab85f804, type: 3}
   combatMaterial: {fileID: 2100000, guid: 01bf7bb9655b41209d72b9f028322c6d, type: 2}
-  combatTint: {r: .83, g: .85, b: 1, a: 1}
+  combatTint: {r: 0.83, g: 0.85, b: 1, a: 1}
   stats:
     accuracy:
       value: 10

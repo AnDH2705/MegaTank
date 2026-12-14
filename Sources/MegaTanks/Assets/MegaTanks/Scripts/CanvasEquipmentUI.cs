@@ -19,7 +19,7 @@ namespace MegaTanks
                 "\n"+game.TankProfile.ArmorSlots+" ARMOR   •   "+game.TankProfile.AccessorySlots+(game.TankProfile.AccessorySlots==1?" ACCESSORY":" ACCESSORIES"));
             Active(v,"Filter List",false);Slot("Mortar",EquipmentType.Mortar,0);Slot("Accessory 2",EquipmentType.Accessory,0,"Accessory 1");
             Slot("Accessory 3",heavy?EquipmentType.Armor:EquipmentType.Accessory,1,heavy?"Armor 2":"Accessory 2");
-            Slot("MG",EquipmentType.MachineGun,0);Slot("Cannon",EquipmentType.Cannon,0);Slot("Armor",EquipmentType.Armor,0,heavy?"Armor 1":"Armor");
+            Slot("MG",EquipmentType.MachineGun,0,"Anti Air");Slot("Cannon",EquipmentType.Cannon,0,"Main Gun");Slot("Armor",EquipmentType.Armor,0,heavy?"Armor 1":"Armor");
             Text(v,"Inventory Filter/Label","FILTER: "+(filter.HasValue?TypeName(filter.Value):"ALL"));Click(v,"Inventory Filter",OpenFilter);
             Text(v,"Sort Direction/Label",descending?"DESC":"ASC");Click(v,"Sort Direction",()=>{descending=!descending;DrawEquipment();});
             Text(v,"Inventory Sort/Label","ORDER BY: "+new[]{"NAME","TYPE","DAMAGE"}[sort]);Click(v,"Inventory Sort",()=>{sort=(sort+1)%3;DrawEquipment();});
@@ -72,6 +72,7 @@ namespace MegaTanks
             foreach(var option in new EquipmentType?[]{null,EquipmentType.Cannon,EquipmentType.MachineGun,EquipmentType.Mortar,EquipmentType.Armor,EquipmentType.Accessory})
             {
                 var value=option;Click(v,"Filter List/Filter "+(value?.ToString()??"All"),()=>{filter=value;selected=null;DrawEquipment();});
+                Text(v,"Filter List/Filter "+(value?.ToString()??"All")+"/Label",value.HasValue?TypeName(value.Value):"ALL");
             }
         }
         void DrawItemDetail(Func<EquipmentDefinition,string> name)

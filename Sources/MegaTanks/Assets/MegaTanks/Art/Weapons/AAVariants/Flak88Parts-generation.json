@@ -1,0 +1,14 @@
+{
+  "tool": "Built-in image_gen",
+  "source": "Flak88Icon-v2.png",
+  "parts": [
+    {
+      "asset": "Flak88Base.png",
+      "prompt": "Create the FIXED SUPPORT BASE layer for this Flak 88 tank gun, using the input image as an exact design, scale, placement and style reference. Transparent game sprite, one component only. Keep ONLY the bottom bolted pedestal foot, its short tapered olive support column, and a strong stationary rounded trunnion-bearing support at the top. Remove the ENTIRE long cannon barrel, recoil cylinders, breech block, and the large angular armor shield. Reconstruct the support where those parts occluded it: a compact vertical olive bracket topped with a round bearing centered at the original pivot, approximately x=240,y=776 on the 1254x1254 reference canvas. The support extends down to the original bolted foot at y=975. The rotating gun will sit OVER this bearing, so fill behind the pivot with solid metal, no large hollow hole. Preserve the original pedestal design, warm olive/gold worn edges, hand-painted shading, dark outline, side view, original screen location and size. Keep original canvas dimensions and all remaining space truly transparent; DO NOT zoom, enlarge, center or relocate the isolated piece. NO text, labels, arrows, guides, extra components, scenery or shadow. Deliver only this stationary base layer."
+    },
+    {
+      "asset": "Flak88Gun.png",
+      "prompt": "Create the ROTATING GUN layer for this Flak 88 tank gun, using the reference as an exact design and placement target. Remove ONLY the stationary support base: the bolted pedestal foot, tapered lower column and vertical support bracket BELOW the round gun pivot near x=240,y=776 on the 1254x1254 reference. Keep the complete shortened cannon barrel ending near x=930,y=455, recoil cylinders, olive breech mechanism, large angular olive armored shield and circular trunnion cap. This whole upper gun assembly must be a single isolated transparent sprite with a clean round closed pivot boss centered at approximately x=240,y=776. Complete any small concealed portions of the gun's lower silhouette, remove all dangling pieces belonging to the pedestal. Preserve exact shortened barrel length, native elevation angle, olive/gold palette, warm worn edges, hand-painted shading and dark outline. Keep identical canvas dimensions, original position and original scale: DO NOT recenter or zoom to fill the image. Everything below the gun assembly and all removed base areas become truly transparent. No additional objects, labels, text, guides, smoke, muzzleflash, backgrounds or shadows. Deliver only the rotating gun assembly layer."
+    }
+  ]
+}
