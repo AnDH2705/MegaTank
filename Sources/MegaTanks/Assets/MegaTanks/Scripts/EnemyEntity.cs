@@ -172,12 +172,19 @@ namespace MegaTanks
         public void Tick(float deltaTime)
         {
             var game = BattleGame.Instance;
-            if (!game.Running) return;
             if(!Alive)
             {
-                if(CommandoArtwork!=null){CommandoArtwork.Advance(deltaTime);corpseTime-=deltaTime;if(corpseTime<=0)Destroy(gameObject);}
+                // The last kill ends combat immediately, but its death animation must
+                // still finish during the wave break, camp approach or reward screen.
+                if(CommandoArtwork!=null && !game.Paused)
+                {
+                    corpseTime-=Mathf.Max(0,deltaTime);
+                    if(corpseTime<=0 || !game.Deployed)Destroy(gameObject);
+                    else CommandoArtwork.Advance(deltaTime);
+                }
                 return;
             }
+            if (!game.Running) return;
             if (UsesHelicopterFlight)
             {
                 if (TickHelicopter(deltaTime)) return;
@@ -313,7 +320,13 @@ namespace MegaTanks
             Boss?.RecallCommando();
             if(CommandoOwner!=null)CommandoOwner.OnCommandoDefeated(this);
             game.RemoveEnemy(this, destroyed);
-            if(CommandoArtwork!=null){healthBar.gameObject.SetActive(false);corpseTime=CommandoArtwork.Die();return;}
+            if(CommandoArtwork!=null)
+            {
+                healthBar.gameObject.SetActive(false);
+                corpseTime=CommandoArtwork.Die();
+                game.TrackEncounterTransient(gameObject);
+                return;
+            }
             if(destroyed && game.Vfx.Catalog!=null)
             {
                 Vector2 origin=transform.position;
@@ -322,6 +335,11 @@ namespace MegaTanks
             }
             else if(destroyed) game.Flash(transform.position, color, .7f);
             Destroy(gameObject);
+        }
+
+        void OnDestroy()
+        {
+            if(BattleGame.Instance!=null)BattleGame.Instance.ForgetEncounterTransient(gameObject);
         }
     }
 }

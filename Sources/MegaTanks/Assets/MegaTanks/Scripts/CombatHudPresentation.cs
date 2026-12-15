@@ -87,12 +87,10 @@ namespace MegaTanks
             var money=Rect(transform,"Battle resources",1350,40,540,66);
             Plate(money,"Scraps plate",Ink,0,7,252,49);
             Image(money,"Scraps icon",route.shop,Color.white,0,0,62,62);
-            scraps=Label(money,"Scraps amount","0",67,10,170,34,29,TextAnchor.MiddleRight);
-            Label(money,"Scraps caption","SCRAPS",68,44,170,21,13,TextAnchor.MiddleRight);
+            scraps=Label(money,"Scraps amount","0",67,7,170,49,29,TextAnchor.MiddleRight);
             Plate(money,"Parts plate",Ink,278,7,252,49);
             Image(money,"Parts icon",partsIcon,Color.white,278,0,62,62);
-            parts=Label(money,"Parts amount","0",345,10,170,34,29,TextAnchor.MiddleRight);
-            Label(money,"Parts caption","PARTS",345,44,170,21,13,TextAnchor.MiddleRight);
+            parts=Label(money,"Parts amount","0",345,7,170,49,29,TextAnchor.MiddleRight);
 
             Move("Hull Anchor",30,968,825,82);
             var anchor=view.Get<RectTransform>("Hull Anchor");

@@ -719,6 +719,7 @@ namespace MegaTanks
         }
 
         internal void ForgetEncounterTransient(GameObject instance)=>encounterTransients.Remove(instance);
+        internal void TrackEncounterTransient(GameObject instance)=>encounterTransients.Add(instance);
 
         public void ClearEncounterTransient()
         {
