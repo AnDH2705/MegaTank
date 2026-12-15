@@ -2,6 +2,7 @@ namespace MegaTanks
 {
     public sealed partial class CanvasGameUI
     {
+        public UnityEngine.Sprite CurrencyIcon(CurrencyType currency) => View(UIScreen.Home).Get<UnityEngine.UI.Image>("Currency Balances/"+currency+"/Icon").sprite;
         void BindCurrencies()
         {
             game.Wallet.Changed += RefreshCurrencies;

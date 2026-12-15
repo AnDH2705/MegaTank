@@ -1,0 +1,14 @@
+{
+  "tool": "Built-in image_gen",
+  "source": "Gatling.png",
+  "parts": [
+    {
+      "asset": "GatlingBase.png",
+      "prompt": "Create the FIXED SUPPORT BASE layer for this Gatling Gun sprite. Same original 1774x887 transparent canvas, side view, same original scale, same olive and charcoal hand-painted shading with bold dark brown outlines and worn warm metal highlights. Keep the compact round olive bolted pedestal foot at its original x400..635, y750..805 position, unchanged in size. Remove the entire receiver box, top projections and all six barrels. Reconstruct a strong stationary upright support behind the removed gun: start at the existing pedestal foot and rise to a small closed round trunnion bearing centered at x510,y430 (top-down reference pixel coordinates). The bearing is above the original visible tiny joint, behind the gun, to give the receiver room to elevate without hitting the tank roof. Use a short sturdy tapered olive bracket, closed circular steel/olive pivot cap, a few small bolts, plain functional geometry matching the existing weapon. Bearing width roughly 95 pixels. Keep the pedestal foot unchanged and in exactly the same position. Leave all remaining canvas truly transparent. Do not zoom, recenter, enlarge, add a gun, add barrel pieces, labels, arrows, text, ground shadows, floor or scenery. Only the fixed support base."
+    },
+    {
+      "asset": "GatlingGun.png",
+      "prompt": "Separate the COMPLETE ROTATING GUN ASSEMBLY from this Gatling Gun sprite. Remove ONLY the stationary pedestal under the receiver: the small olive lower mounting neck, tiny round bolt at approximately x510,y725, and the round olive foot at y750..805. Leave their area truly transparent and close the underside of the receiver with a clean simple outline at its existing lower edge around y655. Preserve the entire olive rectangular receiver, both top projections, all six dark steel barrels, the two olive barrel collars, and all six visible open muzzle holes. Keep original side view, barrel direction exactly horizontal to the right, original scale and original location on the same 1774x887 canvas. Match every other shape, dark outline, metal highlights, olive paint wear and painted cartoon shading. The future elevation pivot will be behind the receiver around x510,y500; do not add a visible extra mount there. Do not add parts, recenter, zoom, change barrel length, change muzzle positions or crop anything. No text, guides, labels, shadow, ground, scenery or muzzle flash. Transparent background, just the upper gun without its pedestal."
+    }
+  ]
+}

@@ -44,9 +44,9 @@ namespace MegaTanks.Editor
                         Require(damage.UpgradeValue==expected.ToString("0.##"),"Damage preview matches next level with stars and bonuses.");
                         foreach(string key in new[]{"hp","accuracy","defense","move_speed","crit_rate"})
                             Require(root.Find("Stat "+key).GetComponent<CrewBitmapText>().UpgradeValue=="","Fixed weapon stats have no upgrade arrow.");
-                        Canvas.ForceUpdateCanvases();var mesh=damage.canvasRenderer.GetMesh();bool green=false,black=false;
-                        foreach(var c in mesh.colors32){green|=c.g>200&&c.r<100;black|=c.r==0&&c.g==0&&c.b==0;}
-                        Require(green&&black,"Current value renders black and upgrade arrow/target render green.");
+                        Canvas.ForceUpdateCanvases();var mesh=damage.canvasRenderer.GetMesh();bool green=false,white=false;
+                        foreach(var c in mesh.colors32){green|=c.g>200&&c.r<100;white|=c.r>200&&c.g>200&&c.b>200;}
+                        Require(green&&white,"Current value renders warm white and upgrade arrow/target render green.");
                         oldValue=damage.UpgradeValue;ItemProgressionAudit.Capture(game,"Equipment-Green-Upgrade-Preview");
                         game.Wallet.TryAdd(CurrencyType.Parts,ProgressionRules.LevelCost(state.Level));screen.Upgrade();break;
                     case 2:
@@ -101,8 +101,8 @@ namespace MegaTanks.Editor
                 Require(!root.Find("Stat Icon accuracy").GetComponent<Image>().enabled,"The accessory level does not display an unrelated combat icon.");
                 int level=game.Progression.Get(accessory).Level;
                 float current=accessory.Bonus(level),next=accessory.Bonus(level+1);
-                Require(value.Value==current.ToString("0.##")&&value.UpgradeValue==
-                    (ProgressionRules.LevelCost(level)>0&&!Mathf.Approximately(current,next)?next.ToString("0.##"):""),"Accessory uses its next-level preview.");
+                Require(value.Value==current.ToString("0.##")+"%"&&value.UpgradeValue==
+                    (ProgressionRules.LevelCost(level)>0&&!Mathf.Approximately(current,next)?next.ToString("0.##")+"%":""),"Accessory uses its next-level preview.");
                 if(accessory.skillFamily==AccessorySkillFamily.ReconDrone)ItemProgressionAudit.Capture(game,"EquipmentStats-ReconDrone");
             }
             screen.SelectPart(4);

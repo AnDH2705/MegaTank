@@ -155,8 +155,8 @@ namespace MegaTanks.Editor
         {
             Check(!screen.wishlistStatus.gameObject.activeInHierarchy
                 && screen.wishButtons.All(button => !button.gameObject.activeInHierarchy)
-                && screen.pity.gameObject.activeInHierarchy && screen.rates.gameObject.activeInHierarchy,
-                "Wishlist is hidden and pity and odds are visible");
+                && screen.pity.gameObject.activeInHierarchy && screen.dropRates.gameObject.activeInHierarchy,
+                "Wishlist is hidden, pity is visible, and drop rates are accessible");
         }
 
         static void CheckRewardCards(GachaScreen screen, int count)

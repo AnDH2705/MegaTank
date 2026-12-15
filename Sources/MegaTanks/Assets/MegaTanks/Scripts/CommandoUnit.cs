@@ -87,7 +87,10 @@ namespace MegaTanks
         {
             // Match the hull after the tank's suspension animation has updated.
             if (motion == CrewMotion.Aboard && visual != null && visual.activeSelf && !Active)
+            {
                 transform.position = IsUnconscious ? KnockoutFloorPoint() : SeatPoint();
+                if (healthBar != null && healthBar.gameObject.activeSelf) PositionHealthBar();
+            }
         }
 
         public void Tick(float deltaTime)
@@ -307,8 +310,25 @@ namespace MegaTanks
                 healthBar.ConfigureCommando(.9f, new Color(.34f, .91f, 1), game.TankCamera);
             }
             if (healthBar == null) return;
-            if (visible) healthBar.SetHealth(Health / MaxHealth);
+            if (visible)
+            {
+                healthBar.SetHealth(Health / MaxHealth);
+                PositionHealthBar();
+            }
             if (healthBar.gameObject.activeSelf != visible) healthBar.gameObject.SetActive(visible);
+        }
+
+        void PositionHealthBar()
+        {
+            healthBar.transform.localPosition = Vector3.up * .9f;
+            if (motion != CrewMotion.Aboard || Active) return;
+            // Seated crew sprites have role offsets and different pivots; follow the
+            // visible character rather than the station's combat anchor while healing.
+            Renderer renderer = knockoutPosePlaced ? knockoutRenderer
+                : portrait.enabled && portrait.sprite != null ? portrait : null;
+            if (renderer == null) return;
+            var bounds = renderer.bounds;
+            healthBar.transform.position = new Vector3(bounds.center.x, bounds.max.y + .12f, transform.position.z);
         }
 
         Vector3 SeatPoint()

@@ -15,6 +15,9 @@ namespace MegaTanks.Editor
         public static void Import()
         {
             AssetDatabase.Refresh();
+            if(File.Exists(GatlingSplitArtSetup.BasePath)&&File.Exists(GatlingSplitArtSetup.GunPath)
+                &&AssetDatabase.LoadAssetAtPath<GunDefinition>(DefinitionPath)!=null)
+            {GatlingSplitArtSetup.Install();return;}
             var image=new Texture2D(2,2);
             image.LoadImage(File.ReadAllBytes(ImagePath));
             float width=image.width,height=image.height;

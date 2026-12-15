@@ -9,6 +9,8 @@ namespace MegaTanks
     public sealed partial class Projectile2D : MonoBehaviour
     {
         public const float HeavyCollisionRadius = .14f;
+        const float MissileStraightLaunchDistance = 1f;
+        const float MissileHullClearance = .05f;
         const int PoolCapacity=128;
         const string EnemyHitboxLayer="Enemy Hitbox", AlliedHitboxLayer="Allied Hitbox";
         static readonly Queue<Projectile2D> pool=new Queue<Projectile2D>();
@@ -124,7 +126,7 @@ namespace MegaTanks
         public bool IsMissile { get; private set; }
         public EnemyEntity LockedTarget { get; private set; }
         EnemyKind missileTargetKind;
-        float turnRate, missileLifetime, lockRange;
+        float turnRate, missileLifetime, lockRange, straightLaunchTime;
         WeaponSkillFamily skillFamily;
         int skillTier;
         bool pierceRemaining;
@@ -163,10 +165,19 @@ namespace MegaTanks
             turnRate = Mathf.Max(0, stats.missileTurnRate);
             missileLifetime = Mathf.Max(.1f, stats.missileLifetime);
             lockRange = stats.range;
-            LockedTarget = target != null && target.Kind == missileTargetKind ? target : null;
+            LockedTarget = !IsStormBeacon && target != null && target.Kind == missileTargetKind ? target : null;
             Initialize(origin, forward, stats.projectileSpeed, stats.damage, new Color(.8f,.8f,.75f), true,
                 float.PositiveInfinity, 0, ProjectileTeam.Player, stats.projectileSprite, stats.projectileWidth, false, stats);
             shellVisual.localScale = Vector3.Scale(shellVisual.localScale, new Vector3(.7f, 1, 1));
+            var game = BattleGame.Instance;
+            if (IsStormBeacon)
+                stormDestination = SpecialWeaponZone.StormCloudPosition(game, target != null ? target.transform.position.x : origin.x, stats.zoneRadius);
+            straightLaunchTime = velocity.sqrMagnitude > 0 ? MissileStraightLaunchDistance / velocity.magnitude : 0;
+            if (velocity.y > 0 && game.HullHitbox != null && game.HullHitbox.TryGetComponent<Collider2D>(out var hull))
+            {
+                float riseToClearHull = hull.bounds.max.y + MissileHullClearance - visual.bounds.min.y;
+                straightLaunchTime = Mathf.Max(straightLaunchTime, riseToClearHull / velocity.y);
+            }
             if(motor==null)
             {
                 motor=new GameObject("Missile exhaust socket").transform;
@@ -174,7 +185,7 @@ namespace MegaTanks
             }
             motor.gameObject.SetActive(true);
             motor.localPosition = Vector3.left * visual.sprite.bounds.extents.x;
-            projectileEffect = BattleGame.Instance.Vfx.Play(BattleVfxKind.Smoke, motor.position, .6f,
+            projectileEffect = game.Vfx.Play(BattleVfxKind.Smoke, motor.position, .6f,
                 -forward, motor, missileLifetime);
         }
 
@@ -332,16 +343,29 @@ namespace MegaTanks
             }
             // Small exact ballistic steps keep curved sweeps accurate even on slow frames.
             float remainingTime = delta;
+            bool stormBeacon = IsMissile && IsStormBeacon;
             while (remainingTime > 0)
             {
                 float step = Mathf.Min(remainingTime, 1f / 120);
-                remainingTime -= step;
+                bool launchingStraight = IsMissile && straightLaunchTime > 0;
                 if (IsMissile)
                 {
-                    if (LockedTarget == null || !LockedTarget.Alive || !LockedTarget.gameObject.activeInHierarchy || LockedTarget.Kind != missileTargetKind)
+                    if (!stormBeacon && (LockedTarget == null || !LockedTarget.Alive || !LockedTarget.gameObject.activeInHierarchy || LockedTarget.Kind != missileTargetKind))
                         LockedTarget = BattleGame.Instance.FindTarget(transform.position, missileTargetKind, lockRange, true);
-                    if (LockedTarget != null)
+                    if (launchingStraight)
+                    {
+                        // Finish the straight launch before applying any steering in this frame.
+                        step = Mathf.Min(step, straightLaunchTime);
+                        straightLaunchTime -= step;
+                    }
+                    else if (LockedTarget != null)
                         velocity = Steer(velocity, (Vector2)LockedTarget.transform.position-(Vector2)transform.position, turnRate, step);
+                }
+                remainingTime -= step;
+                if (stormBeacon)
+                {
+                    if (AdvanceStormBeacon(step, launchingStraight)) return;
+                    continue;
                 }
                 Vector2 displacement = velocity * step + Vector2.down * (.5f * gravity * step * step);
                 velocity += Vector2.down * (gravity * step);
@@ -405,12 +429,6 @@ namespace MegaTanks
                         if (team == ProjectileTeam.Player)
                         {
                             DeployMissilePayload(impact);
-                            if (missilePayload?.fireMode == GunFireMode.Thunderstorm)
-                            {
-                                transform.position = impact;
-                                FinishFlight();
-                                return;
-                            }
                             // Capture flak recipients before the primary hit can remove enemies.
                             var flak = IsMissile && skillFamily==WeaponSkillFamily.AntiAirMissile && skillTier>=3
                                 ? BattleGame.Instance.NearbyAirTargets(impact,targetEnemy,2,2) : null;

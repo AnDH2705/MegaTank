@@ -40,6 +40,7 @@ namespace MegaTanks
         }
         void Awake()
         {
+            LoadoutUI.Grid(rosterScroll);
             tooltip.GetComponent<Button>().onClick.AddListener(()=>tooltip.SetActive(false));
             back.onClick.AddListener(()=>game?.UI.ClosePopup());
             foreach(var s in stations) { var role=s.role; s.button.onClick.AddListener(()=>SelectStation(role)); }
@@ -92,6 +93,8 @@ namespace MegaTanks
         public void Refresh()
         {
             if(game==null)return;
+            var wrapper=nameLabel.transform.parent;
+            LoadoutUI.Wallet(wrapper,nameLabel,game);
             
             foreach(var s in stations)
             {
@@ -106,11 +109,18 @@ namespace MegaTanks
             for(int i=0;i<candidates.Length;i++)
             {
                 var c=candidates[i];var member=i<eligible.Length?eligible[i]:null;
+                c.button.gameObject.SetActive(member!=null);
                 c.portrait.sprite=Portrait(member);c.button.interactable=member!=null;
                 c.portrait.material=member!=null&&!game.Crew.IsAvailable(member)?lockedMaterial:null;
                 c.selected.gameObject.SetActive(member!=null&&member==selected);
                 c.equipped.gameObject.SetActive(member!=null&&game.Crew.Get(activeRole)==member);
                 c.name.Value=member!=null?member.displayName:"";
+                if(member!=null)
+                {
+                    LoadoutUI.Card(c.button.transform,nameLabel,Portrait(member),member.displayName,game.Progression.Get(member),true,member==selected,game.Crew.Get(activeRole)==member,c.portrait.material,c.portrait);
+                    c.selected.gameObject.SetActive(false);
+                    LoadoutUI.Rect(c.button.transform,c.equipped.name,47,39,15,15);c.equipped.transform.SetAsLastSibling();
+                }
             }
             roleLabel.Value=selected!=null&&!selected.UsesLegacySkills?selected.rarity.ToString().ToUpperInvariant()+" "+RoleTitle(activeRole):RoleTitle(activeRole);
             bool has=selected!=null;hero.gameObject.SetActive(has);hero.sprite=Portrait(selected);
@@ -120,11 +130,22 @@ namespace MegaTanks
             if(has)
             {
                 var s=selected.stats;
-                float[] values={s.damageBonus.AtLevel(p.Level,p.Stars),s.hp.AtLevel(p.Level,p.Stars),s.accuracy.AtLevel(p.Level,p.Stars),s.armor.AtLevel(p.Level,p.Stars),s.speed.AtLevel(p.Level,p.Stars),s.criticalChance.AtLevel(p.Level,p.Stars)};
-                string[] suffix={"","","%","","","%"};
-                for(int i=0;i<stats.Length;i++){stats[i].Value=values[i].ToString("0.##")+suffix[i];stats[i].color=Color.black;}
+                CrewStat[] sources={s.damageBonus,s.hp,s.accuracy,s.armor,s.speed,s.criticalChance};
+                string[] suffix={"%","","%","","","%"};
+                string[] captions={"DAMAGE BONUS %","BONUS HP","ACCURACY %","ARMOR","SPEED BONUS","CRIT %"};
+                for(int i=0;i<stats.Length;i++)
+                {
+                    float current=sources[i].AtLevel(p.Level,p.Stars),next=sources[i].AtLevel(p.Level+1,p.Stars);
+                    stats[i].Value=current.ToString("0.##")+suffix[i];stats[i].color=LoadoutUI.Ink;stats[i].fontSize=12;stats[i].upgradeOnNewLine=true;
+                    stats[i].UpgradeValue=owned&&ProgressionRules.LevelCost(p.Level)>0&&!Mathf.Approximately(current,next)?next.ToString("0.##")+suffix[i]:"";
+                    var r=stats[i].rectTransform;
+                    r.sizeDelta=new Vector2(i%2==0?74:60,30);
+                    LoadoutUI.Label(r.parent,"Crew Stat Caption "+i,nameLabel,captions[i],r.anchoredPosition.x,-r.anchoredPosition.y-9,r.rect.width,9,6);
+                }
             }
-            else foreach(var s in stats)s.Value="--";
+            else foreach(var s in stats){s.Value="--";s.UpgradeValue="";}
+            LoadoutUI.Label(wrapper,"Stat Context",nameLabel,"SELECTED CREW BONUSES",344,126,196,10,7);
+            LoadoutUI.Label(wrapper,"Preview Legend",nameLabel,"CURRENT > NEXT LEVEL",344,253,196,10,7);
             var roleSkills=skills.Where(s=>s.role==RoleKey(activeRole)).ToArray();
             for(int i=0;i<skillIcons.Length;i++)
             {
@@ -157,8 +178,13 @@ namespace MegaTanks
             fragmentIcon.gameObject.SetActive(has&&!ready&&fragments>0);
             ascendProgress.gameObject.SetActive(has&&!ready&&fragments>0);
             ascendProgress.fillAmount=fragments>0?Mathf.Clamp01((float)p.Fragments/fragments):0;
+            string levelReason=!has?"SELECT CREW":!owned?"RECRUIT FIRST":game.Deployed?"IN BATTLE":cost<=0?"MAX LEVEL":game.Wallet.PetFood<cost?"NEED FOOD":"";
+            string starReason=!has?"SELECT CREW":game.Deployed?"IN BATTLE":fragments<=0?"MAX STARS":p.Fragments<fragments?"NEED SHARDS":"";
+            LoadoutUI.ActionCost(levelUp,levelUpLabel,nameLabel,game.UI.CurrencyIcon(CurrencyType.PetFood),has&&owned?cost:0,"LEVEL UP",levelReason);
+            LoadoutUI.ActionCost(ascend,ascendLabel,nameLabel,fragmentIcon.sprite,has?fragments:0,owned?"ASCEND":"UNLOCK",starReason);
+            fragmentIcon.gameObject.SetActive(false);ascendProgress.gameObject.SetActive(false);
             // Costs are live values; the reference's placeholder 9999 stats are never used.
-            feedback.Value=has?owned?"LEVEL UP: "+(cost>0?cost.ToString("N0")+" PET FOOD":"MAX")+"   |   PET TAGS: "+p.Fragments:game.Unlocks.Requirement(selected)+" • RESCUE FIRST":"Select a crew member";
+            feedback.Value=has?owned?"PET FOOD: LEVEL UP   |   SHARDS: ASCEND":game.Unlocks.Requirement(selected)+" • RESCUE FIRST":"Select a crew member";
             if(has&&!owned)feedback.Value=(selected.UsesLegacySkills?"RESCUE OR UNLOCK: ":"RECRUIT OR UNLOCK: ")+p.Fragments+"/"+game.Gacha.Config.unlockFragments+" FRAGMENTS";
             feedback.gameObject.SetActive(true);feedbackUntil=float.PositiveInfinity;
         }

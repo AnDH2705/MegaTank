@@ -14,6 +14,7 @@ namespace MegaTanks
         public Image[] sheens;
         public Button skip, continueButton;
         public Text heading;
+        internal GameObject rewardFrame;
         public float duration = 3.12f;
         Vector2[] destinations;
         int count;
@@ -52,13 +53,15 @@ namespace MegaTanks
         void Render()
         {
             int sample = Mathf.FloorToInt(elapsed * 30);
+            if(rewardFrame!=null)rewardFrame.SetActive(sample>=60);
             if (sample < 60)
             {
+                backdrop.color=Color.white;
                 int cell = sample % 15;
                 backdrop.texture = openingSheets[sample / 15];
                 backdrop.uvRect = new Rect((cell % 3 * 640 + .5f) / 1920, ((4 - cell / 3) * 360 + .5f) / 1800, 639f / 1920, 359f / 1800);
             }
-            else { backdrop.texture = rewardBackdrop; backdrop.uvRect = new Rect(0, 0, 1, 1); }
+            else { backdrop.texture = rewardFrame!=null?null:rewardBackdrop;backdrop.color=rewardFrame!=null?new Color(.025f,.03f,.04f):Color.white;backdrop.uvRect = new Rect(0, 0, 1, 1); }
             heading.color = new Color(1, .98f, .92f, Ease((elapsed - 2.01f) / .33f));
             for (int i = 0; i < cards.Length; i++)
             {

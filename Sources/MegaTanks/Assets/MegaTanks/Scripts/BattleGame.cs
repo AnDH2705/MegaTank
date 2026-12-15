@@ -72,6 +72,7 @@ namespace MegaTanks
         public float EnemySpawnDistance => enemySpawnDistance;
         [SerializeField, Tooltip("Flying enemy lanes stay below the top battle HUD.")] float flyingEnemyHeight=2.1f;
         [SerializeField, Min(0)] float flyingEnemyLaneSpacing=.45f;
+        internal float FlyingEnemyHeight => flyingEnemyHeight;
         // Enemies spawn ahead of the right-facing tank; Aggressive advances toward them.
         public float EnemySpawnDirection => 1;
         public Camera TankCamera => battleCamera;

@@ -5,6 +5,34 @@ namespace MegaTanks
     public sealed partial class Projectile2D
     {
         GunStats missilePayload;
+        Vector2 stormDestination;
+
+        bool IsStormBeacon => missilePayload?.fireMode == GunFireMode.Thunderstorm;
+
+        bool AdvanceStormBeacon(float step, bool launchingStraight)
+        {
+            if (launchingStraight)
+            {
+                transform.position += (Vector3)(velocity * step);
+                return false;
+            }
+
+            Vector2 toDestination = stormDestination - (Vector2)transform.position;
+            if (toDestination.sqrMagnitude <= radius * radius)
+            {
+                transform.position = stormDestination;
+                DeployMissilePayload(stormDestination);
+                FinishFlight();
+                return true;
+            }
+
+            velocity = Steer(velocity, toDestination, turnRate, step);
+            Vector2 heading = velocity.normalized;
+            // Limit travel during sharp turns so the beacon closes in even at short range.
+            float distance = Mathf.Clamp(Vector2.Dot(toDestination, heading), 0, velocity.magnitude * step);
+            transform.position += (Vector3)(heading * distance);
+            return false;
+        }
 
         void DeployMissilePayload(Vector2 impact)
         {

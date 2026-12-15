@@ -18,6 +18,8 @@ namespace MegaTanks
         public Text[] wishLabels, rewardLabels;
         public Image[] rewardIcons;
         public Image[] unitFrames, shardFrames, shardBackings;
+        public Button dropRates {get;internal set;}
+        public GameObject ratesPanel {get;internal set;}
         BattleGame game;
         EquipmentDefinition equipmentToUnlock;
         string gachaId = "equipment";
@@ -41,13 +43,14 @@ namespace MegaTanks
             }
             game.Gacha.Changed += Refresh;
             game.Wallet.Changed += Refresh;
+            SupplyUI.Apply(this,home.GetComponentInParent<CanvasGameUI>());
             Hide();
         }
         void OnDestroy() { if (game == null) return; game.Gacha.Changed -= Refresh; game.Wallet.Changed -= Refresh; }
-        void Update() { if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) Hide(); }
+        void Update() { if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) { if(ratesPanel.activeSelf)ratesPanel.SetActive(false);else Hide(); } }
         public void Open() { if (game.Deployed) return; game.UI.ClosePopup(); transform.SetAsLastSibling(); panel.SetActive(true); ClearResults(); Refresh(); }
-        public void Hide() { if(caseReveal!=null)caseReveal.Close(); panel.SetActive(false); }
-        public void Select(string id) { gachaId = id; ClearResults(); Refresh(); }
+        public void Hide() { if(caseReveal!=null)caseReveal.Close(); if(ratesPanel!=null)ratesPanel.SetActive(false);panel.SetActive(false); }
+        public void Select(string id) { if(gachaId==id)return;gachaId = id; ClearResults(); Refresh(); }
         void ClearResults() { foreach (var label in rewardLabels) label.text = ""; foreach (var icon in rewardIcons) icon.gameObject.SetActive(false); message.text = "Select a supply pool, then roll for units or their fragments."; }
         void Refresh()
         {
@@ -77,8 +80,8 @@ namespace MegaTanks
             }
             var eligible = config.baseTable.Where(o => banner.units.Any(u => u.rarity == o.rarity)).ToArray();
             float total = eligible.Sum(o => o.weight);
-            rates.text = "CURRENT BASE ODDS (before pity)\n" + string.Join("   |   ", eligible.Select(o => o.rarity + (o.unit ? " unit " : " fragment ") + (o.weight * 100f / total).ToString("0.##") + "%")) +
-                "\nEmpty rarity pools reroll. Duplicate units: " + config.duplicateFragments + " matching fragments. Fragment result: " + config.fragmentAmount + ". Unlock: " + config.unlockFragments + ".";
+            rates.text = "BASE ODDS (before guarantees)\n\n" + string.Join("\n", eligible.Select(o => o.rarity + (o.unit ? " unit: " : " fragment: ") + (o.weight * 100f / total).ToString("0.##") + "%")) +
+                "\n\nEmpty rarity pools reroll.\nDuplicate units: " + config.duplicateFragments + " matching fragments.\nFragment result: " + config.fragmentAmount + ". Unlock cost: " + config.unlockFragments + " matching fragments.";
             singleLabel.text = "ROLL x1\n" + config.singleCost.ToString("N0") + " GEMS";
             multiLabel.text = "ROLL x10\n" + config.multiCost.ToString("N0") + " GEMS";
             single.interactable = !game.Deployed && game.Wallet.Gems >= config.singleCost;
@@ -93,6 +96,7 @@ namespace MegaTanks
             equipmentTab.interactable = gachaId != "equipment"; crewTab.interactable = gachaId != "crew";
             equipmentTab.GetComponentInChildren<Text>().color = equipmentTab.interactable ? Color.black : Color.white;
             crewTab.GetComponentInChildren<Text>().color = crewTab.interactable ? Color.black : Color.white;
+            SupplyUI.Tabs(this,gachaId=="crew");
         }
         void UnlockEquipment()
         {

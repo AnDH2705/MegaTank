@@ -15,6 +15,7 @@ namespace MegaTanks
         public TextAsset metrics;
         public float fontSize = 16;
         public bool centered;
+        public bool upgradeOnNewLine;
         [SerializeField, TextArea] string value = "";
         string upgradeValue = "";
         public string UpgradeValue { get => upgradeValue; set { upgradeValue = value ?? ""; SetVerticesDirty(); } }
@@ -25,7 +26,7 @@ namespace MegaTanks
         {
             vh.Clear(); if (atlas == null || metrics == null) return;
             if (glyphs == null) { glyphs = new Dictionary<int,Glyph>(); foreach(var g in JsonUtility.FromJson<Metrics>(metrics.text).glyphs) glyphs[g.code] = g; }
-            string preview=string.IsNullOrEmpty(upgradeValue)?"":" > "+upgradeValue;
+            string preview=string.IsNullOrEmpty(upgradeValue)?"":(upgradeOnNewLine?"\n> ":" > ")+upgradeValue;
             var rect = rectTransform.rect; var lines = ((value ?? "")+preview).Split('\n');
             float scale = fontSize / 64f, lineHeight = fontSize * 1.2f;
             float widest = 0;
