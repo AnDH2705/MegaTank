@@ -11,13 +11,17 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7fb7123e62a298044b48e644c5b79c86, type: 3}
   m_Name: Olive
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier:
   id: olive
   baseDamage: 0
   displayName: Olive
   rarity: 0
   role: 4
   skillFamily: 0
+  abilityName: Second Wind
+  abilityIcon: {fileID: -3971458433131603532, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 14
+  abilityDescription: While deployed at 70% HP or less, recover 30% of maximum HP.
   requiresRescue: 1
   specialty: Commando
   description: Olive is happiest with a toolbox nearby and a problem to solve.

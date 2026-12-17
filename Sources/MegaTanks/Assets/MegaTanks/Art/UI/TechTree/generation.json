@@ -1,0 +1,38 @@
+{
+  "tool": "Built-in image_gen",
+  "reference": "exec-5dd3f483-aa81-4c52-987b-cc6f416af4de.png",
+  "prompts": [
+    {
+      "id": "damage",
+      "prompt": "Use case: stylized-concept. Production game UI sprite, ONE isolated square illustrated technology icon. Reference image is STYLE AND SUBJECT REFERENCE, not an edit target. Recreate only the DAMAGE icon: a large golden cannon shell pointing diagonally up-right across a sharp yellow-orange explosion, deep red-orange inset background, chunky gold/brass beveled square border with clipped corners and four tiny metal corner rivets, closely matching its counterpart in the supplied MegaTanks tech-tree mockup. This is a finished framed icon sprite, not a whole screen. Front-facing perfectly square, bold black hand-drawn outlines, crisp cel shading, warm painted metal highlights, simple strongly readable silhouette, richly colored cartoon military mobile game artwork. The complete outer frame should fill about 94% of the square canvas, with equal small transparent margins and no cropped corners. Keep the subject very large within the frame. Genuinely transparent background OUTSIDE the frame; fully opaque colored artwork INSIDE. No text, no numbers, no labels, no UI connectors, no check marks, no padlocks, no glow halo, no other objects, no drop shadow outside the frame."
+    },
+    {
+      "id": "hp",
+      "prompt": "Use case: stylized-concept. Production game UI sprite, ONE isolated square illustrated technology icon. Reference image is STYLE AND SUBJECT REFERENCE, not an edit target. Recreate only the HP icon: a plain glossy bright red heart (no cat ears or face), olive green inset mechanical panel with a few small screws, olive/brass beveled square frame with clipped corners and small corner rivets, closely matching its counterpart in the supplied MegaTanks tech-tree mockup. This is a finished framed icon sprite, not a whole screen. Front-facing perfectly square, bold black hand-drawn outlines, crisp cel shading, warm painted metal highlights, simple strongly readable silhouette, richly colored cartoon military mobile game artwork. The complete outer frame should fill about 94% of the square canvas, with equal small transparent margins and no cropped corners. Keep the subject very large within the frame. Genuinely transparent background OUTSIDE the frame; fully opaque colored artwork INSIDE. No text, no numbers, no labels, no UI connectors, no check marks, no padlocks, no glow halo, no other objects, no drop shadow outside the frame."
+    },
+    {
+      "id": "armor",
+      "prompt": "Use case: stylized-concept. Production game UI sprite, ONE isolated square illustrated technology icon. Reference image is STYLE AND SUBJECT REFERENCE, not an edit target. Recreate only the ARMOR icon: a large polished blue shield with pale cyan bevel highlight and dark blue center, subtle teal inset background, steel blue/silver beveled square frame with clipped corners and corner rivets, closely matching its counterpart in the supplied MegaTanks tech-tree mockup. This is a finished framed icon sprite, not a whole screen. Front-facing perfectly square, bold black hand-drawn outlines, crisp cel shading, warm painted metal highlights, simple strongly readable silhouette, richly colored cartoon military mobile game artwork. The complete outer frame should fill about 94% of the square canvas, with equal small transparent margins and no cropped corners. Keep the subject very large within the frame. Genuinely transparent background OUTSIDE the frame; fully opaque colored artwork INSIDE. No text, no numbers, no labels, no UI connectors, no check marks, no padlocks, no glow halo, no other objects, no drop shadow outside the frame."
+    },
+    {
+      "id": "accuracy",
+      "prompt": "Use case: stylized-concept. Production game UI sprite, ONE isolated square illustrated technology icon. Reference image is STYLE AND SUBJECT REFERENCE, not an edit target. Recreate only the ACCURACY icon: a bold cream-gold crosshair target with circular ring and four cardinal bars, dark olive inset background, brass gold beveled square frame with clipped corners and corner rivets, closely matching its counterpart in the supplied MegaTanks tech-tree mockup. This is a finished framed icon sprite, not a whole screen. Front-facing perfectly square, bold black hand-drawn outlines, crisp cel shading, warm painted metal highlights, simple strongly readable silhouette, richly colored cartoon military mobile game artwork. The complete outer frame should fill about 94% of the square canvas, with equal small transparent margins and no cropped corners. Keep the subject very large within the frame. Genuinely transparent background OUTSIDE the frame; fully opaque colored artwork INSIDE. No text, no numbers, no labels, no UI connectors, no check marks, no padlocks, no glow halo, no other objects, no drop shadow outside the frame."
+    },
+    {
+      "id": "evasion",
+      "prompt": "Use case: stylized-concept. Production game UI sprite, ONE isolated square illustrated technology icon. Reference image is STYLE AND SUBJECT REFERENCE, not an edit target. Recreate only the EVASION icon: a tan leather army boot tilted diagonally, with one small white feathered wing attached to its upper left side, purple inset background, purple silver beveled square frame with clipped corners and corner rivets, closely matching its counterpart in the supplied MegaTanks tech-tree mockup. This is a finished framed icon sprite, not a whole screen. Front-facing perfectly square, bold black hand-drawn outlines, crisp cel shading, warm painted metal highlights, simple strongly readable silhouette, richly colored cartoon military mobile game artwork. The complete outer frame should fill about 94% of the square canvas, with equal small transparent margins and no cropped corners. Keep the subject very large within the frame. Genuinely transparent background OUTSIDE the frame; fully opaque colored artwork INSIDE. No text, no numbers, no labels, no UI connectors, no check marks, no padlocks, no glow halo, no other objects, no drop shadow outside the frame."
+    }
+  ],
+  "assets": [
+    "hp.png",
+    "damage.png",
+    "armor.png",
+    "accuracy.png",
+    "evasion.png"
+  ],
+  "runtimeImport": {
+    "maxTextureSize": 512,
+    "alpha": true,
+    "mipmaps": false
+  }
+}

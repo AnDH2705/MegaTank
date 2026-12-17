@@ -157,6 +157,13 @@ namespace MegaTanks
         {
             if (stockMainGunMantlet != null) stockMainGunMantlet.enabled = visible;
             if (bakedMainGunMantletFrame == null) return;
+            var roof = bakedMainGunMantletFrame.GetComponent<TankRoofOutline>();
+            if (roof != null)
+            {
+                var hole=bakedMainGunMantletRect;
+                roof.SetCannonCutout(!visible,new Rect(hole.x,hole.y,hole.width,hole.height));
+                return;
+            }
             if (!visible && openMountFrame == null)
             {
                 // Keep the three regions of the hull frame outside the baked mantlet.
@@ -248,6 +255,15 @@ namespace MegaTanks
             if (replacementMortarGun != null) replacementMortarGun.gameObject.SetActive(special);
         }
 
+        internal void StopCombatEffects()
+        {
+            MachineGun.ResetVisual();
+            MainGun.ResetVisual();
+            if (replacementMortarGun != null) replacementMortarGun.ResetVisual();
+            if (mortar != null) mortar.ResetVisual();
+            foreach (var puff in exhaustPuffs) puff.Stop();
+        }
+
         public void ResetVisual()
         {
             if (!initialized)
@@ -260,12 +276,8 @@ namespace MegaTanks
             }
             for (int i = 0; i < wheels.Length; i++) wheels[i].transform.localRotation = wheelRest[i];
             body.localPosition = bodyRest;
-            MachineGun.ResetVisual();
-            MainGun.ResetVisual();
-            if(replacementMortarGun!=null)replacementMortarGun.ResetVisual();
-            if (mortar != null) mortar.ResetVisual();
+            StopCombatEffects();
             if (tracks != null) tracks.ResetVisual();
-            foreach (var puff in exhaustPuffs) puff.Stop();
             smokeTimer = 0;
             nextPuff = 0;
         }

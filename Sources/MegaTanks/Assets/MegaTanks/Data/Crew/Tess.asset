@@ -18,6 +18,10 @@ MonoBehaviour:
   rarity: 1
   role: 1
   skillFamily: 2
+  abilityName: Field Repair
+  abilityIcon: {fileID: 8779141499749485077, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 20
+  abilityDescription: Repair 15% of maximum hull HP when at or below 85% HP.
   requiresRescue: 1
   specialty: Driver
   description: Keeps the hull steady so the crew can line up a clean shot.

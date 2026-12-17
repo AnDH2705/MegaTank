@@ -107,7 +107,7 @@ namespace MegaTanks
         }
 
         internal DamageAttack ApplyCrewShotStats(DamageAttack attack,TankShotContext shot)
-            => attack.WithBonuses(accuracy:shot.accuracyBonus, criticalChance:shot.criticalBonus);
+            => attack.WithBonuses(accuracy:shot.accuracyBonus, criticalChance:shot.criticalBonus, penetration:shot.abilityPenetration);
 
         DamageAttack PrepareAdvancedCrewHit(EnemyEntity target, DamageAttack attack, TankShotContext shot)
         {

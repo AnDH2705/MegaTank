@@ -65,7 +65,7 @@ namespace MegaTanks
             projectile.tankShot=null;
             projectile.crewBurstOwner=null;
             projectile.crewBurst=false;
-            projectile.Attack=default;
+            projectile.Attack=default; projectile.cardMask=projectile.cardHits=0; projectile.cardVisited.Clear();
             projectile.skillFamily=WeaponSkillFamily.None;
             projectile.skillTier=0;
             projectile.enabled=true;
@@ -112,7 +112,16 @@ namespace MegaTanks
         }
 
         void OnDestroy()=>Unregister();
-        void OnDisable()=>DetachEffect();
+        void OnDisable()
+        {
+            DetachEffect();
+            if (chargeTrail != null) chargeTrail.gameObject.SetActive(false);
+        }
+        void ChargeImpact(Vector2 point)
+        {
+            if (tankShot?.abilitySource != null)
+                CrewAbilityEffect.Burst(point, tankShot.abilitySource, true);
+        }
         void DetachEffect()
         {
             if(projectileEffect!=null)projectileEffect.DetachFrom(IsMissile?motor:shellVisual,transform.position);
@@ -131,11 +140,20 @@ namespace MegaTanks
         int skillTier;
         bool pierceRemaining;
         TankShotContext tankShot;
+        CrewAbilityEffect chargeTrail;
         CommandoUnit crewBurstOwner;
         bool crewBurst;
         public void ConfigureTankShot(TankShotContext context)
         {
             tankShot=context;
+            if (context.abilitySource != null)
+            {
+                // Keep the weapon's original artwork in front of the charge and smoke.
+                visual.enabled = true;
+                visual.sortingOrder = 88;
+                if (chargeTrail == null) chargeTrail = CrewAbilityEffect.Create(transform, "Crew ability trail");
+                chargeTrail.Launch(velocity, context.leading, context.abilitySource);
+            }
             Attack=BattleGame.Instance.ApplyCrewShotStats(Attack.AsTankWeapon().Scaled(context.damageMultiplier),context);
             if(context.role==CrewRole.Gunner&&BattleGame.Instance.LegacyCrewTier(CrewRole.Gunner)>=1)Attack=Attack.Scaled(1.10f);
         }
@@ -216,7 +234,9 @@ namespace MegaTanks
             detonated = true;
             if (team == ProjectileTeam.Player)
             {
+                ChargeImpact(position);
                 BattleGame.Instance.DetonateMortar(position, Attack, fullDamageRadius, halfDamageRadius,tankShot);
+                if (!released) MortarCardEffects(position);
                 if(skillFamily==WeaponSkillFamily.Mortar && skillTier>=2)
                     WeaponSkillEffect.Aftershock(position,Attack,fullDamageRadius,halfDamageRadius);
             }
@@ -266,9 +286,9 @@ namespace MegaTanks
                 var shell=new GameObject("Shell");
                 shell.transform.SetParent(transform, false);
                 visual=shell.AddComponent<SpriteRenderer>();
-                visual.sortingOrder=70;
                 shellVisual=visual.transform;
             }
+            visual.sortingOrder=70;
             if(motor!=null)motor.gameObject.SetActive(false);
             visual.sprite=sprite!=null?sprite:ShapeFactory.CircleSprite;
             visual.color=sprite!=null?Color.white:color;
@@ -404,7 +424,7 @@ namespace MegaTanks
                         CommandoUnit commando=null;
                         if(team==ProjectileTeam.Player)
                         {
-                            if(!hit.collider.TryGetComponent(out enemy)||!enemy.Alive||enemy==piercedEnemy
+                            if(!hit.collider.TryGetComponent(out enemy)||!enemy.Alive||enemy==piercedEnemy||cardVisited.Contains(enemy)
                                 ||(enemy.Kind==EnemyKind.Ground&&(hit.point-launchOrigin).sqrMagnitude>groundHitRange*groundHitRange)
                                 ||(IsMissile&&enemy.Kind!=missileTargetKind))continue;
                         }
@@ -421,6 +441,7 @@ namespace MegaTanks
                     {
                         if (IsFlak88 && team == ProjectileTeam.Player && targetEnemy != null)
                         {
+                            ChargeImpact(impact);
                             ResolveFlak88(targetEnemy, impact);
                             transform.position = impact;
                             FinishFlight();
@@ -428,6 +449,7 @@ namespace MegaTanks
                         }
                         if (team == ProjectileTeam.Player)
                         {
+                            ChargeImpact(impact);
                             DeployMissilePayload(impact);
                             // Capture flak recipients before the primary hit can remove enemies.
                             var flak = IsMissile && skillFamily==WeaponSkillFamily.AntiAirMissile && skillTier>=3
@@ -436,6 +458,7 @@ namespace MegaTanks
                             if(crewBurstOwner!=null)direct=crewBurstOwner.PrepareIntegratedCrewHit(targetEnemy,direct);
                             var result=targetEnemy.ReceiveAttack(direct);
                             if(tankShot!=null)BattleGame.Instance.OnTankDirectHit(targetEnemy,Attack,tankShot,result);
+                            if (ResolveCardHit(targetEnemy, impact, result)) { remainingTime += step; continue; }
                             if(crewBurstOwner!=null)crewBurstOwner.OnIntegratedSkillHit(targetEnemy,Attack,crewBurst,result);
                             if(IsMissile && skillFamily==WeaponSkillFamily.AntiTankMissile && skillTier>=3 && targetEnemy.Alive)
                                 WeaponSkillEffect.SecondaryDetonation(targetEnemy,Attack);

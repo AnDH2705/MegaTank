@@ -18,6 +18,12 @@ MonoBehaviour:
   rarity: 2
   role: 1
   skillFamily: 7
+  abilityName: Supply Drop
+  abilityIcon: {fileID: 8957262615108092965, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 22
+  abilityDescription: When any mounted weapon falls to 70% ammo or less, restore
+    15% of each reserve.
+  supplyDropArt: {fileID: 21300000, guid: 9dad14822a14e8448b394f8bf6e08950, type: 3}
   requiresRescue: 1
   specialty: Driver
   description: Keeps the crew firing steadily during an advance.

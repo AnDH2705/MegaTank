@@ -32,6 +32,7 @@ namespace MegaTanks
 
         string CardPreview(CardDefinition card)
         {
+            if(card.effect==CardEffect.WeaponBehavior) return card.EffectText + "\nWorks with " + string.Join(", ", System.Array.ConvertAll(card.compatibleWeapons, w => w.displayName));
             if(card.effect==CardEffect.Scraps)return card.EffectText;
             if(card.effect==CardEffect.Resupply)
             {
@@ -67,7 +68,7 @@ namespace MegaTanks
             bool empty=amount<=0,low=!empty&&capacity>0&&(float)amount/capacity<=.2f;
             counter.Status.text=empty?"! EMPTY":low?"! LOW AMMO":"";
             counter.Status.color=empty?layout.criticalHull:layout.hurtHull;
-            if(hudPresentation==null)counter.Bar.color=empty?layout.criticalHull:low?layout.hurtHull:layout.healthyHull;
+            counter.Bar.color=empty?layout.criticalHull:low?layout.hurtHull:layout.healthyHull;
             bool alert=empty&&Time.unscaledTime<counter.AlertUntil&&game.Stage.Mode==StageMode.Combat&&!game.Paused;
             counter.Alert.SetActive(alert);
         }

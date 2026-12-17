@@ -40,7 +40,7 @@ namespace MegaTanks
         public void Tick(float deltaTime)
         {
             var game = BattleGame.Instance;
-            if (!game.Running || !owner.Alive) return;
+            if (!game.Running || !owner.Alive || owner.Stunned) return;
             if (disruptionRemaining > 0)
             {
                 disruptionRemaining -= deltaTime;
@@ -111,7 +111,7 @@ namespace MegaTanks
             if(target==null||cooldown>0||(owner.CommandoArtwork!=null&&owner.CommandoArtwork.IsAttacking)||!CommandoMelee.InReach(body,target))return;
             var attack=new DamageAttack(stats.damage,stats,owner);MeleeAttacks++;cooldown=Mathf.Max(.02f,stats.EffectiveReloadTime);
             System.Action impact=()=>{
-                if(!game.Running||owner==null||!owner.Alive||!owner.gameObject.activeInHierarchy||!CommandoMelee.InReach(body,target))return;
+                if(!game.Running||owner==null||!owner.Alive || owner.Stunned||!owner.gameObject.activeInHierarchy||!CommandoMelee.InReach(body,target))return;
                 var crew=target.GetComponent<CommandoUnit>();
                 if(crew!=null){if(crew.Active)crew.ReceiveAttack(attack);}
                 else if(target.GetComponent<TankHitbox>()!=null)game.ReceiveAttack(attack);

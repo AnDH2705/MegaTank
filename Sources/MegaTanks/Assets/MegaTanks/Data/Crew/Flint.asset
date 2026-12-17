@@ -18,6 +18,11 @@ MonoBehaviour:
   rarity: 1
   role: 0
   skillFamily: 1
+  abilityName: Quick Draw
+  abilityIcon: {fileID: -6196636376227310614, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 9
+  abilityDescription: Main Gun salvo gains 50 critical chance and 35% damage. Its
+    next reload is 50% shorter.
   requiresRescue: 1
   specialty: Gunner
   description: Switches targets quickly and keeps the main gun firing.

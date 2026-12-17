@@ -22,6 +22,9 @@ MonoBehaviour:
     fraction: 0.1
     price: 100
     art: {fileID: -7331468430320552402, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 2
     title: Main gun damage
     description: Increase main gun damage
@@ -30,6 +33,9 @@ MonoBehaviour:
     fraction: 0.2
     price: 200
     art: {fileID: 4685830985475858498, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 3
     title: Main gun damage
     description: Increase main gun damage
@@ -38,6 +44,9 @@ MonoBehaviour:
     fraction: 0.5
     price: 500
     art: {fileID: 7907750004191817027, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 4
     title: Main gun damage
     description: Increase main gun damage
@@ -46,6 +55,9 @@ MonoBehaviour:
     fraction: 1
     price: 1000
     art: {fileID: 4168539734922121388, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 5
     title: Anti Air damage
     description: Increase Anti Air damage
@@ -54,6 +66,9 @@ MonoBehaviour:
     fraction: 0.1
     price: 100
     art: {fileID: 3673594924611707796, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 6
     title: Anti Air damage
     description: Increase Anti Air damage
@@ -62,6 +77,9 @@ MonoBehaviour:
     fraction: 0.2
     price: 200
     art: {fileID: 5739520120634886167, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 7
     title: Anti Air damage
     description: Increase Anti Air damage
@@ -70,6 +88,9 @@ MonoBehaviour:
     fraction: 0.5
     price: 500
     art: {fileID: -3522298753575091256, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 8
     title: Anti Air damage
     description: Increase Anti Air damage
@@ -78,6 +99,9 @@ MonoBehaviour:
     fraction: 1
     price: 1000
     art: {fileID: 7438717443143256657, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 9
     title: Tank HP
     description: Increase Tank HP
@@ -86,6 +110,9 @@ MonoBehaviour:
     fraction: 0.1
     price: 100
     art: {fileID: -7870617999706315959, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 10
     title: Tank HP
     description: Increase Tank HP
@@ -94,6 +121,9 @@ MonoBehaviour:
     fraction: 0.2
     price: 200
     art: {fileID: 4162875479951319663, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 11
     title: Tank HP
     description: Increase Tank HP
@@ -102,6 +132,9 @@ MonoBehaviour:
     fraction: 0.5
     price: 500
     art: {fileID: 3027756237851308148, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 12
     title: Tank HP
     description: Increase Tank HP
@@ -110,6 +143,9 @@ MonoBehaviour:
     fraction: 1
     price: 1000
     art: {fileID: 6711072553150522672, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 13
     title: Resupply order
     description: Recover ammunition reserves
@@ -118,6 +154,9 @@ MonoBehaviour:
     fraction: 0.33
     price: 100
     art: {fileID: 430701586099987380, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 14
     title: Resupply order
     description: Recover ammunition reserves
@@ -126,6 +165,9 @@ MonoBehaviour:
     fraction: 0.66
     price: 200
     art: {fileID: 4633973835585898779, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 15
     title: Resupply order
     description: Recover ammunition reserves
@@ -134,6 +176,9 @@ MonoBehaviour:
     fraction: 1
     price: 500
     art: {fileID: 6782742047263668854, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 16
     title: Repair order
     description: Recover tank HP
@@ -142,6 +187,9 @@ MonoBehaviour:
     fraction: 0.33
     price: 100
     art: {fileID: 1960342212436317915, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 17
     title: Repair order
     description: Recover tank HP
@@ -150,6 +198,9 @@ MonoBehaviour:
     fraction: 0.66
     price: 200
     art: {fileID: -4877988989114720623, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
   - id: 18
     title: Repair order
     description: Recover tank HP
@@ -158,3 +209,143 @@ MonoBehaviour:
     fraction: 1
     price: 500
     art: {fileID: 5686367811540762310, guid: 52e48b717cbc6724ab6343b8bcb5becc, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons: []
+  - id: behavior-ricochet
+    title: Ricochet Shells
+    description: Bounce to up to 2 enemies within 5 units. Each bounce retains 70%
+      damage.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: 4059b7b1207686b4088d5baba48d6923, type: 3}
+    scraps: 0
+    behavior: 0
+    compatibleWeapons:
+    - {fileID: 11400000, guid: 04dd40d1d9121a448be946904a021c8b, type: 2}
+    - {fileID: 11400000, guid: 8b1b21f3356dded40813e6258d9cb53a, type: 2}
+  - id: behavior-overpenetration
+    title: Overpenetration
+    description: Pass through up to 3 enemies. Each additional hit retains 70% damage.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: 4059b7b1207686b4088d5baba48d6923, type: 3}
+    scraps: 0
+    behavior: 1
+    compatibleWeapons:
+    - {fileID: 11400000, guid: 04dd40d1d9121a448be946904a021c8b, type: 2}
+    - {fileID: 11400000, guid: 8b1b21f3356dded40813e6258d9cb53a, type: 2}
+  - id: behavior-explosive
+    title: Explosive Shells
+    description: Hits deal 35% damage to other enemies within 1.5 units.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: 4059b7b1207686b4088d5baba48d6923, type: 3}
+    scraps: 0
+    behavior: 2
+    compatibleWeapons:
+    - {fileID: 11400000, guid: 04dd40d1d9121a448be946904a021c8b, type: 2}
+    - {fileID: 11400000, guid: 8b1b21f3356dded40813e6258d9cb53a, type: 2}
+  - id: behavior-tracer
+    title: Tracer Rounds
+    description: Hits mark enemies for 3 seconds, granting all tank weapons +20 accuracy
+      against them.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: 6613a0aa4316bbf44916dc4b627184f7, type: 3}
+    scraps: 0
+    behavior: 3
+    compatibleWeapons:
+    - {fileID: 11400000, guid: e0b6f0ae42462a9489a9c5391903a5ed, type: 2}
+    - {fileID: 11400000, guid: 6d52416a8721f2c4084f85140139f2b0, type: 2}
+    - {fileID: 11400000, guid: ddac43b1a1e4cdf408b236e3da393222, type: 2}
+  - id: behavior-heat
+    title: Heat Up
+    description: Each shot adds 5% damage, up to 50%. Resets after 2 seconds without
+      firing.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: 6613a0aa4316bbf44916dc4b627184f7, type: 3}
+    scraps: 0
+    behavior: 4
+    compatibleWeapons:
+    - {fileID: 11400000, guid: e0b6f0ae42462a9489a9c5391903a5ed, type: 2}
+    - {fileID: 11400000, guid: 6d52416a8721f2c4084f85140139f2b0, type: 2}
+    - {fileID: 11400000, guid: ddac43b1a1e4cdf408b236e3da393222, type: 2}
+  - id: behavior-incendiary
+    title: Incendiary Ammunition
+    description: Hits burn for 15% shot damage each second for 3 seconds.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: 6613a0aa4316bbf44916dc4b627184f7, type: 3}
+    scraps: 0
+    behavior: 5
+    compatibleWeapons:
+    - {fileID: 11400000, guid: e0b6f0ae42462a9489a9c5391903a5ed, type: 2}
+    - {fileID: 11400000, guid: 6d52416a8721f2c4084f85140139f2b0, type: 2}
+    - {fileID: 11400000, guid: ddac43b1a1e4cdf408b236e3da393222, type: 2}
+  - id: behavior-cluster
+    title: Cluster Mortar
+    description: Ground impacts trigger 3 smaller blasts after 0.4 seconds, each
+      dealing 25% damage.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: fc436024b17467243a8f1500c693e513, type: 3}
+    scraps: 0
+    behavior: 6
+    compatibleWeapons:
+    - {fileID: 11400000, guid: 2edf608ec9b350441a30b24ce7011d34, type: 2}
+  - id: behavior-napalm
+    title: Napalm Mortar
+    description: Ground impacts leave fire for 4 seconds, dealing 20% shell damage
+      each second.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: fc436024b17467243a8f1500c693e513, type: 3}
+    scraps: 0
+    behavior: 7
+    compatibleWeapons:
+    - {fileID: 11400000, guid: 2edf608ec9b350441a30b24ce7011d34, type: 2}
+  - id: behavior-swarm
+    title: Missile Swarm
+    description: Launch 3 missiles per shot, each dealing 50% damage, at the normal
+      ammo cost.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: d865665e614ef1a4dab38547be050fb0, type: 3}
+    scraps: 0
+    behavior: 8
+    compatibleWeapons:
+    - {fileID: 11400000, guid: 3e322f0adb316524ab07b25ec385c896, type: 2}
+    - {fileID: 11400000, guid: d94f8bbe8bc24174a8f730044f907da9, type: 2}
+  - id: behavior-smartwarhead
+    title: Smart Warhead
+    description: Missiles turn 75% faster, including after retargeting.
+    rarity: 3
+    effect: 6
+    fraction: 0
+    price: 1000
+    art: {fileID: 21300000, guid: d865665e614ef1a4dab38547be050fb0, type: 3}
+    scraps: 0
+    behavior: 9
+    compatibleWeapons:
+    - {fileID: 11400000, guid: 3e322f0adb316524ab07b25ec385c896, type: 2}
+    - {fileID: 11400000, guid: d94f8bbe8bc24174a8f730044f907da9, type: 2}

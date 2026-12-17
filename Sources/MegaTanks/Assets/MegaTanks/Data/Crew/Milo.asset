@@ -18,6 +18,10 @@ MonoBehaviour:
   rarity: 0
   role: 0
   skillFamily: 0
+  abilityName: Focused Fire
+  abilityIcon: {fileID: 8849374753423545026, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 10
+  abilityDescription: Main Gun salvo deals 75% more damage and gains 20 accuracy.
   requiresRescue: 0
   specialty: Gunner
   description: Calm under pressure, Milo keeps the crew focused on the mission.

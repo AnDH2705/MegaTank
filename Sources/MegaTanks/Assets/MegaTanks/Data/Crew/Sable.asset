@@ -18,6 +18,11 @@ MonoBehaviour:
   rarity: 2
   role: 0
   skillFamily: 6
+  abilityName: Deadeye
+  abilityIcon: {fileID: 4563664232350081539, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 12
+  abilityDescription: Main Gun salvo gains 50 armor penetration, 30 accuracy and
+    60% damage.
   requiresRescue: 1
   specialty: Gunner
   description: Finds clean lines for difficult long-range shots.

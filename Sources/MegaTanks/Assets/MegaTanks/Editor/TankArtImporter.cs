@@ -103,6 +103,7 @@ namespace MegaTanks.Editor
                     parts.Add(part.name, obj.transform);
                 }
                 GunArtwork machineGun = null, cannon = null;
+                TankRoofArtworkSetup.ConfigureFrame(parts["32_front_hull_frame"].GetComponent<SpriteRenderer>());
                 SpriteClipPlayer[] smoke = null;
                 foreach (Clip clip in vfx.clips)
                 {

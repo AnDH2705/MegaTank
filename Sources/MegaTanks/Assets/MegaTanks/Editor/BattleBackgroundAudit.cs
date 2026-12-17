@@ -58,7 +58,7 @@ namespace MegaTanks.Editor
             var road = sprites.Where(renderer => renderer.sprite.name == "03_road").OrderBy(renderer => Mathf.Abs(renderer.transform.position.x)).First();
             var far = sprites.Where(renderer => renderer.sprite.name == "01_far_factories").OrderBy(renderer => Mathf.Abs(renderer.transform.position.x)).First();
             Require(Mathf.Approximately(game.Backgrounds.SceneryScale,.5f)&&Mathf.Abs(road.bounds.size.y-game.TankCamera.orthographicSize)<.001f,"Scenery must render at half the previous height and width.");
-            float roadLine=road.transform.position.y+(BattleGame.SceneryGroundHeight-game.TankCamera.transform.position.y)*game.Backgrounds.SceneryScale;
+            float roadLine=road.transform.position.y+(BattleGame.SceneryGroundHeight-BattleGame.SceneryCameraY)*game.Backgrounds.SceneryScale;
             Require(Mathf.Abs(roadLine-BattleGame.SceneryGroundHeight)<.001f,"Shrinking scenery must preserve the ground alignment.");
             var extension=sprites.First(r=>r.sprite.name=="Road lower edge");
             Require(extension.bounds.min.y<=game.TankCamera.transform.position.y-game.TankCamera.orthographicSize&&extension.bounds.max.y>=road.bounds.min.y,"The road must continue to the bottom of the screen without a gap.");

@@ -68,6 +68,7 @@ namespace MegaTanks
             eventMessage.color = Gold;
             BuildOnboardingDialogue();
             BuildUpgradeReveal();
+            BuildAbilityStrip();
 
             var track=Rect(transform,"Stage horizon",755,32,505,118);
             Image(track,"Track border",null,Ink,0,39,505,13);
@@ -92,40 +93,66 @@ namespace MegaTanks
             Image(money,"Parts icon",partsIcon,Color.white,278,0,62,62);
             parts=Label(money,"Parts amount","0",345,7,170,49,29,TextAnchor.MiddleRight);
 
-            Move("Hull Anchor",30,968,825,82);
+            Move("Hull Anchor",30,988,620,42);
             var anchor=view.Get<RectTransform>("Hull Anchor");
             var rootImage=anchor.GetComponent<Image>();if(rootImage!=null)rootImage.color=Color.clear;
             Hide("Hull Anchor/Hull Empty");
-            Plate(anchor,"HP outer border",new Color(.1f,.09f,.09f),0,12,825,70);anchor.Find("HP outer border").SetAsFirstSibling();
-            Plate(anchor,"HP rim",new Color(.96f,.91f,.78f),4,16,815,62);anchor.Find("HP rim").SetSiblingIndex(1);
-            Plate(anchor,"HP plate",Ink,8,20,805,54);anchor.Find("HP plate").SetSiblingIndex(2);
-            // Filled images require a sprite; keep the prefab's flat artwork so HP controls the visible width.
-            hullBar=view.Get<Image>("Hull Anchor/Hull Bar");Place(hullBar.rectTransform,12,23,789,15);hullBar.preserveAspect=false;hullBar.type=UnityEngine.UI.Image.Type.Filled;hullBar.fillMethod=UnityEngine.UI.Image.FillMethod.Horizontal;hullBar.fillOrigin=0;
-            hullLabel=view.Get<Text>("Hull Anchor/Hull");Place(hullLabel.rectTransform,18,42,765,30);hullLabel.fontSize=23;hullLabel.alignment=TextAnchor.MiddleCenter;hullLabel.color=Color.white;hullLabel.transform.SetAsLastSibling();
+            Image(anchor,"HP outer border",null,new Color(.1f,.09f,.09f),0,0,620,42).transform.SetAsFirstSibling();
+            Image(anchor,"HP rim",null,new Color(.96f,.91f,.78f),3,3,614,36).transform.SetSiblingIndex(1);
+            Image(anchor,"HP plate",null,new Color(.13f,.1f,.1f),5,5,610,32).transform.SetSiblingIndex(2);
+            hullBar=view.Get<Image>("Hull Anchor/Hull Bar");
+            Place(hullBar.rectTransform,5,5,610,32);
+            hullBar.preserveAspect=false;
+            hullBar.type=UnityEngine.UI.Image.Type.Filled;
+            hullBar.fillMethod=UnityEngine.UI.Image.FillMethod.Horizontal;
+            hullBar.fillOrigin=0;
+            hullLabel=view.Get<Text>("Hull Anchor/Hull");
+            Place(hullLabel.rectTransform,5,5,610,32);
+            hullLabel.fontSize=26;
+            hullLabel.alignment=TextAnchor.MiddleCenter;
+            hullLabel.color=Color.white;
+            hullLabel.transform.SetAsLastSibling();
+            OutlineText(hullLabel);
             anchor.gameObject.SetActive(true);
-            Label(anchor,"HP title","HP",24,-12,100,40,34).color=Gold;
-            Ammo("cannon",cannonAmmo,910);Ammo("mg",mgAmmo,1110);Ammo("mortar",mortarAmmo,1310);
+            Ammo("cannon",cannonAmmo,30);Ammo("mg",mgAmmo,242);Ammo("mortar",mortarAmmo,454);
+        }
+        static void OutlineText(Text text)
+        {
+            var outline=text.GetComponent<Outline>()??text.gameObject.AddComponent<Outline>();
+            outline.effectColor=new Color(.05f,.06f,.08f,.95f);
+            outline.effectDistance=new Vector2(2,-2);
         }
         void Ammo(string key,Sprite sprite,float x)
         {
-            Hide(key+" Counter");Hide(key+" Title");Hide(key+" Empty Bar");Hide(key+" Bar");
-            Move(key+" Value",x+49,984,145,45);
-            var value=view.Get<Text>(key+" Value");value.fontSize=29;value.alignment=TextAnchor.MiddleLeft;
-            var ammo=Rect(transform,key+" Ammo icon",x,979,40,52);
+            Hide(key+" Counter");Hide(key+" Title");
+            Move(key+" Empty Bar",x+34,1038,162,30);
+            var empty=view.Get<Image>(key+" Empty Bar");empty.color=new Color(.1f,.12f,.16f,.92f);empty.gameObject.SetActive(true);
+            Move(key+" Bar",x+36,1040,158,26);
+            var bar=view.Get<Image>(key+" Bar");bar.gameObject.SetActive(true);bar.sprite=ShapeFactory.SquareSprite;bar.type=UnityEngine.UI.Image.Type.Filled;bar.fillMethod=UnityEngine.UI.Image.FillMethod.Horizontal;bar.fillOrigin=0;bar.preserveAspect=false;
+            Move(key+" Value",x+36,1040,158,26);
+            var value=view.Get<Text>(key+" Value");value.fontSize=22;value.alignment=TextAnchor.MiddleCenter;value.transform.SetAsLastSibling();
+            OutlineText(value);
+            var ammo=Rect(transform,key+" Ammo icon",x+6,1041,40,44);
+            ammo.localScale=Vector3.one*.65f;
             int count=key=="mg"?3:1;
             for(int i=0;i<count;i++)
             {
                 var shell=Image(ammo,"Shell "+i,sprite,Color.white,count==1?-7:-12+i*13,count==1?43:38,count==1?54:43,count==1?25:17);
                 shell.rectTransform.localRotation=Quaternion.Euler(0,0,90);
             }
-            Move(key+" Status",x,1032,190,26);view.Get<Text>(key+" Status").fontSize=17;
-            Move(key+" Empty Alert",x-7,974,195,61);
+            Move(key+" Status",x,961,198,25);
+            var status=view.Get<Text>(key+" Status");
+            status.fontSize=17;status.alignment=TextAnchor.MiddleCenter;
+            OutlineText(status);
+            Move(key+" Empty Alert",30,138+(key=="cannon"?0:key=="mg"?36:72),610,34);
+            view.Get<Text>(key+" Empty Alert").alignment=TextAnchor.MiddleLeft;
         }
         public void Refresh(BattleGame game)
         {
             if(!built)return;
             RefreshOnboardingDialogue(game);
             RefreshUpgradeReveal(game);
+            RefreshAbilityStrip(game);
             var tank=(name:game.TankProfile.displayName,level:game.TankLevel);
             if(tankDisplay!=tank){tankDisplay=tank;tankName.text=$"{tank.name.ToUpperInvariant()}  •  LV {tank.level}";}
             var campMessage=(levels:game.TemporaryTankLevels,message:game.Stage.Mode==StageMode.ResolvingEvent ? game.Stage.EventMessage : "");

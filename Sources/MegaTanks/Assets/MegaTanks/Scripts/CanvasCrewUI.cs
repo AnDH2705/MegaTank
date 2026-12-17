@@ -55,7 +55,7 @@ namespace MegaTanks
             Text(v,"Empty Inventory",crewStation>=0?"No "+assigned.StationName(crewStation).ToLowerInvariant()+" crew match this filter.":"No crew match this filter.");
             Text(v,"Detail Name",crewSelected!=null?crewSelected.displayName:"CREW ASSIGNMENT");
             Text(v,"Detail Role",crewSelected!=null?crewSelected.RoleName+" • "+CrewDefinition.AssociatedSlot(crewSelected.role):"");
-            Text(v,"Detail Description",crewSelected!=null?crewSelected.description:"Select a crew member. Each role has a matching station.");
+            Text(v,"Detail Description",crewSelected!=null?crewSelected.abilityName+" ("+crewSelected.abilityCooldown+"s) - "+crewSelected.abilityDescription+"\n"+crewSelected.description:"Select a crew member. Each role has a matching station.");
             int current=assigned.FindSlot(crewSelected);
             Text(v,"Detail Assignment",crewSelected!=null?(current>=0?"Assigned: "+assigned.StationName(current):"Available")+"\nTarget station: "+assigned.StationName(targetStation):targetStation>=0?"Target station: "+assigned.StationName(targetStation):"Select a crew member or station.");
             var preview=v.Get<Image>("Detail Portrait");preview.sprite=crewSelected!=null?crewSelected.portrait:null;preview.gameObject.SetActive(crewSelected!=null);

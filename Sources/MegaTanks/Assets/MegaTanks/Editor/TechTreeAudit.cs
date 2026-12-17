@@ -79,13 +79,45 @@ namespace MegaTanks.Editor
                 var temporary = definition.nodes[0]; definition.nodes[0] = definition.nodes[1]; definition.nodes[1] = temporary;
                 var reordered = new PlayerTech(definition, wallet, () => level, key); Require(reordered.UnlockedCount == 100, "Permanent IDs survive complete-path reordering.");
                 definition.nodes[1] = definition.nodes[0]; definition.nodes[0] = temporary;
-                PlayerPrefs.SetString(key, "{\"unlocked\":[\"tech-002\",\"unknown\",\"tech-002\"]}");
+                PlayerPrefs.SetString(key, "{\"version\":1,\"unlocked\":[\"tech-002\",\"unknown\",\"tech-002\"]}");
                 Require(new PlayerTech(definition, wallet, () => level, key).UnlockedCount == 0, "Disconnected and unknown save IDs grant nothing.");
                 PlayerPrefs.SetString(key, "malformed json"); Require(new PlayerTech(definition, wallet, () => level, key).UnlockedCount == 0, "Malformed save recovery.");
                 definition.nodes[0].amount = 23; definition.nodes[0].requiredLevel = 3; definition.nodes[0].partsCost = 777;
                 PlayerPrefs.DeleteKey(key); var custom = new PlayerTech(definition, wallet, () => 3, key);
                 int balance = wallet.Parts; Require(custom.TryUnlock(0) && wallet.Parts == balance - 777 && custom.Total(TechStat.HitPoints) == 23, "Per-node rewards, level and price are configurable.");
                 Require(new TechNode { requiredLevel = int.MaxValue }.Cost == -1, "Price overflow cannot wrap.");
+                // Branching must change choices, never the existing economy or earned bonuses.
+                definition.SetTestDefaults(); wallet.TryAdd(CurrencyType.Parts, 1000000);
+                PlayerPrefs.DeleteKey(key);
+                var branches = new PlayerTech(definition, wallet, () => 100, key);
+                Require(branches.CanUnlock(0) && branches.CanUnlock(1), "Both starting branches are independently available.");
+                Require(!branches.CanUnlock(2) && !branches.CanUnlock(3), "Later branch tiers require their own earlier tiers.");
+                foreach (int index in Enumerable.Range(0, 100).Where(i => definition.nodes[i].stat == TechStat.Damage))
+                    Require(branches.TryUnlock(index), "Firepower can progress without buying HP: " + index);
+                Near(branches.Total(TechStat.Damage), 45, "Independent Firepower total");
+                Near(branches.Total(TechStat.HitPoints), 0, "Firepower never grants unpurchased HP");
+                Require(branches.CanUnlock(19) && !branches.CanUnlock(9), "Accuracy attaches to Firepower; armor requires Survivability.");
+                Require(branches.TryUnlock(29), "Evasion accepts Firepower route alone.");
+                var sparse = new PlayerTech(definition, wallet, () => 100, key);
+                Require(sparse.UnlockedCount == 46 && sparse.IsUnlocked(29) && !sparse.IsUnlocked(0), "Sparse branch purchases survive reload without filling other branches.");
+                PlayerPrefs.DeleteKey(key);
+                branches = new PlayerTech(definition, wallet, () => 100, key);
+                foreach (int index in Enumerable.Range(0, 30).Where(i => definition.nodes[i].stat == TechStat.HitPoints))
+                    Require(branches.TryUnlock(index), "Independent Survivability tier: " + index);
+                Require(branches.CanUnlock(9) && !branches.CanUnlock(19) && branches.TryUnlock(29), "Armor and alternate Evasion route use Survivability alone.");
+                PlayerPrefs.SetString(key, "{\"version\":2,\"unlocked\":[\"tech-004\",\"unknown\",\"tech-004\"]}");
+                Require(new PlayerTech(definition, wallet, () => 100, key).UnlockedCount == 0, "Disconnected branch saves cannot bypass predecessors.");
+                for (int count = 0; count <= 100; count++)
+                {
+                    PlayerPrefs.SetString(key, "{\"version\":1,\"unlocked\":[" + string.Join(",", definition.nodes.Take(count).Select(n => "\"" + n.id + "\"")) + "]}");
+                    var migrated = new PlayerTech(definition, wallet, () => 100, key);
+                    Require(migrated.UnlockedCount == count, "Legacy prefix preserved: " + count);
+                    foreach (TechStat stat in Enum.GetValues(typeof(TechStat)))
+                        Near(migrated.Total(stat), definition.nodes.Take(count).Where(n => n.stat == stat).Sum(n => n.amount), "Legacy bonus preserved");
+                }
+                var actual = AssetDatabase.LoadAssetAtPath<TechTreeDefinition>(TechTreeSetup.DefinitionPath);
+                Require(actual.nodes.Count == definition.nodes.Count && actual.nodes.Select((n, i) => n.id == definition.nodes[i].id && n.amount == definition.nodes[i].amount && n.stat == definition.nodes[i].stat && n.Cost == definition.nodes[i].Cost && n.requiredLevel == definition.nodes[i].requiredLevel).All(v => v), "All original asset IDs, values, prices and level gates preserved.");
+                Pass("Independent branches, both Evasion routes, specialist prerequisites, sparse saves, disconnected save rejection and all 101 legacy progress states.");
                 definition.nodes[1].id = definition.nodes[0].id;
                 bool rejected = false; try { definition.Validate(); } catch (InvalidOperationException) { rejected = true; }
                 Require(rejected, "Duplicate IDs rejected.");
@@ -150,17 +182,41 @@ namespace MegaTanks.Editor
                         previews = game.Frontend.inventory.OfType<WeaponDefinition>().ToDictionary(w => w, game.PreviewWeaponStats);
                         Click(layout.View(UIScreen.Home).Get<Button>("Tech"));
                         Require(game.UI.Popup == "Tech" && screen.NodeViews.Count == 100 && !screen.purchase.interactable, "Home opens complete tech path; insufficient funds disable purchase.");
+                        Require(screen.scroll.horizontal && !screen.scroll.vertical && screen.statIcons.Length == 5 && screen.statIcons.All(s => s != null && AssetDatabase.GetAssetPath(s).Contains("/UI/TechTree/")), "Horizontal branch layout uses all five dedicated illustrated tech icons.");
+                        Require(screen.selectedIcon.sprite == screen.statIcons[0] && screen.NodeViews[1].icon.material == screen.NodeViews[1].lockedMaterial && !screen.NodeViews[1].padlock.gameObject.activeSelf, "Insufficient funds do not display an account-level padlock.");
+                        for(int i=0;i<screen.NodeViews.Count;i++)
+                        {
+                            var node=screen.NodeViews[i];
+                            Require(node.padlock.gameObject.activeSelf==(game.Tech.Nodes[i].requiredLevel>game.Tech.AccountLevel),"Only unmet account levels show a padlock: "+i);
+                            Require(node.GetComponentsInChildren<Text>(true).Length==0,"Technology tiles have no redundant text labels: "+i);
+                            var size=node.icon.rectTransform.sizeDelta;
+                            bool specialist=game.Tech.Nodes[i].stat!=TechStat.HitPoints&&game.Tech.Nodes[i].stat!=TechStat.Damage;
+                            Require(size.x==(specialist?190:140),"Specialists are larger than regular nodes: "+i);
+                            Require(-screen.Position(i).y-size.y*.5f>=0&&-screen.Position(i).y+size.y*.5f<=screen.content.rect.height,"Node art stays inside the vertical viewport: "+i);
+                            for(int j=0;j<i;j++)
+                            {
+                                var delta=screen.Position(i)-screen.Position(j);
+                                float extent=(size.x+screen.NodeViews[j].icon.rectTransform.rect.width)*.5f;
+                                Require(Mathf.Abs(delta.x)>=extent||Mathf.Abs(delta.y)>=extent,"Node artwork does not overlap: "+i+" / "+j);
+                            }
+                        }
+                        screen.scroll.OnScroll(new PointerEventData(EventSystem.current) { scrollDelta = new Vector2(0, -6) });
+                        Require(screen.scroll.horizontalNormalizedPosition > 0, "Mouse wheel traverses the horizontal tree.");
+                        screen.scroll.horizontalNormalizedPosition = 0;
                         break;
                     case 1:
                         Capture(game, "Tech-Locked"); game.Wallet.TryAdd(CurrencyType.Parts, 100);
                         Click(screen.NodeViews[0].button); Click(screen.purchase);
                         Require(game.Tech.UnlockedCount == 1 && game.Wallet.Parts == 0, "Real node and purchase clicks spend parts once.");
+                        Require(screen.NodeViews[0].check.gameObject.activeSelf && !screen.NodeViews[0].padlock.gameObject.activeSelf, "Purchased nodes show the green check instead of a padlock.");
                         Near(game.BaseTankStats.maxHull, baseHP + 10, "Home HP refreshes immediately");
                         Require(!screen.purchase.interactable, "Purchased node cannot be bought twice.");
                         break;
                     case 2:
                         game.Wallet.TryAdd(CurrencyType.Parts, 46400);
-                        for (int i = 1; i < 30; i++) Require(game.Tech.TryUnlock(i), "Integration unlock " + i);
+                        Click(screen.NodeViews[1].button);Click(screen.purchase);
+                        Require(game.Tech.IsUnlocked(1) && !game.Tech.IsUnlocked(2), "Real Firepower clicks leave the next Survivability tier unpurchased.");
+                        for (int i = 2; i < 30; i++) Require(game.Tech.TryUnlock(i), "Integration unlock " + i);
                         Require(game.Wallet.Parts == 0 && game.Tech.AccountLevel == 30, "Thirty nodes charge 46,500 parts at account level 30.");
                         game.Wallet.TryAdd(CurrencyType.Parts, 10000);
                         Require(!game.Tech.TryUnlock(30), "Actual account level gates node 31.");
@@ -171,14 +227,18 @@ namespace MegaTanks.Editor
                             Near(current.damageBonus, pair.Value.damageBonus + 13, "Every weapon preview gains damage: " + pair.Key.name);
                             Near(current.accuracy, pair.Value.accuracy + 1, "Every weapon preview gains accuracy: " + pair.Key.name);
                         }
-                        screen.Open(); screen.Select(29); break;
+                        screen.Open(); screen.Select(29); screen.RevealSelected(); break;
                     case 3:
-                        Capture(game, "Tech-Milestones"); screen.Select(30);
-                        Require(!screen.purchase.interactable && screen.feedback.text.Contains("LEVEL 31"), "Locked selection explains the level requirement.");
+                        Capture(game, "Tech-Milestones");screen.Select(9);screen.RevealSelected();break;
+                    case 4:
+                        Click(screen.NodeViews[9].button);Capture(game,"Tech-Armor");screen.Select(19);screen.RevealSelected();break;
+                    case 5:
+                        Click(screen.NodeViews[19].button);Capture(game,"Tech-Accuracy");screen.Select(30);
+                        Require(!screen.purchase.interactable && screen.requirements.text.Contains("LEVEL 31"), "Locked selection explains the level requirement.");
                         Click(layout.View(UIScreen.Tech).Get<Button>("Close Popup"));
                         Require(game.UI.Popup == "", "Tech close returns Home.");
                         game.UI.OpenEquipment(); break;
-                    case 4:
+                    case 6:
                         Capture(game, "Tech-Garage"); game.UI.ClosePopup();
                         var stage = Object.Instantiate(game.Stage.Definition); stage.playerOnboarding = false; stage.completeAfterRescuing = null;
                         game.SelectStage(stage); game.StartBattle();

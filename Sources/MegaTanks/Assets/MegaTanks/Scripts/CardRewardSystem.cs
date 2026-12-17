@@ -25,7 +25,7 @@ namespace MegaTanks
 
 
         public void Configure(CardCatalog data) { catalog = data; catalog.Validate(); }
-        public void ResetRun() { Mode = IntermissionMode.None; Scraps = battleScraps = 0; CompletedWave = 0; offers = new CardOffer[0]; }
+        public void ResetRun() { BattleGame.Instance?.ResetBehaviorCards(); Mode = IntermissionMode.None; Scraps = battleScraps = 0; CompletedWave = 0; offers = new CardOffer[0]; }
         public void AddScraps(int value) { Scraps = (int)Math.Min(int.MaxValue, (long)Scraps + Mathf.Max(0, value)); }
         internal void BeginBattle() => battleScraps = 0;
         internal void AddBattleScraps(int value)

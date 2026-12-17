@@ -34,6 +34,12 @@ namespace MegaTanks
         public UnitRarity rarity = UnitRarity.Rare;
         public CrewRole role;
         public CrewSkillFamily skillFamily;
+        [Header("Automatic ability")]
+        public string abilityName;
+        public Sprite abilityIcon;
+        [Min(1)] public float abilityCooldown = 12;
+        [TextArea] public string abilityDescription;
+        public Sprite supplyDropArt;
         public bool UsesLegacySkills => skillFamily == CrewSkillFamily.Legacy;
         [Tooltip("Unlock this member in the crew inventory by rescuing them and clearing the stage.")]
         public bool requiresRescue;

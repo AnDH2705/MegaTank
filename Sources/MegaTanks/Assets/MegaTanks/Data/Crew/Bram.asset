@@ -18,6 +18,11 @@ MonoBehaviour:
   rarity: 1
   role: 2
   skillFamily: 3
+  abilityName: Suppressing Fire
+  abilityIcon: {fileID: -8745383186907345619, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 10
+  abilityDescription: Anti Air salvo deals 40% more damage and slows regular ground
+    targets by 25% for 2 seconds.
   requiresRescue: 1
   specialty: Sub gunner
   description: Pins down ground enemies with controlled bursts.

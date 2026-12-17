@@ -6,20 +6,26 @@ namespace MegaTanks
     public sealed class TechNodeView : MonoBehaviour
     {
         public Button button;
-        public Image border, face;
-        public Text reward, level, state, milestone;
-        public Outline glow;
-        public void Refresh(TechNode node, bool unlocked, bool available, bool selected)
+        public Image border, icon, check;
+        public TechMetalPlate selection;
+        public TechLockBadge padlock;
+        public Material lockedMaterial;
+        public void Refresh(TechNode node, bool unlocked, bool available, bool selected, bool levelLocked)
         {
-            Color gold = new Color(1, .77f, .24f), cyan = new Color(.3f, .87f, 1);
-            border.color = selected ? Color.white : node.milestone ? gold : unlocked ? cyan : available ? new Color(.4f, .9f, .55f) : new Color(.27f, .34f, .41f);
-            face.color = unlocked ? new Color(.07f, .25f, .29f) : node.milestone ? new Color(.25f, .18f, .08f) : new Color(.075f, .11f, .16f);
-            reward.text = node.Reward; reward.color = node.milestone ? gold : Color.white;
-            level.text = "LV " + node.requiredLevel;
-            state.text = unlocked ? "UNLOCKED" : available ? "AVAILABLE" : "LOCKED";
-            state.color = unlocked ? cyan : available ? new Color(.4f, .95f, .6f) : new Color(.65f, .7f, .76f);
-            milestone.gameObject.SetActive(node.milestone);
-            glow.enabled = node.milestone; glow.effectColor = new Color(1, .6f, .05f, .4f);
+            bool specialist=node.stat!=TechStat.HitPoints&&node.stat!=TechStat.Damage;
+            float art=specialist?190:140;
+            var hitbox=(RectTransform)transform;
+            hitbox.sizeDelta=Vector2.one*(art-12);
+            float left=-6,top=-6;
+            icon.rectTransform.anchoredPosition=new Vector2(left,-top);icon.rectTransform.sizeDelta=new Vector2(art,art);
+            selection.rectTransform.anchoredPosition=new Vector2(left+2,-top-2);selection.rectTransform.sizeDelta=new Vector2(art-4,art-4);
+            selection.gameObject.SetActive(selected||available);
+            icon.color=Color.white;icon.material=unlocked||available||selected?null:lockedMaterial;
+            check.gameObject.SetActive(unlocked);
+            // The padlock represents the account-level gate only; other requirements live in the details panel.
+            padlock.gameObject.SetActive(!unlocked&&levelLocked);
+            check.rectTransform.anchoredPosition=new Vector2(left+art-35,-top-art+43);
+            padlock.rectTransform.anchoredPosition=new Vector2(left+art-35,-top-art+43);
         }
     }
 }

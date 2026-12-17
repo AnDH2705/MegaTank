@@ -18,6 +18,11 @@ MonoBehaviour:
   rarity: 0
   role: 2
   skillFamily: 0
+  abilityName: Hot Streak
+  abilityIcon: {fileID: 4429416241003640051, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 8
+  abilityDescription: Anti Air salvo deals 50% more damage. Its next reload is 60%
+    shorter.
   requiresRescue: 1
   specialty: Sub gunner
   description: Patient and sharp-eyed, Ember waits for the perfect shot.

@@ -109,7 +109,7 @@ namespace MegaTanks
                     if (!layer.data.repeatHorizontally) scale = Mathf.Max(scale, viewWidth / layer.data.sprite.bounds.size.x);
                     // Scale scenery around the ground line so the tank stays planted on the road.
                     float centerY=layer.data.repeatHorizontally
-                        ? BattleGame.SceneryGroundHeight+(framing.position.y-BattleGame.SceneryGroundHeight)*sceneryFactor
+                        ? BattleGame.SceneryGroundHeight+(BattleGame.SceneryCameraY-BattleGame.SceneryGroundHeight)*sceneryFactor
                         : framing.position.y;
                     if(layer.data.sprite.name=="05_foreground_debris")
                         centerY=framing.position.y-height*.5f-layer.data.sprite.bounds.min.y*scale;

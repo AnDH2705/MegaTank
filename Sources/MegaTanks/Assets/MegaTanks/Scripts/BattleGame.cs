@@ -72,7 +72,7 @@ namespace MegaTanks
         public float EnemySpawnDistance => enemySpawnDistance;
         [SerializeField, Tooltip("Flying enemy lanes stay below the top battle HUD.")] float flyingEnemyHeight=2.1f;
         [SerializeField, Min(0)] float flyingEnemyLaneSpacing=.45f;
-        internal float FlyingEnemyHeight => flyingEnemyHeight;
+        internal float FlyingEnemyHeight => flyingEnemyHeight - BattleCameraDrop;
         // Enemies spawn ahead of the right-facing tank; Aggressive advances toward them.
         public float EnemySpawnDirection => 1;
         public Camera TankCamera => battleCamera;
@@ -91,6 +91,9 @@ namespace MegaTanks
         public const float GroundHeight = -5.05f;
         // Backdrop placement stays fixed while gameplay entities use the lowered ground lane.
         public const float SceneryGroundHeight = -3.05f;
+        public const float SceneryCameraY = -.05f;
+        // Reserve the bottom 16% for the skill row and a margin below the tracks.
+        const float BattleCameraDrop = 1.1f;
         public sealed class DamageNumber
         {
             public Vector2 Position { get; internal set; }
@@ -530,7 +533,7 @@ namespace MegaTanks
             float aspect = safe.width / Mathf.Max(1, height);
             battleCamera.orthographicSize = Mathf.Max(5.8f, 4.6f / aspect);
             CameraPan.UpdateFraming(2*battleCamera.orthographicSize*aspect);
-            battleCamera.transform.position = new Vector3(CameraPan.X, -.05f, -10);
+            battleCamera.transform.position = new Vector3(CameraPan.X, SceneryCameraY - (deployed ? BattleCameraDrop : 0), -10);
             FocusUpgradeCamera(aspect);
         }
 
@@ -649,7 +652,7 @@ namespace MegaTanks
                 if (i > 0)
                     flyerOffset += Mathf.Max(2, (previousWidth + width) * .5f + .4f);
                 SpawnEnemy(unit, new Vector2(spawnX + EnemySpawnDirection * flyerOffset,
-                    flyingEnemyHeight + i % 2 * flyingEnemyLaneSpacing), BattleDifficulty);
+                    FlyingEnemyHeight + i % 2 * flyingEnemyLaneSpacing), BattleDifficulty);
                 previousWidth = width;
             }
             if (enemies.Count == 0) Stage.OnWaveCleared();
@@ -721,8 +724,28 @@ namespace MegaTanks
         internal void ForgetEncounterTransient(GameObject instance)=>encounterTransients.Remove(instance);
         internal void TrackEncounterTransient(GameObject instance)=>encounterTransients.Add(instance);
 
+        bool finishingWave;
+        internal void ClearWaveEffects()
+        {
+            finishingWave = true;
+            ClearEncounterTransient();
+        }
+
+        void LateUpdate()
+        {
+            // The final hit can spawn a blast, echo or muzzle flash after RemoveEnemy returns.
+            if (!finishingWave) return;
+            finishingWave = false;
+            if (Stage.Mode != StageMode.Combat)
+            {
+                ClearEncounterTransient();
+                Artwork.StopCombatEffects();
+            }
+        }
+
         public void ClearEncounterTransient()
         {
+            RankSkillCue.Clear();
             Projectile2D.ClearActive();
             Vfx.Clear();
             foreach(var pending in encounterTransients)
@@ -782,11 +805,16 @@ namespace MegaTanks
         {
             switch (card.effect)
             {
+                case CardEffect.WeaponBehavior: ApplyBehaviorCard(card); break;
                 case CardEffect.Scraps: Rewards.AddScraps(card.scraps); break;
                 case CardEffect.CannonDamage: MainGun.IncreaseDamage(card.fraction); break;
                 case CardEffect.MachineGunDamage: MachineGun.IncreaseDamage(card.fraction); break;
                 case CardEffect.Resupply: MachineGun.Resupply(card.fraction); MainGun.Resupply(card.fraction); Mortar.Resupply(card.fraction); break;
-                case CardEffect.Repair: Hull = Mathf.Min(MaxHull, Hull + Mathf.Ceil(MaxHull * card.fraction)); break;
+                case CardEffect.Repair:
+                    float beforeRepair = Hull;
+                    Hull = Mathf.Min(MaxHull, Hull + Mathf.Ceil(MaxHull * card.fraction));
+                    if (Hull > beforeRepair) CrewAbilityEffect.TankRepair(this);
+                    break;
                 case CardEffect.MaxHull:
                     float previous = MaxHull;
                     MaxHull += BaseHull * Mathf.Max(0, card.fraction);
@@ -795,7 +823,7 @@ namespace MegaTanks
             }
         }
 
-        public EnemyEntity FindTarget(Vector2 position, EnemyKind priority, float range, bool strictKind = false,float flyerRangeMultiplier=1f)
+        public EnemyEntity FindTarget(Vector2 position, EnemyKind priority, float range, bool strictKind = false,float flyerRangeMultiplier=1f,float minimumForwardRange=0)
         {
             EnemyEntity preferred = null, fallback = null;
             float flyerRange = range * flyerRangeMultiplier;
@@ -803,6 +831,7 @@ namespace MegaTanks
             foreach (EnemyEntity enemy in enemies)
             {
                 if (enemy == null || !enemy.Alive || !enemy.gameObject.activeInHierarchy || (strictKind && enemy.Kind != priority)) continue;
+                if (minimumForwardRange > 0 && (enemy.transform.position.x-position.x)*EnemySpawnDirection < minimumForwardRange) continue;
                 float distance = ((Vector2)enemy.transform.position - position).sqrMagnitude;
                 float limit = enemy.Kind==EnemyKind.Flyer ? flyerRange : range;
                 if(distance>limit*limit)continue;

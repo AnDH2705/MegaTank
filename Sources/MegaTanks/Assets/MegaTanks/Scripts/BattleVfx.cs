@@ -7,6 +7,21 @@ namespace MegaTanks
     {
         readonly List<BattleVfxEffect> active=new List<BattleVfxEffect>();
         readonly Stack<BattleVfxEffect> pool=new Stack<BattleVfxEffect>();
+        readonly Stack<CrewAbilityEffect> crewPool = new Stack<CrewAbilityEffect>();
+        internal CrewAbilityEffect CrewBurst(string label)
+        {
+            if (crewPool.Count == 0) return CrewAbilityEffect.Create(transform, label);
+            var effect = crewPool.Pop();
+            effect.name = label;
+            effect.gameObject.SetActive(true);
+            return effect;
+        }
+        internal void RecycleBurst(CrewAbilityEffect effect)
+        {
+            effect.gameObject.SetActive(false);
+            if (crewPool.Count < 32) crewPool.Push(effect);
+            else Destroy(effect.gameObject);
+        }
         BattleGame game;
         public BattleVfxCatalog Catalog { get; private set; }
         public int ActiveCount => active.Count;
@@ -105,7 +120,11 @@ namespace MegaTanks
             if(Catalog!=null&&pool.Count<Catalog.maxEffects)pool.Push(effect);
             else Destroy(effect.gameObject);
         }
-        public void Clear(){for(int i=active.Count-1;i>=0;i--)Release(i);}
+        public void Clear()
+        {
+            for(int i=active.Count-1;i>=0;i--)Release(i);
+            foreach (var burst in GetComponentsInChildren<CrewAbilityEffect>()) burst.Release();
+        }
         void LateUpdate()
         {
             if(game==null)return;

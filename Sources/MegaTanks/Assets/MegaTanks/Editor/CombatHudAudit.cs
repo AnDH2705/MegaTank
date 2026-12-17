@@ -42,9 +42,17 @@ namespace MegaTanks.Editor
                         game.SelectStage(stage);game.StartBattle();game.SetStance(TankStance.Defensive);StageProgressionAudit.DisableWeapons(game);break;
                     case 1:
                         Require(art!=null&&hud.transform.Find("Stage horizon/Upcoming stops").GetComponent<RectMask2D>()!=null,"Upcoming stops must clip at horizon edges.");
-                        Require(hud.Get<RectTransform>("Hull Anchor").anchoredPosition==new Vector2(30,-968),"HP stays at lower left.");
-                        Require(hud.Get<Text>("cannon Value").text==game.MainGun.Ammo.ToString(),"Cannon reserve is bound to live ammo.");
-                        Require(hud.Get<RectTransform>("cannon Value").anchoredPosition.x>850,"Ammo is beside HP.");
+                        var hp=hud.Get<RectTransform>("Hull Anchor");
+                        Require(hp.anchoredPosition.x==30 && hp.anchoredPosition.y < -900 && hp.rect.width<650,"Compact HP stays at lower left.");
+                        var fill=hud.Get<RectTransform>("Hull Anchor/Hull Bar");
+                        var label=hud.Get<RectTransform>("Hull Anchor/Hull");
+                        Require(fill.rect.height>=32 && fill.anchoredPosition==label.anchoredPosition && fill.sizeDelta==label.sizeDelta,"HP numbers sit inside the fill.");
+                        Require(hud.Get<Text>("cannon Value").text==game.MainGun.Ammo+" / "+game.MainGun.ReserveCapacity,"Cannon reserve is bound to live ammo.");
+                        foreach(var key in new[]{"cannon","mg","mortar"})
+                        {
+                            var ammo=hud.Get<RectTransform>(key+" Value");
+                            Require(ammo.anchoredPosition.y<=hp.anchoredPosition.y-hp.rect.height && ammo.anchoredPosition.x+ammo.rect.width<=hp.anchoredPosition.x+hp.rect.width+10,"Ammo below HP "+key);
+                        }
                         Require(hud.transform.Find("Hull Anchor/HP plate").GetComponent<CanvasRenderer>()!=null,"HP plate has a renderer.");
                         Require(hud.Get<Text>("Hull Anchor/Hull").color==Color.white,"HP value remains readable.");
                         Require(!hud.Get<Text>("scraps Value").gameObject.activeInHierarchy,"Legacy scrap amount is hidden.");
@@ -78,7 +86,7 @@ namespace MegaTanks.Editor
             catch(Exception error){Debug.LogException(error);Finish(1);}
         }
         // Checks generated geometry, because fillAmount alone still changes when a sprite-less Image draws full width.
-        static void VerifyHealthBar(UIView hud)
+        internal static void VerifyHealthBar(UIView hud)
         {
             var bar=hud.Get<Image>("Hull Anchor/Hull Bar");
             Require(bar.sprite!=null,"HP fill must retain its flat sprite.");

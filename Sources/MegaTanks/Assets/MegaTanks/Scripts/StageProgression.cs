@@ -142,7 +142,7 @@ namespace MegaTanks
         {
             if (Mode != StageMode.Combat || Current == null || !game.Deployed || game.Hull <= 0 || game.EnemyCount > 0) return;
             if(EncounterWave>=EncounterWaves)game.RepairAfterCompletedRound();
-            game.ClearEncounterTransient();
+            game.ClearWaveEffects();
             if (EncounterWave < EncounterWaves)
             {
                 waveBreak = Mathf.Max(.1f, definition.waveBreakSeconds); Mode = StageMode.WaveBreak;

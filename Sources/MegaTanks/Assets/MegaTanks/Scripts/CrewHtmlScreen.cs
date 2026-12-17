@@ -41,6 +41,10 @@ namespace MegaTanks
         void Awake()
         {
             LoadoutUI.Grid(rosterScroll);
+            hero.raycastTarget = true;
+            var abilityButton = hero.GetComponent<Button>() ?? hero.gameObject.AddComponent<Button>();
+            abilityButton.targetGraphic = hero;
+            abilityButton.onClick.AddListener(ShowAbility);
             tooltip.GetComponent<Button>().onClick.AddListener(()=>tooltip.SetActive(false));
             back.onClick.AddListener(()=>game?.UI.ClosePopup());
             foreach(var s in stations) { var role=s.role; s.button.onClick.AddListener(()=>SelectStation(role)); }
@@ -184,11 +188,18 @@ namespace MegaTanks
             LoadoutUI.ActionCost(ascend,ascendLabel,nameLabel,fragmentIcon.sprite,has?fragments:0,owned?"ASCEND":"UNLOCK",starReason);
             fragmentIcon.gameObject.SetActive(false);ascendProgress.gameObject.SetActive(false);
             // Costs are live values; the reference's placeholder 9999 stats are never used.
-            feedback.Value=has?owned?"PET FOOD: LEVEL UP   |   SHARDS: ASCEND":game.Unlocks.Requirement(selected)+" • RESCUE FIRST":"Select a crew member";
+            feedback.Value=has?owned?"TAP PORTRAIT FOR ACTIVE ABILITY":game.Unlocks.Requirement(selected)+" • RESCUE FIRST":"Select a crew member";
             if(has&&!owned)feedback.Value=(selected.UsesLegacySkills?"RESCUE OR UNLOCK: ":"RECRUIT OR UNLOCK: ")+p.Fragments+"/"+game.Gacha.Config.unlockFragments+" FRAGMENTS";
             feedback.gameObject.SetActive(true);feedbackUntil=float.PositiveInfinity;
         }
         void Message(string value){feedback.Value=value;feedback.gameObject.SetActive(true);feedbackUntil=Time.unscaledTime+2;}
+        void ShowAbility()
+        {
+            if (selected == null) return;
+            string status = "AUTO   /   " + selected.abilityCooldown.ToString("0.#") + " SEC COOLDOWN";
+            SkillInfoPopup.Show(tooltip,nameLabel,game.UI.Skin,selected.abilityName,status,selected.abilityDescription,true);
+            tooltip.SetActive(true);
+        }
         void ShowSkill(int index)
         {
             if(selected==null||index<0||index>2)return;

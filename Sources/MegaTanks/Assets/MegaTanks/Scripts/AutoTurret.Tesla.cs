@@ -29,6 +29,11 @@ namespace MegaTanks
             }
             Vector2 from = artwork.Muzzle.position;
             Vector2 impact = primary.transform.position;
+            if (context?.abilitySource != null)
+            {
+                if (leading) CrewAbilityEffect.Burst(from, context.abilitySource, false);
+                CrewAbilityEffect.Burst(impact, context.abilitySource, true);
+            }
             TeslaArc.Show(from, impact);
             var direct = context != null ? game.PrepareTankDirectHit(primary, attack, context) : attack;
             var result = primary.ReceiveAttack(direct);

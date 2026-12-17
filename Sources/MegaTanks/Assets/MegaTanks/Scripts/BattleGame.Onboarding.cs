@@ -138,7 +138,7 @@ namespace MegaTanks
             for (int i = 0; i < ground; i++)
                 SpawnOnboardingEnemy(EnemyKind.Ground, new Vector2(spawnX + i * 1.8f, GroundHeight + .7f));
             for (int i = 0; i < flyers; i++)
-                SpawnOnboardingEnemy(EnemyKind.Flyer, new Vector2(spawnX + i * 2.5f, flyingEnemyHeight + i % 2 * flyingEnemyLaneSpacing));
+                SpawnOnboardingEnemy(EnemyKind.Flyer, new Vector2(spawnX + i * 2.5f, FlyingEnemyHeight + i % 2 * flyingEnemyLaneSpacing));
         }
 
         void SpawnTrojanCatIntroductionWave()

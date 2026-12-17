@@ -13,7 +13,9 @@ namespace MegaTanks
         public float damageMultiplier=1;
         internal Vector2 origin;
         internal bool ammoSpent, damaged, refundOnMiss, sableQualified, sableBoosted;
-        internal float accuracyBonus, criticalBonus;
+        internal float accuracyBonus, criticalBonus, abilityPenetration;
+        internal bool suppressing;
+        internal CrewDefinition abilitySource;
     }
     public sealed partial class BattleGame
     {
@@ -79,6 +81,7 @@ namespace MegaTanks
             ResetAdvancedAccessories();
             ResetAdvancedArmor();
             ResetAdvancedCrew();
+            ResetAbilities(newRun);
             skillClock=lastHullHit=0;basicReductionUntil=shieldUntil=shieldHP=0;
             lightChargeUntil=lightReady=heavyReady=smokeUntil=smokeReady=0;
             pipEvasionUntil=pipReady=stationaryTime=coverUntil=coverReady=0;
@@ -122,6 +125,7 @@ namespace MegaTanks
             var shot=new TankShotContext{role=role,salvo=salvo,normal=normal,leading=leading,origin=origin,ammoSpent=ammoSpent,
                 damageMultiplier=salvoDamage[role],overcharged=normal&&leading&&role==CrewRole.Gunner&&LegacyCrewTier(role)>=3&&salvo%4==0};
             ApplyAdvancedCrewShot(shot,target,ammoBefore,reserve);
+            EmpowerSalvo(shot,target);
             return shot;
         }
         public void ApplyAccessoryWeaponSkills(WeaponCombatStats stats)
@@ -144,6 +148,7 @@ namespace MegaTanks
         public void OnTankDirectHit(EnemyEntity target,DamageAttack normalAttack,TankShotContext shot,DamageResult result)
         {
             if(!result.Hit)return;
+            if (shot.suppressing && target.Alive && target.Kind == EnemyKind.Ground && target.Boss == null && target.CommandoOwner == null) target.ApplyBramSlow();
             RecordAdvancedCrewHit(target,shot);
             if(shot.normal)
             {
@@ -189,6 +194,7 @@ namespace MegaTanks
         {
             var defense=tankStats.Copy();
             if(AccessoryTier(AccessoryBonusType.Evasion)>=1)defense.evasion+=5;
+            if (evasiveTime > 0) defense.evasion += 30;
             if(skillClock<smokeUntil)defense.evasion+=15;
             if(LegacyCrewTier(CrewRole.Driver)>=2&&skillClock<pipEvasionUntil)defense.evasion+=10;
             if(skillClock<trackGuardEvasionUntil)defense.evasion+=5;
@@ -247,6 +253,8 @@ namespace MegaTanks
         public void TickRankSkills(float delta)
         {
             if(!Running||delta<=0)return;skillClock+=delta;
+            TickAbilities(delta);
+            if (!Running) return;
             TickReconDrone(delta);
             TickAdvancedArmor(delta);
             Vector2 position=Artwork.transform.position;

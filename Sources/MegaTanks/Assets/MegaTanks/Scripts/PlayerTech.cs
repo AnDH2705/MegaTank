@@ -9,7 +9,7 @@ namespace MegaTanks
     public sealed class PlayerTech
     {
         public const string DefaultSaveKey = "MegaTanks.Tech";
-        [Serializable] sealed class SaveData { public int version = 1; public List<string> unlocked = new List<string>(); }
+        [Serializable] sealed class SaveData { public int version = 2; public List<string> unlocked = new List<string>(); }
         readonly HashSet<string> unlocked = new HashSet<string>();
         readonly TechTreeDefinition definition;
         readonly PlayerWallet wallet;
@@ -34,16 +34,42 @@ namespace MegaTanks
             try { data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(saveKey, "{}")); }
             catch (ArgumentException) { }
             var saved = new HashSet<string>(data?.unlocked ?? new List<string>());
-            // A disconnected or unknown saved node cannot grant a reward or bypass a prerequisite.
-            foreach (var node in Nodes) { if (!saved.Contains(node.id)) break; unlocked.Add(node.id); }
+            // Preserve every legitimate purchase from the original straight path.
+            if (data != null && data.version < 2)
+                foreach (var node in Nodes) { if (!saved.Contains(node.id)) break; unlocked.Add(node.id); }
+            else
+            {
+                // Branch saves can be sparse and reordered. Never grant unknown or disconnected nodes.
+                bool changed;
+                do
+                {
+                    changed = false;
+                    for (int i = 0; i < Nodes.Count; i++)
+                        if (saved.Contains(Nodes[i].id) && !IsUnlocked(i) && HasPrerequisites(i))
+                        { unlocked.Add(Nodes[i].id); changed = true; }
+                } while (changed);
+            }
         }
         public bool IsUnlocked(int index) => index >= 0 && index < Nodes.Count && unlocked.Contains(Nodes[index].id);
+        public int[] Prerequisites(int index) => definition.Prerequisites(index);
+        public bool RequiresAny(int index) => definition.RequiresAny(index);
+        public bool HasPrerequisites(int index)
+        {
+            var parents = Prerequisites(index);
+            return parents.Length == 0 || (RequiresAny(index) ? parents.Any(IsUnlocked) : parents.All(IsUnlocked));
+        }
+        public string PrerequisiteReason(int index)
+        {
+            if (HasPrerequisites(index)) return "";
+            return "RESEARCH " + string.Join(RequiresAny(index) ? " OR " : " AND ",
+                Prerequisites(index).Select(i => Nodes[i].StatName + " LV " + Nodes[i].requiredLevel));
+        }
         public string LockReason(int index)
         {
             if (index < 0 || index >= Nodes.Count) return "INVALID TECH";
             if (IsUnlocked(index)) return "UNLOCKED";
             if (purchasesEnabled != null && !purchasesEnabled()) return "RETURN HOME TO UPGRADE";
-            if (index > 0 && !IsUnlocked(index - 1)) return "UNLOCK PREVIOUS NODE";
+            if (!HasPrerequisites(index)) return PrerequisiteReason(index);
             if (AccountLevel < Nodes[index].requiredLevel) return "REQUIRES ACCOUNT LEVEL " + Nodes[index].requiredLevel;
             if (!wallet.CanAfford(CurrencyType.Parts, Nodes[index].Cost)) return "NEED " + (Nodes[index].Cost - wallet.Parts).ToString("N0") + " MORE PARTS";
             return "";

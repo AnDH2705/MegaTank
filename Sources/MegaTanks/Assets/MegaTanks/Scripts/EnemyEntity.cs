@@ -25,7 +25,13 @@ namespace MegaTanks
         float corpseTime;
         public int ScrapsReward => Data.baseScraps;
         public float Health { get; private set; }
-        float baseMoveSpeed, bramSlowUntil;
+        float baseMoveSpeed, bramSlowUntil, stunnedUntil;
+        public bool Stunned => stunnedUntil > (BattleGame.Instance?.CrewCombatClock ?? 0);
+        internal void Stun(float seconds)
+        {
+            stunnedUntil = BattleGame.Instance.CrewCombatClock + seconds;
+            RankSkillCue.Show("Stunned", (Vector2)transform.position + Vector2.up, Color.yellow,.3f,seconds,transform);
+        }
         public float Speed
         {
             get => baseMoveSpeed * (bramSlowUntil > (BattleGame.Instance?.CrewCombatClock ?? 0) ? .75f : 1f);
@@ -45,7 +51,7 @@ namespace MegaTanks
         {
             get
             {
-                if (!Alive || !BattleGame.Instance.Running) return Vector2.zero;
+                if (!Alive || Stunned || !BattleGame.Instance.Running) return Vector2.zero;
                 if (UsesHelicopterFlight && (helicopterDeparting || (Weapon != null && Weapon.Ammo == 0)))
                     return Vector2.right * (ApproachDirection * Speed);
                 if (diving) return diveVelocity;
@@ -184,7 +190,8 @@ namespace MegaTanks
                 }
                 return;
             }
-            if (!game.Running) return;
+            if (!game.Running || Stunned) return;
+            tracerRemaining = Mathf.Max(0, tracerRemaining - deltaTime);
             if (UsesHelicopterFlight)
             {
                 if (TickHelicopter(deltaTime)) return;
@@ -287,10 +294,13 @@ namespace MegaTanks
             return false;
         }
 
+        float tracerRemaining;
+        public void MarkWithTracer() { tracerRemaining = 3; }
         public DamageResult ReceiveAttack(DamageAttack attack,float areaMultiplier=1)
         {
             if(!Alive)return new DamageResult(false,false,0,attack.DamageType);
             if(attack.TankWeapon)attack=attack.Scaled(BattleGame.Instance.MarkDamageMultiplier(this));
+            if (tracerRemaining > 0 && attack.TankWeapon) attack = attack.WithBonuses(accuracy: 20);
             var result=CombatDamage.Resolve(attack,Data,areaMultiplier);
             if(!result.Hit)BattleGame.Instance.ShowDamageNumber(DamageNumberPosition,0,false,true);
             if(result.Hit&&attack.TankWeapon)BattleGame.Instance.RecordReconTankHit(this,result.Damage>=Health);

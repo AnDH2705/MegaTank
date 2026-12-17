@@ -21,6 +21,7 @@ namespace MegaTanks
             if (toDestination.sqrMagnitude <= radius * radius)
             {
                 transform.position = stormDestination;
+                ChargeImpact(stormDestination);
                 DeployMissilePayload(stormDestination);
                 FinishFlight();
                 return true;
@@ -43,6 +44,7 @@ namespace MegaTanks
         void HitGround()
         {
             var impact = new Vector2(transform.position.x, BattleGame.GroundHeight);
+            ChargeImpact(impact);
             if (missilePayload?.fireMode == GunFireMode.IncendiaryRocket) DeployMissilePayload(impact);
             BattleGame.Instance.Vfx.Impact(impact, heavyProjectile);
             FinishFlight();

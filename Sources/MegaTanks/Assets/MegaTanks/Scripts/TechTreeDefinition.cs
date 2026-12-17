@@ -9,7 +9,7 @@ namespace MegaTanks
     [Serializable]
     public sealed class TechNode
     {
-        [Tooltip("Permanent save identity. Keep IDs and prerequisite order stable; append new nodes when extending the path.")]
+        [Tooltip("Permanent save identity. Preserve existing IDs when rearranging the tree.")]
         public string id;
         [Min(1)] public int requiredLevel = 1;
         [Tooltip("-1 uses 100 x required level. Positive values override the price.")]
@@ -27,8 +27,35 @@ namespace MegaTanks
     [CreateAssetMenu(menuName = "MegaTanks/Progression/Tech Tree")]
     public sealed class TechTreeDefinition : ScriptableObject
     {
-        [Tooltip("Ordered path: each node requires the previous entry. Extend with new permanent IDs.")]
+        [Tooltip("Existing rewards retain their identities. HP and damage form independent branches; milestones attach to the preceding branch tier.")]
         public List<TechNode> nodes = new List<TechNode>();
+
+        public bool RequiresAny(int index) => nodes[index].stat == TechStat.Evasion;
+
+        // Resolve by level rather than list position so rearranging presentation never changes save identities.
+        public int[] Prerequisites(int index)
+        {
+            var node = nodes[index];
+            if (node.stat == TechStat.Evasion)
+            {
+                int hp = Previous(index, TechStat.HitPoints), damage = Previous(index, TechStat.Damage);
+                if (hp < 0) return damage < 0 ? Array.Empty<int>() : new[] { damage };
+                return damage < 0 ? new[] { hp } : new[] { hp, damage };
+            }
+            var stat = node.stat == TechStat.Armor ? TechStat.HitPoints
+                : node.stat == TechStat.Accuracy ? TechStat.Damage : node.stat;
+            int previous = Previous(index, stat);
+            return previous < 0 ? Array.Empty<int>() : new[] { previous };
+        }
+
+        int Previous(int index, TechStat stat)
+        {
+            int result = -1;
+            for (int i = 0; i < nodes.Count; i++)
+                if (nodes[i].stat == stat && nodes[i].requiredLevel < nodes[index].requiredLevel
+                    && (result < 0 || nodes[i].requiredLevel > nodes[result].requiredLevel)) result = i;
+            return result;
+        }
 
         public void Validate()
         {

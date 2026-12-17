@@ -6,7 +6,7 @@ namespace MegaTanks
     {
         static Material cueMaterial;
         static readonly List<RankSkillCue> active=new List<RankSkillCue>();
-        float remaining; Transform follow; bool bound; Vector3 offset; LineRenderer line;
+        float remaining, dropHeight, dropDuration; Transform follow; bool bound; Vector3 offset; LineRenderer line;
         void OnEnable()=>active.Add(this);
         void OnDisable()=>active.Remove(this);
         internal static void Clear()
@@ -25,12 +25,15 @@ namespace MegaTanks
         {
             var cue=active[index];
             active.RemoveAt(index);
+            cue.gameObject.SetActive(false);
             Destroy(cue.gameObject);
         }
-        public static void Show(string label,Vector2 position,Color color,float radius,float duration,Transform follow=null,Sprite artwork=null)
+        public static void Show(string label,Vector2 position,Color color,float radius,float duration,Transform follow=null,Sprite artwork=null,float drop=0)
         {
             var cue=new GameObject(label).AddComponent<RankSkillCue>();cue.transform.position=position;cue.remaining=duration;cue.follow=follow;cue.bound=follow!=null;
             if(follow!=null)cue.offset=cue.transform.position-follow.position;
+            cue.dropHeight=drop; cue.dropDuration=duration;
+            cue.transform.position+=Vector3.up*drop;
             if(cueMaterial==null)cueMaterial=new Material(Shader.Find("Sprites/Default"));
             cue.line=cue.gameObject.AddComponent<LineRenderer>();cue.line.sharedMaterial=cueMaterial;cue.line.useWorldSpace=false;
             cue.line.loop=true;cue.line.positionCount=32;cue.line.startWidth=cue.line.endWidth=.045f;cue.line.sortingOrder=90;
@@ -80,6 +83,7 @@ namespace MegaTanks
             if(bound&&follow==null){Destroy(gameObject);return;}
             if(!BattleGame.Instance.Running)return;
             if(follow!=null)transform.position=follow.position+offset;
+            if(dropHeight>0)transform.position+=Vector3.up*dropHeight*Mathf.SmoothStep(0,1,remaining/dropDuration);
             remaining-=Time.deltaTime;if(remaining<=0)Destroy(gameObject);
         }
     }

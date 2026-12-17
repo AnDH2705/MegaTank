@@ -177,16 +177,20 @@ namespace MegaTanks.Editor
             }
             catch(Exception e){Debug.LogException(e);Finish(1);}
         }
-        internal static void Capture(BattleGame game,string name)
+        internal static void Capture(BattleGame game,string name,int width=1920)
         {
-            var canvas=game.UI.GetComponent<Canvas>();var camera=game.TankCamera;var target=RenderTexture.GetTemporary(1920,1080,24);
+            var canvas=game.UI.GetComponent<Canvas>();var camera=game.TankCamera;var target=RenderTexture.GetTemporary(width,1080,24);
             var previous=camera.targetTexture;var active=RenderTexture.active;var mode=canvas.renderMode;var worldCamera=canvas.worldCamera;float plane=canvas.planeDistance;
             var safe=game.UI.GetComponent<UICanvasLayout>().safeArea;var scale=safe.localScale;var position=safe.anchoredPosition;
             try
             {
                 camera.targetTexture=target;canvas.renderMode=RenderMode.ScreenSpaceCamera;canvas.worldCamera=camera;canvas.planeDistance=1;
-                Canvas.ForceUpdateCanvases();safe.localScale=Vector3.one;safe.anchoredPosition=Vector2.zero;Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=target;
-                var texture=new Texture2D(1920,1080,TextureFormat.RGB24,false);texture.ReadPixels(new Rect(0,0,1920,1080),0,0);texture.Apply();
+                game.Backgrounds.RefreshViews();
+                Canvas.ForceUpdateCanvases();
+                var rect=((RectTransform)canvas.transform).rect;
+                safe.localScale=Vector3.one*Mathf.Min(rect.width/1920,rect.height/1080);
+                safe.anchoredPosition=Vector2.zero;Canvas.ForceUpdateCanvases();camera.Render();RenderTexture.active=target;
+                var texture=new Texture2D(width,1080,TextureFormat.RGB24,false);texture.ReadPixels(new Rect(0,0,width,1080),0,0);texture.Apply();
                 Directory.CreateDirectory("Checks/ItemProgression");File.WriteAllBytes("Checks/ItemProgression/"+name+".png",texture.EncodeToPNG());Object.DestroyImmediate(texture);
             }
             finally{camera.targetTexture=previous;RenderTexture.active=active;canvas.renderMode=mode;canvas.worldCamera=worldCamera;canvas.planeDistance=plane;safe.localScale=scale;safe.anchoredPosition=position;RenderTexture.ReleaseTemporary(target);}

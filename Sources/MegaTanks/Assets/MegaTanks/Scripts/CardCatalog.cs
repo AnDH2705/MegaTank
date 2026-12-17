@@ -5,7 +5,8 @@ using UnityEngine;
 namespace MegaTanks
 {
     public enum CardRarity { Normal, Rare, Epic, Legendary }
-    public enum CardEffect { CannonDamage, MachineGunDamage, MaxHull, Resupply, Repair, Scraps }
+    public enum CardEffect { CannonDamage, MachineGunDamage, MaxHull, Resupply, Repair, Scraps, WeaponBehavior }
+    public enum CardBehavior { Ricochet, Overpenetration, Explosive, Tracer, Heat, Incendiary, Cluster, Napalm, Swarm, SmartWarhead }
 
     [Serializable]
     public sealed class CardDefinition
@@ -17,7 +18,10 @@ namespace MegaTanks
         [Min(0)] public int price;
         public Sprite art;
         public int scraps;
-        public string EffectText => effect == CardEffect.Scraps ? "+" + scraps.ToString("N0") + " scraps"
+        public CardBehavior behavior;
+        public WeaponDefinition[] compatibleWeapons;
+        public bool Eligible => effect != CardEffect.WeaponBehavior || (BattleGame.Instance != null && BattleGame.Instance.CanOfferBehavior(this));
+        public string EffectText => effect == CardEffect.WeaponBehavior ? description : effect == CardEffect.Scraps ? "+" + scraps.ToString("N0") + " scraps"
             : effect == CardEffect.Resupply ? "Restore " + Percent + " of all ammo reserves"
             : effect == CardEffect.Repair ? "Restore " + Percent + " of maximum HP"
             : effect == CardEffect.MaxHull ? "+" + Percent + " maximum tank HP"
@@ -50,6 +54,8 @@ namespace MegaTanks
                 {
                     if (card == null || string.IsNullOrEmpty(card.id) || card.price < 0 || card.fraction < 0)
                         throw new InvalidOperationException("Invalid card definition.");
+                    if (card.effect == CardEffect.WeaponBehavior && (card.rarity != CardRarity.Legendary || card.compatibleWeapons == null || card.compatibleWeapons.Length == 0 || Array.Exists(card.compatibleWeapons, w => w == null)))
+                        throw new InvalidOperationException("Behavior cards require legendary rarity and compatible weapons: " + card.id);
                     if (card.rarity == rarity) { count++; if (!ids.Add(card.id)) throw new InvalidOperationException("Duplicate card ID: " + card.id); }
                 }
                 if (count == 0) throw new InvalidOperationException("Card pool is empty: " + rarity);
@@ -60,7 +66,7 @@ namespace MegaTanks
         {
             var rarity = RollRarity(UnityEngine.Random.value);
             var pool = new List<CardDefinition>();
-            foreach (var card in cards) if (card.rarity == rarity) pool.Add(card);
+            foreach (var card in cards) if (card.rarity == rarity && card.Eligible) pool.Add(card);
             if (pool.Count == 0) throw new InvalidOperationException("No cards for rarity " + rarity);
             return pool[UnityEngine.Random.Range(0, pool.Count)];
         }
@@ -70,12 +76,12 @@ namespace MegaTanks
             Validate();
             var excluded = new HashSet<string>(excludedIds);
             int available = 0;
-            foreach (var card in cards) if (!excluded.Contains(card.id)) available++;
+            foreach (var card in cards) if (!excluded.Contains(card.id) && card.Eligible) available++;
             if (count < 0 || count > available)
                 throw new ArgumentOutOfRangeException(nameof(count), "Not enough distinct cards for this offer.");
             var pools = new List<CardDefinition>[4];
             for (int i = 0; i < pools.Length; i++) pools[i] = new List<CardDefinition>();
-            foreach (var card in cards) if (!excluded.Contains(card.id)) pools[(int)card.rarity].Add(card);
+            foreach (var card in cards) if (!excluded.Contains(card.id) && card.Eligible) pools[(int)card.rarity].Add(card);
             var result = new CardDefinition[count];
             float[] weights = { .50f, .30f, .15f, .05f };
             for (int slot = 0; slot < count; slot++)

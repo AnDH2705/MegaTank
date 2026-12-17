@@ -45,6 +45,7 @@ namespace MegaTanks.Editor
             var catalog = AssetDatabase.LoadAssetAtPath<CardCatalog>(CatalogPath);
             if (catalog == null) { catalog = ScriptableObject.CreateInstance<CardCatalog>(); AssetDatabase.CreateAsset(catalog, CatalogPath); }
             catalog.sourceUrl = snapshot.sourceUrl;
+            var behaviorCards = catalog.cards == null ? new CardDefinition[0] : catalog.cards.Where(c => c.effect == CardEffect.WeaponBehavior).ToArray();
             catalog.cards = snapshot.cards.Select(card => new CardDefinition
             {
                 id = card.id, title = card.name.Replace("Cannon damage", "Main gun damage").Replace("MG damage", "Anti Air damage"),
@@ -52,7 +53,7 @@ namespace MegaTanks.Editor
                 rarity = (CardRarity)Enum.Parse(typeof(CardRarity), card.rarity),
                 effect = ParseEffect(card.name), fraction = float.Parse(card.value.TrimEnd('%'), CultureInfo.InvariantCulture) / 100,
                 price = card.shopValue, art = sprites["Card_" + card.id.PadLeft(2, '0')]
-            }).ToArray();
+            }).Concat(behaviorCards).ToArray();
             catalog.Validate();
             EditorUtility.SetDirty(catalog);
             var scene = EditorSceneManager.OpenScene(MegaTanksSetup.ScenePath);

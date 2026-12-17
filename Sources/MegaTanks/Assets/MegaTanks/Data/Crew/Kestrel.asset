@@ -18,6 +18,11 @@ MonoBehaviour:
   rarity: 2
   role: 2
   skillFamily: 8
+  abilityName: Sky Hunter
+  abilityIcon: {fileID: -8684025809493141683, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 9
+  abilityDescription: Anti Air salvo gains 30 accuracy and 80% damage when aimed
+    at aircraft.
   requiresRescue: 1
   specialty: Sub gunner
   description: Tracks flying targets right to the edge of weapon range.

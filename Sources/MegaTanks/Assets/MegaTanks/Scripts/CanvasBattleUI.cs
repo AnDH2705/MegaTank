@@ -77,10 +77,12 @@ namespace MegaTanks
             if(counter.Displayed!=state)
             {
                 counter.Displayed=state;
-                counter.Value.text=!open ? "-" : hudPresentation!=null ? amount.ToString() : $"{amount} / {capacity}";
+                counter.Value.text=!open ? "-" : $"{amount} / {capacity}";
                 if(hudPresentation!=null)counter.Value.color=!open||amount<=0 ? new Color(.6f,.62f,.64f)
                     : capacity>0&&amount/(float)capacity<=.2f ? CombatHudPresentation.Gold : Color.white;
-                if(hudPresentation==null)counter.Bar.fillAmount=manned&&capacity>0 ? Mathf.Clamp01((float)amount/capacity) : 0;
+                counter.Bar.fillAmount=open&&capacity>0 ? Mathf.Clamp01((float)amount/capacity) : 0;
+                counter.Bar.color=!open ? Color.gray : amount<=0 ? layout.criticalHull
+                    : capacity>0&&amount/(float)capacity<=.2f ? layout.hurtHull : layout.healthyHull;
             }
             if(manned)UpdateAmmoWarning(counter,amount,capacity);
             else
@@ -183,7 +185,18 @@ namespace MegaTanks
             v.Get<Image>(key).color=CardRewardSystem.RarityColor(card.rarity);
             var image=v.Get<Image>(key+"/Artwork");image.sprite=card.art;image.gameObject.SetActive(card.art!=null);
             Text(v,key+"/Title",card.title);Text(v,key+"/Effect",action=="PURCHASED"||action=="CLAIMED"?card.EffectText+"\nAPPLIED":CardPreview(card));Text(v,key+"/Action/Label",action);
-            Click(v,key+"/Action",click);v.Get<Button>(key+"/Action").interactable=enabled;
+            Click(v,key+"/Action",()=>
+            {
+                var origin=v.Get<RectTransform>(key+"/Artwork");
+                Vector3 from=origin.TransformPoint(origin.rect.center);
+                int before=game.Rewards.Scraps;
+                click();
+                int received=game.Rewards.Scraps-before+(action.StartsWith("BUY /")?card.price:0);
+                if(card.effect==CardEffect.Scraps && received>0 && hudPresentation!=null)
+                    ScrapCollectionEffect.Show(game,transform,from,
+                        hudPresentation.transform.Find("Battle resources/Scraps icon").GetComponent<RectTransform>(),
+                        hudPresentation.partsIcon);
+            });v.Get<Button>(key+"/Action").interactable=enabled;
         }
         void DrawService()
         {

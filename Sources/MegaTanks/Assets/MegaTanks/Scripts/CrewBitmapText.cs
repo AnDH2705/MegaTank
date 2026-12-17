@@ -15,6 +15,7 @@ namespace MegaTanks
         public TextAsset metrics;
         public float fontSize = 16;
         public bool centered;
+        public bool centerInkBounds;
         public bool upgradeOnNewLine;
         [SerializeField, TextArea] string value = "";
         string upgradeValue = "";
@@ -55,6 +56,24 @@ namespace MegaTanks
                         vh.AddTriangle(i,i+1,i+2);vh.AddTriangle(i,i+2,i+3);
                     }
                     x += g.advance*scale;
+                }
+            }
+            // Optional visual centering for framed titles/buttons, including italic glyph bearings.
+            if (centerInkBounds && vh.currentVertCount > 0)
+            {
+                var min = new Vector2(float.PositiveInfinity, float.PositiveInfinity);
+                var max = new Vector2(float.NegativeInfinity, float.NegativeInfinity);
+                var vertex = new UIVertex();
+                for (int i = 0; i < vh.currentVertCount; i++)
+                {
+                    vh.PopulateUIVertex(ref vertex, i);
+                    min = Vector2.Min(min, vertex.position); max = Vector2.Max(max, vertex.position);
+                }
+                Vector2 offset = rect.center - (min + max) * .5f;
+                if (!centered) offset.x = 0;
+                for (int i = 0; i < vh.currentVertCount; i++)
+                {
+                    vh.PopulateUIVertex(ref vertex, i); vertex.position += (Vector3)offset; vh.SetUIVertex(vertex, i);
                 }
             }
         }

@@ -18,6 +18,11 @@ MonoBehaviour:
   rarity: 1
   role: 3
   skillFamily: 4
+  abilityName: Salvage Shot
+  abilityIcon: {fileID: 4447574900239702511, guid: 48c0686c4a253e547acbe16349a0001e, type: 3}
+  abilityCooldown: 12
+  abilityDescription: Special salvo gains 25 accuracy and 40% damage. Recover one
+    spent round.
   requiresRescue: 1
   specialty: Weapon specialist
   description: Makes every special round count when supplies run low.

@@ -19,6 +19,11 @@ namespace MegaTanks
         float projectileSpeed => stats.projectileSpeed;
         float projectileGravity => stats.gravity;
         public float MaxRange => range;
+        [SerializeField, Min(0), Tooltip("Minimum forward distance from the mount for the player's Main Gun and Anti Air. Close targets are left to the commando.")]
+        float minimumForwardRange = 2.5f;
+        public float MinimumRange => BattleGame.Instance != null &&
+            (this == BattleGame.Instance.MainGun || this == BattleGame.Instance.MachineGun)
+            ? minimumForwardRange : 0;
         public float ProjectileGravity => projectileGravity;
         [SerializeField] GunArtwork artwork;
         public GunArtwork Artwork => artwork;
@@ -86,7 +91,7 @@ namespace MegaTanks
         public void ResetWeapon()
         {
             cooldown = 0; shotsRemaining = 0; freeShotsRemaining = 0; ResetBattleSkills(); ShotsFired = 0; Target = null;
-            aimDelay=0;
+            aimDelay=0; heatShots=0; lastHeatShot=float.NegativeInfinity;
             Ammo = ReserveCapacity;
             stats.damageBonus = initialDamageBonus;
             if (artwork != null) artwork.ResetVisual();
@@ -129,7 +134,7 @@ namespace MegaTanks
             if (game.Running) cooldown = Mathf.Max(0, cooldown - Time.deltaTime);
             var previousTarget=Target;
             float flyerRange=TankSkillSource?game.FlyerRangeMultiplier(SkillRole):1f;
-            Target = game.FindTarget(transform.position, preferredTarget, range, stats.RequiresPreferredTarget,flyerRange);
+            Target = game.FindTarget(transform.position, preferredTarget, range, stats.RequiresPreferredTarget,flyerRange,MinimumRange);
             if (stats.fireMode == GunFireMode.Tesla && Target != teslaTarget) ResetTeslaCharge();
             if (Target == null)
             {
@@ -167,6 +172,8 @@ namespace MegaTanks
             FireProjectile(!free,leading,ammoBefore,ammoSpent,Target.Kind==EnemyKind.Flyer?range*flyerRange:range);
             if (Definition != null && Definition.skillFamily == WeaponSkillFamily.Cannon && SkillTier >= 3 && Random.value < .25f)
                 FireProjectile(false,false,ammoBefore,false,range); // One immediate free shot, without another bonus roll.
+            if (TankSkillSource && shotsRemaining + freeShotsRemaining == 0)
+                ShortenCurrentReload(BattleGame.Instance.AbilityReloadCut(SkillRole,BattleSalvosFired));
             artwork.Fire(stats.heavyProjectile);
             ShotFired?.Invoke(Time.time);
         }
@@ -188,18 +195,27 @@ namespace MegaTanks
             return true;
         }
 
-        void FireProjectile(bool normal,bool leading,int ammoBefore,bool ammoSpent,float shotRange)
+        float lastHeatShot; int heatShots;
+        void FireProjectile(bool normal,bool leading,int ammoBefore,bool ammoSpent,float shotRange, bool swarmCopy = false)
         {
-            ShotsFired++; BattleBulletsFired++;
+            if (!swarmCopy) { ShotsFired++; BattleBulletsFired++; }
             if(normal)NormalBulletsFired++;
             if (stats.fireMode == GunFireMode.Tesla) { FireTesla(normal, leading); return; }
             bool tracer = Definition != null && Definition.skillFamily == WeaponSkillFamily.MachineGun && SkillTier >= 2 && BattleBulletsFired % 5 == 0;
             Vector2 direction = stats.homingMissile ? Vector2.up : artwork.FireDirection;
             Vector2 origin = (Vector2)artwork.Muzzle.position + direction * .04f;
+            if (swarmCopy) origin += Vector2.right * Random.Range(-.2f,.2f);
             var shell = Projectile2D.Spawn(displayName + (tracer ? " tracer" : " shell"));
             if (stats.homingMissile) shell.InitializeMissile(origin, direction, stats, Target);
             else shell.Initialize(origin, direction, projectileSpeed, stats.damage, tracer ? Color.yellow : shotColor, stats.heavyProjectile, shotRange, projectileGravity,
                 ProjectileTeam.Player, stats.projectileSprite, stats.projectileWidth, false, stats);
+            if (TankSkillSource)
+            {
+                var game = BattleGame.Instance; shell.ConfigureBehaviorCards(Definition);
+                if (game.HasBehavior(Definition, CardBehavior.Heat)) { heatShots = Time.time-lastHeatShot > 2 ? 1 : Mathf.Min(10, heatShots+1); lastHeatShot=Time.time; shell.ScaleCardDamage(1 + heatShots*.05f); }
+                if (!swarmCopy && game.HasBehavior(Definition, CardBehavior.Swarm)) { FireProjectile(false,false,ammoBefore,false,shotRange,true); FireProjectile(false,false,ammoBefore,false,shotRange,true); shell.ScaleCardDamage(.5f); }
+                if (swarmCopy) shell.ScaleCardDamage(.5f);
+            }
             if(shotRange>range)shell.LimitGroundHitRange(range);
             if (stats.fireMode == GunFireMode.Flak88) shell.ConfigureFlak88(stats);
             shell.ConfigureWeaponSkills(Definition != null ? Definition.skillFamily : WeaponSkillFamily.None, SkillTier, tracer);
@@ -213,7 +229,7 @@ namespace MegaTanks
                         if(!Ballistics2D.TryIntercept(origin,other.transform.position,other.Velocity,projectileSpeed,projectileGravity,out var launch))continue;
                         var side=Projectile2D.Spawn("Ember side round");
                         side.Initialize(origin,launch,projectileSpeed,stats.damage*.5f,Color.cyan,false,range,projectileGravity,ProjectileTeam.Player,stats.projectileSprite,stats.projectileWidth,false,stats);
-                        side.ConfigureTankShot(new TankShotContext{role=SkillRole,salvo=BattleSalvosFired,damageMultiplier=context.damageMultiplier});
+                        side.ConfigureTankShot(new TankShotContext{role=SkillRole,salvo=BattleSalvosFired,abilitySource=context.abilitySource,damageMultiplier=context.damageMultiplier});
                     }
                 }
                 if(normal&&leading&&SkillRole==CrewRole.WeaponSpecialist&&game.LegacyCrewTier(SkillRole)>=3&&BattleSalvosFired%3==0)
@@ -223,7 +239,7 @@ namespace MegaTanks
                         if(game.LegacyCrewTier(CrewRole.WeaponSpecialist)<3)return;
                          var echo=Projectile2D.Spawn("Mochi missile echo");
                         echo.InitializeMissile(origin,direction,copy,target);
-                        echo.ConfigureTankShot(new TankShotContext{role=CrewRole.WeaponSpecialist,salvo=context.salvo,damageMultiplier=context.damageMultiplier*.5f});
+                        echo.ConfigureTankShot(new TankShotContext{role=CrewRole.WeaponSpecialist,salvo=context.salvo,abilitySource=context.abilitySource,damageMultiplier=context.damageMultiplier*.5f});
                     });
                 }
             }

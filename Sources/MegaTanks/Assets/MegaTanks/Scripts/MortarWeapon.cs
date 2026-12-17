@@ -162,6 +162,7 @@ namespace MegaTanks
             var shell = Projectile2D.Spawn("Mortar shell");
             shell.InitializeMortar(origin, launch, stats.damage, gravity, stats.fullDamageRadius, stats.halfDamageRadius, stats.shellWidth, projectileSprite, stats);
             shell.ConfigureWeaponSkills(Definition.skillFamily,SkillTier);
+            shell.ConfigureBehaviorCards(Definition);
             var context=game.TankShot(CrewRole.WeaponSpecialist,BattleSalvosFired,true,true,target,origin,ammoBefore,ReserveCapacity,ammoSpent);shell.ConfigureTankShot(context);
             if(game.LegacyCrewTier(CrewRole.WeaponSpecialist)>=3&&BattleSalvosFired%3==0)
             {
@@ -170,7 +171,7 @@ namespace MegaTanks
                     if(game.LegacyCrewTier(CrewRole.WeaponSpecialist)<3)return;
                     var echo=Projectile2D.Spawn("Mochi mortar echo");
                     echo.InitializeMortar(origin,launch,copy.damage,gravity,copy.fullDamageRadius,copy.halfDamageRadius,copy.shellWidth,sprite,copy);
-                    echo.ConfigureTankShot(new TankShotContext{role=CrewRole.WeaponSpecialist,salvo=context.salvo,damageMultiplier=context.damageMultiplier*.5f});
+                    echo.ConfigureTankShot(new TankShotContext{role=CrewRole.WeaponSpecialist,salvo=context.salvo,abilitySource=context.abilitySource,damageMultiplier=context.damageMultiplier*.5f});
                 });
             }
             artwork.Fire();
