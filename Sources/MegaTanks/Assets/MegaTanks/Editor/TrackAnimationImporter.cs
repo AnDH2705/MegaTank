@@ -13,8 +13,28 @@ namespace MegaTanks.Editor
         public const string DataPath = "Assets/MegaTanks/Data/Tracks/TankTracks.asset";
         const string ArtRoot = "Assets/MegaTanks/Art/Tracks/";
         const float Ppu = 180;
-        // Match the grey backing at both ends, retaining the accepted vertical wheel fit.
-        public static readonly Vector2 TrackFitScale = new Vector2(1.03f, .89f);
+        // Keep the inner rim overlapping the wheel backing throughout the rolling loop.
+        public static readonly Vector2 TrackFitScale = new Vector2(.98f, .89f);
+        [MenuItem("MegaTanks/Refit Tank Tracks")]
+        public static void Refit()
+        {
+            var tank = PrefabUtility.LoadPrefabContents(TankArtImporter.PrefabPath);
+            try
+            {
+                Fit(tank.GetComponent<TankArtwork>().Tracks.Animation.transform);
+                PrefabUtility.SaveAsPrefabAsset(tank, TankArtImporter.PrefabPath);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(tank); }
+        }
+
+        static void Fit(Transform visual)
+        {
+            var belt = visual.parent.GetComponent<SpriteRenderer>();
+            var source = TrackSpineReader.Read(ArtRoot + "ChainTrackSource.bytes");
+            var region = source.attachments.Single(a => a.path == "02_track_belt");
+            visual.localScale = new Vector3(TrackFitScale.x, TrackFitScale.y, 1);
+            visual.localPosition = (Vector2)belt.sprite.bounds.center - Vector2.Scale(new Vector2(region.x, region.y) / Ppu, TrackFitScale);
+        }
         [MenuItem("MegaTanks/Import Track Animation")]
         public static void Import()
         {
@@ -136,10 +156,7 @@ namespace MegaTanks.Editor
             old = belt.transform.Find("Spine tracks"); if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
             var visual = SkeletonAnimation.NewSkeletonAnimationGameObject(data.skeletonData);
             visual.name = "Spine tracks"; visual.transform.SetParent(belt.transform, false);
-            var source = TrackSpineReader.Read(ArtRoot + "ChainTrackSource.bytes");
-            var region = source.attachments.Single(a => a.path == "02_track_belt");
-            visual.transform.localScale = new Vector3(TrackFitScale.x, TrackFitScale.y, 1);
-            visual.transform.localPosition = (Vector2)data.belt.bounds.center - Vector2.Scale(new Vector2(region.x, region.y) / Ppu, TrackFitScale);
+            Fit(visual.transform);
             visual.GetComponent<MeshRenderer>().sortingOrder = belt.sortingOrder;
             var animator = visual.gameObject.AddComponent<TankTrackAnimator>(); animator.Configure(data, visual);
             tank.GetComponent<TankArtwork>().BindTracks(animator);
