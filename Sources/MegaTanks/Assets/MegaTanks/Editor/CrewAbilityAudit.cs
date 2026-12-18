@@ -279,6 +279,13 @@ namespace MegaTanks.Editor
                 RankSkillCue.Show("Wave cleanup",g.TankAimPoint,Color.white,1,10);
                 var enemies=(List<EnemyEntity>)typeof(BattleGame).GetField("enemies",Private).GetValue(g);
                 foreach(var enemy in enemies.ToArray())g.RemoveEnemy(enemy,true);
+                Require(g.Stage.Mode==StageMode.Combat && GameObject.Find("Wave cleanup")!=null,"Wave ended immediately");
+                g.SetPaused(true);g.Stage.TickWaveEnd(1);g.SetPaused(false);
+                Require(g.Stage.Mode==StageMode.Combat,"Pause must freeze wave end");
+                g.Stage.TickWaveEnd(.20f);
+                g.Stage.OnWaveCleared();
+                Require(g.Stage.Mode==StageMode.Combat && GameObject.Find("Wave cleanup")!=null,"Wave ended before quarter second");
+                g.Stage.TickWaveEnd(.05f);
                 Require(g.Stage.Mode!=StageMode.Combat,"Wave did not end");
                 Require(UnityEngine.Object.FindObjectOfType<CrewAbilityEffect>()==null && UnityEngine.Object.FindObjectOfType<RankSkillCue>()==null,"Wave effects survived");
                 RankSkillCue.Show("Late effect",g.TankAimPoint,Color.white,1,10);

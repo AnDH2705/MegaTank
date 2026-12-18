@@ -15,6 +15,7 @@ namespace MegaTanks
 
         const int BattlesPerShop = 5;
         float waveBreak, eventRemaining;
+        float waveEndRemaining = -1;
         System.Random eventRandom;
         StageEvent campEvent;
         CrewDefinition rescueMember;
@@ -47,9 +48,10 @@ namespace MegaTanks
             game = battle; definition = data; catalog = cards;
 
         }
-        public void EndRun() { game.StageRewards?.EndRun(); game.HideCamp(); Mode = StageMode.Inactive; Current = null; }
+        public void EndRun() { waveEndRemaining = -1; game.StageRewards?.EndRun(); game.HideCamp(); Mode = StageMode.Inactive; Current = null; }
         public void BeginRun()
         {
+            waveEndRemaining = -1;
             rescueFinalBattleRound = -1;
             game.StageRewards.BeginRun(definition);
             game.HideCamp();
@@ -141,6 +143,23 @@ namespace MegaTanks
         public void OnWaveCleared()
         {
             if (Mode != StageMode.Combat || Current == null || !game.Deployed || game.Hull <= 0 || game.EnemyCount > 0) return;
+            if (waveEndRemaining < 0) waveEndRemaining = .25f;
+        }
+
+        public void TickWaveEnd(float delta)
+        {
+            if (waveEndRemaining < 0) return;
+            if (Mode != StageMode.Combat || !game.Deployed || game.Hull <= 0 || game.EnemyCount > 0)
+            { waveEndRemaining = -1; return; }
+            if (!game.Running) return;
+            waveEndRemaining -= delta;
+            if (waveEndRemaining > .00001f) return;
+            waveEndRemaining = -1;
+            CompleteWave();
+        }
+
+        void CompleteWave()
+        {
             if(EncounterWave>=EncounterWaves)game.RepairAfterCompletedRound();
             game.ClearWaveEffects();
             if (EncounterWave < EncounterWaves)
@@ -329,6 +348,7 @@ namespace MegaTanks
         }
         void Update()
         {
+            TickWaveEnd(Time.deltaTime);
             if (Mode != StageMode.WaveBreak || game.Paused || game.Hull <= 0) return;
             waveBreak -= Time.deltaTime;
             if (waveBreak > 0) return;

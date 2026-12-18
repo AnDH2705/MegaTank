@@ -100,6 +100,7 @@ namespace MegaTanks.Editor
                 targets = UnityEngine.Object.FindObjectsOfType<EnemyEntity>().Where(enemy => enemy.Alive).ToArray();
                 foreach (var enemy in targets) enemy.Damage(enemy.Health);
             } while (game.EnemyCount > 0 && targets.Length > 0);
+            game.Stage.TickWaveEnd(.25f);
             if (resolveCamp) OpenCampRewards(game);
         }
 
