@@ -59,7 +59,7 @@ namespace MegaTanks
                 stage => stage != null && stage.stageNumber == savedStage));
             var gachaPrefab=Resources.Load<GachaScreen>("GachaScreen");
             if(gachaPrefab!=null){ui.gachaScreen=Instantiate(gachaPrefab,ui.root);ui.gachaScreen.Bind(battle,ui.View(UIScreen.Home).transform);}
-            ui.FitSafeArea();ui.RefreshStage();ui.Refresh();
+            ui.FitSafeArea();ui.RefreshStage();ui.Refresh();ui.RefreshHomeGuides();
             ButtonSurfaceEffect.DisabledMaterial=ui.layout.View(UIScreen.Crew).GetComponent<CrewHtmlScreen>()?.lockedMaterial;
             if(ui.GetComponent<CanvasButtonFeedback>()==null)ui.gameObject.AddComponent<CanvasButtonFeedback>();
             return ui;
@@ -127,10 +127,12 @@ namespace MegaTanks
             Text(home, "Stage Swipe Area/Stage Count", $"ROUND 1/{rounds}");
         }
 
-        public void Play(){ClosePopup();if(game.Frontend?.stages?.Length>0)game.SelectStage(game.Frontend.stages[stageIndex]);game.StartBattle();screenState=null;Refresh();UpdateHud();}
+        public void Play(){if(HomeTutorialRequired)return;ClosePopup();if(game.Frontend?.stages?.Length>0)game.SelectStage(game.Frontend.stages[stageIndex]);game.StartBattle();screenState=null;Refresh();UpdateHud();}
         public void OpenEquipment(){activeSlot=null;filter=null;selected=null;OpenPopup("Equipment");}
         public void OpenPopup(string value)
         {
+            if((value=="Equipment"||value=="Crew")&&!GarageAndCrewUnlocked)return;
+            if(value=="Tech"&&!TechUnlocked)return;
             ClosePopup();popup=value;
             UIScreen screen=value=="Equipment"?UIScreen.Equipment:value=="Settings"?UIScreen.Settings:value=="Crew"?UIScreen.Crew:UIScreen.Tech;
             var v=View(screen);v.gameObject.SetActive(true);

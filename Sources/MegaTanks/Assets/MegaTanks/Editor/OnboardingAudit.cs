@@ -109,6 +109,12 @@ namespace MegaTanks.Editor
 
                 if (game.OnboardingDialogueOpen)
                 {
+                    if (game.AwaitingTutorialSkill)
+                    {
+                        var skillHud=game.UI.GetComponentInChildren<CombatHudPresentation>(true);skillHud.Refresh(game);
+                        skillHud.transform.Find("Crew abilities/Gunner").GetComponent<Button>().onClick.Invoke();
+                        return;
+                    }
                     if (game.DialogueSpeaker.role == CrewRole.Gunner) milo = true;
                     ItemProgressionAudit.Capture(game, "Onboarding-" + game.DialogueSpeaker.displayName);
                     if (game.DialogueSpeaker.role == CrewRole.Driver) pip = true;
@@ -239,16 +245,8 @@ namespace MegaTanks.Editor
             Require(game.Equipment.GetEquipped(EquipmentType.MachineGun) == null
                 && game.Equipment.GetEquipped(EquipmentType.Mortar) == null, "Locked default weapons are hidden from garage assignments.");
             game.UI.OpenEquipment();
-            var screen = game.UI.GetComponent<UICanvasLayout>().View(UIScreen.Equipment).GetComponent<EquipmentHtmlScreen>();
-            if (screen != null)
-            {
-                screen.SelectPart(0);
-                Require(!screen.EquipButton.interactable && !screen.UpgradeButton.interactable && !screen.StarButton.interactable,
-                    "Locked equipment actions are disabled in the live inventory.");
-                typeof(CanvasGameUI).GetMethod("ResetFrontendMotion", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                    .Invoke(game.UI, null);
-                ItemProgressionAudit.Capture(game, "Equipment-LockedMG");
-            }
+            Require(game.UI.Popup == "" && !game.UI.GarageAndCrewUnlocked,
+                "The Garage stays unavailable before its Stage 4 introduction.");
             game.UI.ClosePopup();
             var gatling = game.Frontend.inventory.OfType<GunDefinition>().Single(item => item.name == "GatlingGun");
             Require(game.Unlocks.TryUnlock(gatling) && game.Unlocks.IsUnlocked(gatling)
@@ -384,8 +382,28 @@ namespace MegaTanks.Editor
                 var button = game.UI.GetComponentInChildren<CombatHudPresentation>(true).transform
                     .Find("Crew dialogue/Continue").GetComponent<Button>();
                 if (!button.gameObject.activeInHierarchy) return;
+                if (game.DialogueSpeaker.role == CrewRole.Commando)
+                {
+                    var flags=System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                    var prisoner=(SpriteRenderer)typeof(BattleGame).GetField("cagePrisoner",flags).GetValue(game);
+                    var released=typeof(BattleGame).GetField("cageReleased",flags);
+                    var advance=typeof(StageProgression).GetMethod("Advance",flags);
+                    Require(prisoner.gameObject.activeInHierarchy && !(bool)released.GetValue(game)
+                        && CrewAt(game,CrewRole.Commando)==null,"Olive stays captive while introducing herself.");
+                    advance.Invoke(game.Stage,new object[]{5f});
+                    Require(prisoner.gameObject.activeInHierarchy && !(bool)released.GetValue(game),
+                        "The cage cannot open while Olive's message is displayed.");
+                }
                 ItemProgressionAudit.Capture(game, "Onboarding-Stage" + introduction + "-" + game.DialogueSpeaker.displayName);
                 button.onClick.Invoke();
+                if (olive && game.Stage.Mode==StageMode.ResolvingEvent && game.Stage.CampType==TentType.RescueCrew)
+                {
+                    var flags=System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                    typeof(StageProgression).GetMethod("Advance",flags).Invoke(game.Stage,new object[]{.01f});
+                    Require((bool)typeof(BattleGame).GetField("cageReleased",flags).GetValue(game),
+                        "Olive leaves the cage after Continue.");
+                    Debug.Log("OLIVE_CAGE_DIALOGUE_ORDER_PASS");
+                }
             }
             if (game.Stage.Mode != StageMode.Victory) return;
             var victory = game.UI.GetComponent<UICanvasLayout>().View(UIScreen.Victory);
@@ -486,7 +504,12 @@ namespace MegaTanks.Editor
                 bool rescueSeen = false;
                 for (int step = 0; step < 128 && game.Stage.Mode != StageMode.Victory; step++)
                 {
-                    if (game.OnboardingDialogueOpen) game.DismissOnboardingDialogue();
+                    if (game.AwaitingTutorialSkill)
+                    {
+                        var skillHud=game.UI.GetComponentInChildren<CombatHudPresentation>(true);skillHud.Refresh(game);
+                        skillHud.transform.Find("Crew abilities/Gunner").GetComponent<Button>().onClick.Invoke();
+                    }
+                    else if (game.OnboardingDialogueOpen) game.DismissOnboardingDialogue();
                     else if (game.UpgradeRevealOpen)
                     {
                         if (game.UpgradeStep == UpgradeRevealStep.Offer) game.ContinueUpgradeReveal();

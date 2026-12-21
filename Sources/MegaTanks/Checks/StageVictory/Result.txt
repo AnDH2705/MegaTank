@@ -1,0 +1,22 @@
+PASS - Unity 2022.3.62f3
+
+StageRewardsAudit:
+- Existing reward model checks passed, including deferred payouts, duplicate callback safety, replays, persistence, XP thresholds and large XP totals.
+- First-clear and replay screens show exact receipt totals after the count-up animation.
+- First-clear ribbon is omitted on replays.
+- XP returns to 0 / 125 after reaching account level 2, with an empty progress bar.
+- Actual pointer clicks reach Play Again and Continue.
+- Continue returns Home; credited wallet balances persist and update Home counters.
+- Defeat and abandoned runs grant no stage completion rewards.
+- No runtime errors.
+
+OnboardingAudit:
+- Machine gun, mortar and frontline introductions passed.
+- Tutorial victories retain Home-only continuation and hidden replay restrictions.
+- Crew ownership, slot unlocks, pending reveals, subsequent stage selection and dedicated mission replays passed.
+
+Visual review:
+- Inspected first-clear capture: centered illustrated crest, three aligned reward cards, clear bonus breakdowns, accurate XP bar, centered captions and steel/gold action buttons.
+- Inspected introduction capture: centered Continue action and crew recruitment notice remain visible.
+
+Logs: Checks/victory-redesign.log and Checks/victory-onboarding.log

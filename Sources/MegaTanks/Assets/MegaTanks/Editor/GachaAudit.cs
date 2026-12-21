@@ -135,7 +135,9 @@ namespace MegaTanks.Editor
                 oldOptions=EditorSettings.enterPlayModeOptionsEnabled;options=EditorSettings.enterPlayModeOptions;
                 ModelChecks();Reset();
                 new PlayerWallet().TryAdd(CurrencyType.Gems,10000);
-                PlayerPrefs.SetString(StageCompletionRewards.DefaultSaveKey,"{\"version\":2,\"totalAccountExperience\":13050}");PlayerPrefs.Save();
+                PlayerPrefs.SetString(StageCompletionRewards.DefaultSaveKey,"{\"version\":2,\"totalAccountExperience\":13050,\"clearedStages\":[1,2,3,4,5,6]}");
+                PlayerPrefs.SetString(CanvasGameUI.GarageTutorialSaveKey,"{\"step\":4}");
+                PlayerPrefs.SetString(CanvasGameUI.HomeFeatureSaveKey,"{\"techUnlocked\":true,\"suppliesUnlocked\":true,\"tech\":4,\"supply\":7}");PlayerPrefs.Save();
                 EditorSceneManager.OpenScene("Assets/MegaTanks/Scenes/MainBattle.unity");
                 oldOptions=EditorSettings.enterPlayModeOptionsEnabled;options=EditorSettings.enterPlayModeOptions;
                 EditorSettings.enterPlayModeOptionsEnabled=true;EditorSettings.enterPlayModeOptions=EnterPlayModeOptions.DisableDomainReload;

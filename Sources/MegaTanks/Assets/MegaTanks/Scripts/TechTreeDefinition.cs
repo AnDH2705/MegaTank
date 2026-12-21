@@ -12,14 +12,14 @@ namespace MegaTanks
         [Tooltip("Permanent save identity. Preserve existing IDs when rearranging the tree.")]
         public string id;
         [Min(1)] public int requiredLevel = 1;
-        [Tooltip("-1 uses 100 x required level. Positive values override the price.")]
+        [Tooltip("-1 uses 250 x (required level - 1). Nonnegative values override the price.")]
         public int partsCost = -1;
         public TechStat stat;
         [Min(0)] public float amount = 1;
         public bool milestone;
         public int Cost => partsCost == -1
-            ? (requiredLevel > 0 && requiredLevel <= int.MaxValue / 100 ? requiredLevel * 100 : -1)
-            : partsCost > 0 ? partsCost : -1;
+            ? (requiredLevel > 0 && requiredLevel - 1 <= int.MaxValue / 250 ? (requiredLevel - 1) * 250 : -1)
+            : partsCost >= 0 ? partsCost : -1;
         public string StatName => stat == TechStat.HitPoints ? "HP" : stat == TechStat.Damage ? "DAMAGE" : stat.ToString().ToUpperInvariant();
         public string Reward => "+" + amount.ToString("0.##") + (stat == TechStat.HitPoints || stat == TechStat.Armor ? " " : "% ") + StatName;
     }
@@ -63,9 +63,9 @@ namespace MegaTanks
             var ids = new HashSet<string>();
             foreach (var node in nodes)
                 if (node == null || string.IsNullOrWhiteSpace(node.id) || !ids.Add(node.id)
-                    || node.requiredLevel < 1 || node.Cost <= 0 || !Enum.IsDefined(typeof(TechStat), node.stat)
+                    || node.requiredLevel < 1 || node.Cost < 0 || !Enum.IsDefined(typeof(TechStat), node.stat)
                     || float.IsNaN(node.amount) || float.IsInfinity(node.amount) || node.amount <= 0)
-                    throw new InvalidOperationException("Tech nodes need unique IDs, valid levels, positive costs and finite positive rewards.");
+                    throw new InvalidOperationException("Tech nodes need unique IDs, valid levels, nonnegative costs and finite positive rewards.");
         }
 
         public void SetTestDefaults(int count = 100)

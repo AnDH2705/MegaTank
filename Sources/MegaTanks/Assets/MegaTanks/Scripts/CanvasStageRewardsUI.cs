@@ -44,6 +44,8 @@ namespace MegaTanks
                 Text(view,group+"/PetFood/Amount","+"+amounts.petFood.ToString("N0"));
                 Text(view,group+"/Gems/Amount","+"+amounts.gems.ToString("N0"));
             }
+            view.GetComponent<StageVictoryPresentation>()?.Present(view, game,
+                View(UIScreen.Crew).GetComponent<CrewHtmlScreen>().nameLabel);
         }
     }
 }

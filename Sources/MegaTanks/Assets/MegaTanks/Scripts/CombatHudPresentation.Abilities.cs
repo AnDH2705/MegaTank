@@ -13,6 +13,7 @@ namespace MegaTanks
             public int seconds = -1;
             public bool charging;
             public float remaining;
+            public Outline tutorialOutline;
         }
 
         readonly AbilityTile[] abilityTiles = new AbilityTile[5];
@@ -40,11 +41,15 @@ namespace MegaTanks
                 tile.frame = Image(abilityStrip, role.ToString(), ShapeFactory.CircleSprite, Ink, 0, 0, 92, 92);
                 var root = tile.frame.transform;
                 tile.frame.raycastTarget = true;
+                tile.tutorialOutline = tile.frame.gameObject.AddComponent<Outline>();
+                tile.tutorialOutline.effectColor = Gold;
+                tile.tutorialOutline.effectDistance = new Vector2(4, -4);
+                tile.tutorialOutline.enabled = false;
                 var button = root.gameObject.AddComponent<Button>();
                 button.transition = Selectable.Transition.None;
                 button.onClick.AddListener(() =>
                 {
-                    if (!abilityGame.AutoCast && tile.charging && tile.remaining <= 0)
+                    if (tile.charging && tile.remaining <= 0)
                     {
                         inspectedAbility = null;
                         abilityGame.UseAbility(tile.member);
@@ -91,7 +96,8 @@ namespace MegaTanks
             autoCast.onValueChanged.AddListener(value =>
             {
                 abilityGame.SetAutoCast(value);
-                RefreshAutoCast(value);
+                autoCast.SetIsOnWithoutNotify(abilityGame.AutoCast);
+                RefreshAutoCast(abilityGame.AutoCast);
             });
             var panel = Image(abilityStrip, "Ability details", null, Ink, -270, -138, 540, 126);
             abilityInfo = Label(panel.transform, "Description", "", 14, 5, 512, 116, 22);
@@ -138,6 +144,7 @@ namespace MegaTanks
                 var member = game.IsWeaponSlotOpen(unit.Role) ? game.ActiveCrew(unit.Role) : null;
                 tile.frame.gameObject.SetActive(member != null);
                 tile.member = member;
+                tile.tutorialOutline.enabled = game.AwaitingTutorialSkill && unit.Role == CrewRole.Gunner;
                 if (member == null) continue;
                 inspectedVisible |= member == inspectedAbility;
                 visible++;
@@ -146,7 +153,7 @@ namespace MegaTanks
                 tile.charging = BattleGame.CanChargeAbility(unit);
                 if (tile.charging && tile.remaining > 0) earliest = Mathf.Min(earliest, tile.remaining);
             }
-            autoCast.gameObject.SetActive(visible > 0);
+            autoCast.gameObject.SetActive(visible > 0 && game.AutoCastAvailable);
             // Center just the equipped abilities. Auto Cast sits outside the row.
             float halfWidth = (visible * 100 - 8) * .5f;
             ((RectTransform)autoCast.transform).anchoredPosition = new Vector2(halfWidth + 18, -25);

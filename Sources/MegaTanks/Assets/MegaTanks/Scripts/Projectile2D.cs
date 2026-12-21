@@ -156,6 +156,7 @@ namespace MegaTanks
             }
             Attack=BattleGame.Instance.ApplyCrewShotStats(Attack.AsTankWeapon().Scaled(context.damageMultiplier),context);
             if(context.role==CrewRole.Gunner&&BattleGame.Instance.LegacyCrewTier(CrewRole.Gunner)>=1)Attack=Attack.Scaled(1.10f);
+            if(context.forcedMiss)Attack=Attack.AsMiss();
         }
         public void ConfigureCrewBurst(CommandoUnit owner,bool burst){crewBurstOwner=owner;crewBurst=burst;}
         internal void LimitGroundHitRange(float range) => groundHitRange = range;

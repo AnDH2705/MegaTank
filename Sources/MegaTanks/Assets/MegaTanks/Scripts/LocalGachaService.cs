@@ -16,6 +16,8 @@ namespace MegaTanks
     public sealed class LocalGachaService : IGachaService
     {
         public const string SaveKey = "MegaTanks.Gacha";
+        public const string TutorialSupplyKey = "MegaTanks.Supplies.FreeArmorClaimed";
+        public bool TutorialSupplyClaimed => PlayerPrefs.GetString(TutorialSupplyKey, "") == "1";
         [Serializable] sealed class Selection { public string gachaId, bannerId; }
         [Serializable] sealed class SaveData
         {
@@ -135,6 +137,30 @@ namespace MegaTanks
                 results = rolled.ToArray();
                 foreach (var result in results) Debug.Log("GACHA_ROLL player=local gacha=" + id + " " + JsonUtility.ToJson(result));
                 NotifyChanged(); return true;
+            }
+            finally { busy = false; }
+        }
+        public GachaResult TutorialArmorResult()
+        {
+            var armor = definitions.Values.OfType<ArmorDefinition>().Single(item => item.id == "armor.basic");
+            return new GachaResult { unitId = UnitId(armor), rarity = armor.rarity, unit = true };
+        }
+        public bool TryTutorialSupply(out GachaResult[] results)
+        {
+            results = Array.Empty<GachaResult>();
+            if (busy || !enabled() || TutorialSupplyClaimed) return false;
+            busy = true;
+            try
+            {
+                var reward = TutorialArmorResult();
+                LocalGachaTransaction.Commit(new[] {
+                    LocalGachaTransaction.Write(PlayerUnlocks.SaveKey, unlocks.SnapshotWithUnlocks(new[] { definitions[reward.unitId] })),
+                    LocalGachaTransaction.Write(TutorialSupplyKey, "1")
+                });
+                unlocks.ReloadAfterGacha();
+                results = new[] { reward };
+                NotifyChanged();
+                return true;
             }
             finally { busy = false; }
         }

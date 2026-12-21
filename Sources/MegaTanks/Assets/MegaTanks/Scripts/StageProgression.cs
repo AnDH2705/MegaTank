@@ -19,6 +19,7 @@ namespace MegaTanks
         System.Random eventRandom;
         StageEvent campEvent;
         CrewDefinition rescueMember;
+        bool rescueStartPending;
         int rescueFinalBattleRound = -1;
         internal CrewDefinition RescueMember => rescueMember;
         public string EventMessage { get; private set; }
@@ -48,11 +49,12 @@ namespace MegaTanks
             game = battle; definition = data; catalog = cards;
 
         }
-        public void EndRun() { waveEndRemaining = -1; game.StageRewards?.EndRun(); game.HideCamp(); Mode = StageMode.Inactive; Current = null; }
+        public void EndRun() { waveEndRemaining = -1; rescueStartPending = false; game.StageRewards?.EndRun(); game.HideCamp(); Mode = StageMode.Inactive; Current = null; }
         public void BeginRun()
         {
             waveEndRemaining = -1;
             rescueFinalBattleRound = -1;
+            rescueStartPending = false;
             game.StageRewards.BeginRun(definition);
             game.HideCamp();
             int seed = definition.randomizeSeed ? UnityEngine.Random.Range(0, int.MaxValue) : definition.seed;
@@ -249,9 +251,13 @@ namespace MegaTanks
                 case TentType.RescueCrew:
                     Mode = StageMode.ResolvingEvent;
                     var member = rescueMember;
-                    EventMessage = game.BeginCrewRescue(member);
-                    if (game.OnboardingActive && definition.onboardingLesson == OnboardingLesson.Frontline)
+                    rescueStartPending = game.OnboardingActive && definition.onboardingLesson == OnboardingLesson.Frontline;
+                    if (rescueStartPending)
+                    {
+                        EventMessage = "OLIVE IS WAITING TO BE RESCUED";
                         game.ShowOnboardingDialogue(CrewRole.Commando, "I'm Olive! I'll hold the frontline and block those melee attackers while you cover me.");
+                    }
+                    else EventMessage = game.BeginCrewRescue(member);
                     eventRemaining = 1.25f;
                     break;
                 case TentType.TemporaryLevelUp:
@@ -294,6 +300,11 @@ namespace MegaTanks
             if (deltaTime <= 0 || game.Paused || game.OnboardingDialogueOpen || game.UpgradeRevealOpen) return;
             if (Mode == StageMode.ResolvingEvent)
             {
+                if (rescueStartPending)
+                {
+                    rescueStartPending = false;
+                    EventMessage = game.BeginCrewRescue(rescueMember);
+                }
                 eventRemaining -= deltaTime;
                 if (game.AdvanceCrewRescue(deltaTime) && eventRemaining <= 0)
                 {

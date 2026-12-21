@@ -12,6 +12,7 @@ namespace MegaTanks
         bool explainedBattle;
         float lessonBattleTime;
         int lessonStartingShots;
+        bool firstFlyerMissPending;
         OnboardingLesson Lesson => Stage.Definition.onboardingLesson;
         internal CrewDefinition OnboardingRecruit
         {
@@ -43,6 +44,8 @@ namespace MegaTanks
 
         void PrepareOnboarding()
         {
+            ResetCrewAbilityTutorial();
+            firstFlyerMissPending = false;
             OnboardingActive = Stage.Definition.AllowsCrewRescue;
             explainedBattle = false;
             lessonBattleTime = 0;
@@ -73,6 +76,7 @@ namespace MegaTanks
 
         public void DismissOnboardingDialogue()
         {
+            if (AdvanceCrewAbilityTutorialDialogue()) return;
             DialogueSpeaker = null;
             DialogueText = null;
         }
@@ -95,6 +99,7 @@ namespace MegaTanks
             switch (Lesson)
             {
                 case OnboardingLesson.MachineGun:
+                    firstFlyerMissPending = true;
                     ShowOnboardingDialogue(CrewRole.Gunner, "These flyers are hard to hit with the cannon! A machine gun would make this easier.");
                     break;
                 case OnboardingLesson.Mortar:
@@ -122,6 +127,15 @@ namespace MegaTanks
             }
         }
 
+        bool ConsumeOnboardingFlyerMiss(CrewRole role, bool normal, bool leading, EnemyEntity target)
+        {
+            if (!firstFlyerMissPending || !OnboardingActive || Lesson != OnboardingLesson.MachineGun
+                || Stage.CurrentRoundNumber != 2 || role != CrewRole.Gunner || !normal || !leading
+                || target == null || target.Kind != EnemyKind.Flyer) return false;
+            firstFlyerMissPending = false;
+            return true;
+        }
+
         void SpawnOnboardingWave()
         {
             int round = Stage.CurrentRoundNumber;
@@ -139,6 +153,8 @@ namespace MegaTanks
                 SpawnOnboardingEnemy(EnemyKind.Ground, new Vector2(spawnX + i * 1.8f, GroundHeight + .7f));
             for (int i = 0; i < flyers; i++)
                 SpawnOnboardingEnemy(EnemyKind.Flyer, new Vector2(spawnX + i * 2.5f, FlyingEnemyHeight + i % 2 * flyingEnemyLaneSpacing));
+            // Pause at the first flyer encounter before any weapon gets its first combat tick.
+            if (Lesson == OnboardingLesson.MachineGun && round == 2) ExplainOnboardingBattle();
         }
 
         void SpawnTrojanCatIntroductionWave()

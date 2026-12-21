@@ -37,7 +37,9 @@ namespace MegaTanks.Editor
                 else if (item is ArmorDefinition armor) fixture.items.Add("armor:" + armor.id);
                 else if (item is AccessoryDefinition accessory) fixture.items.Add("accessory:" + accessory.id);
             PlayerPrefs.SetString(PlayerUnlocks.SaveKey, JsonUtility.ToJson(fixture));
-            PlayerPrefs.SetString(StageCompletionRewards.DefaultSaveKey, "{\"version\":2,\"totalAccountExperience\":13050}");
+            PlayerPrefs.SetString(StageCompletionRewards.DefaultSaveKey, "{\"version\":2,\"totalAccountExperience\":13050,\"clearedStages\":[1,2,3,4,5,6]}");
+            PlayerPrefs.SetString(CanvasGameUI.GarageTutorialSaveKey,"{\"step\":4}");
+            PlayerPrefs.SetString(CanvasGameUI.HomeFeatureSaveKey,"{\"techUnlocked\":true,\"suppliesUnlocked\":true,\"tech\":4,\"supply\":7}");
             PlayerPrefs.Save();
             FrontendPortAudit.Run();
         }
@@ -53,22 +55,24 @@ namespace MegaTanks.Editor
             {
                 var wallet = new PlayerWallet(walletKey);
                 var tech = new PlayerTech(definition, wallet, () => level, key, () => home);
-                Require(definition.nodes.Count == 100 && definition.nodes.All(n => n.Cost == 100 * n.requiredLevel), "All default prices use required level.");
+                Require(definition.nodes.Count == 100 && definition.nodes.All(n => n.Cost == 250 * (n.requiredLevel - 1)), "All default prices use 250 x (level - 1).");
                 int regular = 0;
                 foreach (var node in definition.nodes)
                 {
                     if (node.requiredLevel % 10 == 0) Require(node.milestone && node.stat != TechStat.HitPoints && node.stat != TechStat.Damage && node.amount == 1, "Special-only milestones.");
                     else Require(!node.milestone && node.stat == (regular++ % 2 == 0 ? TechStat.HitPoints : TechStat.Damage) && node.amount == (node.stat == TechStat.HitPoints ? 10 : 1), "Alternation continues across milestones.");
                 }
-                Require(!tech.TryUnlock(0) && !tech.TryUnlock(-1) && !tech.TryUnlock(100), "No money or invalid node cannot purchase.");
-                wallet.TryAdd(CurrencyType.Parts, 99); Require(!tech.TryUnlock(0) && wallet.Parts == 99, "One part short is rejected.");
+                Require(!tech.TryUnlock(-1) && !tech.TryUnlock(100), "Invalid nodes cannot purchase.");
+                Require(tech.TryUnlock(0) && wallet.Parts == 0 && tech.Total(TechStat.HitPoints) == 10, "The first research is free.");
+                level = 2;
+                wallet.TryAdd(CurrencyType.Parts, 249); Require(!tech.TryUnlock(1) && wallet.Parts == 249, "One part short is rejected.");
                 wallet.TryAdd(CurrencyType.Parts, 1);
-                Require(tech.TryUnlock(0) && wallet.Parts == 0 && tech.Total(TechStat.HitPoints) == 10, "Exact-price purchase grants one reward.");
-                wallet.TryAdd(CurrencyType.Parts, 1000000);
+                Require(tech.TryUnlock(1) && wallet.Parts == 0 && tech.Total(TechStat.Damage) == 1, "Exact-price purchase grants one reward.");
+                wallet.TryAdd(CurrencyType.Parts, 2000000);
                 Require(!tech.TryUnlock(0) && !tech.TryUnlock(1) && !tech.TryUnlock(2), "Duplicate, level and prerequisite checks.");
-                home = false; level = 100; Require(!tech.TryUnlock(1), "Combat purchase blocked."); home = true;
-                for (int i = 1; i < 100; i++) Require(tech.TryUnlock(i), "Sequential purchase " + i);
-                Require(wallet.Parts == 495100, "Only parts are charged, once per node.");
+                home = false; level = 100; Require(!tech.TryUnlock(2), "Combat purchase blocked."); home = true;
+                for (int i = 2; i < 100; i++) Require(tech.TryUnlock(i), "Sequential purchase " + i);
+                Require(wallet.Parts == 762750, "Only parts are charged, once per node.");
                 Near(tech.Total(TechStat.HitPoints), 450, "HP totals"); Near(tech.Total(TechStat.Damage), 45, "Damage totals");
                 Near(tech.Total(TechStat.Armor), 4, "Armor rotation"); Near(tech.Total(TechStat.Accuracy), 3, "Accuracy rotation"); Near(tech.Total(TechStat.Evasion), 3, "Evasion rotation");
                 var stats = new WeaponCombatStats { damageBonus = 20, accuracy = 90 }; tech.ApplyWeapon(stats);
@@ -140,7 +144,9 @@ namespace MegaTanks.Editor
                 // Sum account-level costs for levels 1 through 29 to reach level 30.
                 long experience = 100L * 29 + 25L * 29 * 28 / 2;
                 Require(new PlayerAccountProgress(experience).Level == 30, "Account fixture reaches exactly level 30.");
-                PlayerPrefs.SetString(StageCompletionRewards.DefaultSaveKey, "{\"version\":2,\"totalAccountExperience\":" + experience + "}");
+                PlayerPrefs.SetString(StageCompletionRewards.DefaultSaveKey, "{\"version\":2,\"totalAccountExperience\":" + experience + ",\"clearedStages\":[1,2,3,4,5,6]}");
+                PlayerPrefs.SetString(CanvasGameUI.GarageTutorialSaveKey,"{\"step\":4}");
+                PlayerPrefs.SetString(CanvasGameUI.HomeFeatureSaveKey,"{\"techUnlocked\":true,\"suppliesUnlocked\":true,\"tech\":4,\"supply\":7}");
                 PlayerPrefs.Save();
                 EditorSceneManager.OpenScene(MegaTanksSetup.ScenePath);
                 EditorSettings.enterPlayModeOptionsEnabled = true; EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
@@ -181,7 +187,7 @@ namespace MegaTanks.Editor
                         baseHP = game.BaseTankStats.maxHull; baseArmor = game.BaseTankStats.armor; baseEvasion = game.BaseTankStats.evasion;
                         previews = game.Frontend.inventory.OfType<WeaponDefinition>().ToDictionary(w => w, game.PreviewWeaponStats);
                         Click(layout.View(UIScreen.Home).Get<Button>("Tech"));
-                        Require(game.UI.Popup == "Tech" && screen.NodeViews.Count == 100 && !screen.purchase.interactable, "Home opens complete tech path; insufficient funds disable purchase.");
+                        Require(game.UI.Popup == "Tech" && screen.NodeViews.Count == 100 && screen.purchase.interactable, "Home opens complete tech path; the free first research is available.");
                         Require(screen.scroll.horizontal && !screen.scroll.vertical && screen.statIcons.Length == 5 && screen.statIcons.All(s => s != null && AssetDatabase.GetAssetPath(s).Contains("/UI/TechTree/")), "Horizontal branch layout uses all five dedicated illustrated tech icons.");
                         Require(screen.selectedIcon.sprite == screen.statIcons[0] && screen.NodeViews[1].icon.material == screen.NodeViews[1].lockedMaterial && !screen.NodeViews[1].padlock.gameObject.activeSelf, "Insufficient funds do not display an account-level padlock.");
                         for(int i=0;i<screen.NodeViews.Count;i++)
@@ -205,7 +211,7 @@ namespace MegaTanks.Editor
                         screen.scroll.horizontalNormalizedPosition = 0;
                         break;
                     case 1:
-                        Capture(game, "Tech-Locked"); game.Wallet.TryAdd(CurrencyType.Parts, 100);
+                        Capture(game, "Tech-Locked");
                         Click(screen.NodeViews[0].button); Click(screen.purchase);
                         Require(game.Tech.UnlockedCount == 1 && game.Wallet.Parts == 0, "Real node and purchase clicks spend parts once.");
                         Require(screen.NodeViews[0].check.gameObject.activeSelf && !screen.NodeViews[0].padlock.gameObject.activeSelf, "Purchased nodes show the green check instead of a padlock.");
@@ -213,11 +219,11 @@ namespace MegaTanks.Editor
                         Require(!screen.purchase.interactable, "Purchased node cannot be bought twice.");
                         break;
                     case 2:
-                        game.Wallet.TryAdd(CurrencyType.Parts, 46400);
+                        game.Wallet.TryAdd(CurrencyType.Parts, 108750);
                         Click(screen.NodeViews[1].button);Click(screen.purchase);
                         Require(game.Tech.IsUnlocked(1) && !game.Tech.IsUnlocked(2), "Real Firepower clicks leave the next Survivability tier unpurchased.");
                         for (int i = 2; i < 30; i++) Require(game.Tech.TryUnlock(i), "Integration unlock " + i);
-                        Require(game.Wallet.Parts == 0 && game.Tech.AccountLevel == 30, "Thirty nodes charge 46,500 parts at account level 30.");
+                        Require(game.Wallet.Parts == 0 && game.Tech.AccountLevel == 30, "Thirty nodes charge 108,750 parts at account level 30.");
                         game.Wallet.TryAdd(CurrencyType.Parts, 10000);
                         Require(!game.Tech.TryUnlock(30), "Actual account level gates node 31.");
                         Near(game.BaseTankStats.maxHull, baseHP + 140, "HP integration"); Near(game.BaseTankStats.armor, baseArmor + 1, "Armor integration"); Near(game.BaseTankStats.evasion, baseEvasion + 1, "Evasion integration");

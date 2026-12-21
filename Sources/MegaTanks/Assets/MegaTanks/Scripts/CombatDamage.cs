@@ -8,11 +8,13 @@ namespace MegaTanks
         public readonly float BaseDamage,DamageBonus,Accuracy,ArmorPenetration,CriticalChance,CriticalDamage;
         public readonly DamageType DamageType;
         public readonly bool TankWeapon;
+        public readonly bool ForcedMiss;
         public readonly EnemyEntity Source;
 
         public DamageAttack(float baseDamage, WeaponCombatStats stats, EnemyEntity source = null)
         {
             TankWeapon = false;
+            ForcedMiss = false;
             BaseDamage = baseDamage;
             DamageBonus = stats.damageBonus;
             Accuracy = stats.accuracy;
@@ -24,7 +26,7 @@ namespace MegaTanks
         }
 
         DamageAttack(DamageAttack source, float multiplier, bool noCritical = false, bool tankWeapon = false,
-            float accuracy = 0, float criticalChance = 0, float penetration = 0)
+            float accuracy = 0, float criticalChance = 0, float penetration = 0, bool forcedMiss = false)
         {
             BaseDamage = source.BaseDamage * Mathf.Max(0, multiplier);
             DamageBonus = source.DamageBonus;
@@ -34,11 +36,13 @@ namespace MegaTanks
             CriticalDamage = source.CriticalDamage;
             DamageType = source.DamageType;
             TankWeapon = source.TankWeapon || tankWeapon;
+            ForcedMiss = source.ForcedMiss || forcedMiss;
             Source = source.Source;
         }
 
         public DamageAttack Scaled(float multiplier, bool noCritical = false) => new DamageAttack(this, multiplier, noCritical);
         public DamageAttack AsTankWeapon() => new DamageAttack(this, 1, tankWeapon: true);
+        public DamageAttack AsMiss() => new DamageAttack(this, 1, forcedMiss: true);
         public DamageAttack WithBonuses(float accuracy = 0, float criticalChance = 0, float penetration = 0)
             => new DamageAttack(this, 1, accuracy: accuracy, criticalChance: criticalChance, penetration: penetration);
         public float WeaponDamage => Mathf.Max(0,BaseDamage)*Mathf.Max(0,1+DamageBonus/100);
@@ -64,7 +68,7 @@ namespace MegaTanks
         public static DamageResult Calculate(DamageAttack attack,UnitDefenseStats target,float hitRoll,float criticalRoll,float areaMultiplier=1)
         {
             // Evasion reduces accuracy once; a second evade roll would count it twice.
-            if(!Roll(attack.Accuracy-target.evasion,hitRoll))
+            if(attack.ForcedMiss||!Roll(attack.Accuracy-target.evasion,hitRoll))
                 return new DamageResult(false,false,0,attack.DamageType);
             bool critical=Roll(attack.CriticalChance-target.criticalChanceReduction,criticalRoll);
             float criticalBonus=critical?Mathf.Max(0,attack.CriticalDamage-target.criticalDamageReduction)*target.criticalBonusMultiplier:0;

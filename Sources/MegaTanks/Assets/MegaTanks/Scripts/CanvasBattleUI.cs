@@ -30,6 +30,7 @@ namespace MegaTanks
         }
         void UpdateHud()
         {
+            hudPresentation?.TickResourceGains(game,Time.unscaledDeltaTime);
             var v=View(UIScreen.BattleHUD);
             Counter(mgCounter, game.MachineGun.Ammo, game.MachineGun.ReserveCapacity);
             Counter(cannonCounter, game.MainGun.Ammo, game.MainGun.ReserveCapacity);
@@ -71,6 +72,9 @@ namespace MegaTanks
         }
         void Counter(AmmoCounter counter, int amount, int capacity)
         {
+            int actual=amount;
+            string key=counter.Role==CrewRole.Gunner?"cannon":counter.Role==CrewRole.SubGunner?"mg":"mortar";
+            if(hudPresentation!=null)amount=hudPresentation.PresentedResource(game,key,amount);
             bool open = game.IsWeaponSlotOpen(counter.Role);
             bool manned = open && game.IsWeaponManned(counter.Role);
             var state=(open,manned,amount,capacity);
@@ -84,7 +88,7 @@ namespace MegaTanks
                 counter.Bar.color=!open ? Color.gray : amount<=0 ? layout.criticalHull
                     : capacity>0&&amount/(float)capacity<=.2f ? layout.hurtHull : layout.healthyHull;
             }
-            if(manned)UpdateAmmoWarning(counter,amount,capacity);
+            if(manned)UpdateAmmoWarning(counter,actual,capacity);
             else
             {
                 counter.Status.text=open ? "UNMANNED" : "LOCKED";
@@ -100,6 +104,7 @@ namespace MegaTanks
             if(Input.GetKeyDown(KeyCode.Escape)){if(popup!="")ClosePopup();else if(game.Deployed)game.SetPaused(!game.Paused);}
             Refresh();if(game.Deployed){UpdateHud();UpdateDamage();}
             else hudPresentation?.RefreshHomeUpgradeReveal(game);
+            RefreshHomeGuides();
         }
         void Refresh()
         {
@@ -142,13 +147,13 @@ namespace MegaTanks
         void Result(UIScreen screen,string detail)
         {
             var v=Show(screen);Text(v,"Result Detail",detail);
-            bool returnHomeOnly = screen == UIScreen.Victory && game.Stage.Definition.playerOnboarding;
+            bool returnHomeOnly = screen == UIScreen.Victory && (game.Stage.Definition.playerOnboarding || RequiresHomeTutorialAfterVictory);
             Active(v,"Play Again",!returnHomeOnly);
             v.Get<Button>("Play Again").interactable=!returnHomeOnly;
             Click(v,"Play Again",()=>{if(!returnHomeOnly)game.StartBattle();});
             Click(v,"Result Home",()=>game.ReturnHome());
             if(screen==UIScreen.Victory)DrawStageCompletionRewards();
-            if(screen==UIScreen.Defeat)Click(v,"Result Garage",()=>{game.ReturnHome();screenState=null;Refresh();OpenEquipment();});
+            if(screen==UIScreen.Defeat){Active(v,"Result Garage",GarageAndCrewUnlocked);Click(v,"Result Garage",()=>{game.ReturnHome();screenState=null;Refresh();OpenEquipment();});}
         }
         void DrawRewards()
         {
@@ -190,12 +195,30 @@ namespace MegaTanks
                 var origin=v.Get<RectTransform>(key+"/Artwork");
                 Vector3 from=origin.TransformPoint(origin.rect.center);
                 int before=game.Rewards.Scraps;
+                int mainAmmo=game.MainGun.Ammo,aaAmmo=game.MachineGun.Ammo,specialAmmo=game.Mortar.Ammo;
                 click();
                 int received=game.Rewards.Scraps-before+(action.StartsWith("BUY /")?card.price:0);
                 if(card.effect==CardEffect.Scraps && received>0 && hudPresentation!=null)
-                    ScrapCollectionEffect.Show(game,transform,from,
+                {
+                    var flight=ScrapCollectionEffect.Show(game,transform,from,
                         hudPresentation.transform.Find("Battle resources/Scraps icon").GetComponent<RectTransform>(),
                         hudPresentation.partsIcon);
+                    hudPresentation.AnimateResourceGain(game,"scraps",received,flight);
+                }
+                if(card.effect==CardEffect.Resupply && hudPresentation!=null)
+                {
+                    void Collect(CrewRole role,int gained,string key,Sprite art,string label)
+                    {
+                        if(gained<=0 || !game.IsWeaponSlotOpen(role))return;
+                        var flight=ScrapCollectionEffect.Show(game,transform,from,
+                            hudPresentation.transform.Find(key+" Bar") as RectTransform,art,label,true,
+                            key=="cannon"?-65:key=="mg"?0:65);
+                        hudPresentation.AnimateResourceGain(game,key,gained,flight);
+                    }
+                    Collect(CrewRole.Gunner,game.MainGun.Ammo-mainAmmo,"cannon",hudPresentation.cannonAmmo,"Main gun ammo");
+                    Collect(CrewRole.SubGunner,game.MachineGun.Ammo-aaAmmo,"mg",hudPresentation.mgAmmo,"Anti Air ammo");
+                    Collect(CrewRole.WeaponSpecialist,game.Mortar.Ammo-specialAmmo,"mortar",hudPresentation.mortarAmmo,"Special weapon ammo");
+                }
             });v.Get<Button>(key+"/Action").interactable=enabled;
         }
         void DrawService()

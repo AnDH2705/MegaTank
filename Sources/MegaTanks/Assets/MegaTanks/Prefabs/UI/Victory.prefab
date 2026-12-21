@@ -126,6 +126,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7511514510200045130}
   - component: {fileID: 2758431743246784551}
+  - component: {fileID: 6396480127197351578}
   m_Layer: 0
   m_Name: Victory
   m_TagString: Untagged
@@ -249,6 +250,19 @@ MonoBehaviour:
     target: {fileID: 6788576207075031323}
   - key: Total Rewards/Gems/Icon
     target: {fileID: 7908251257417882955}
+--- !u!114 &6396480127197351578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 626818458170873236}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1553c9386659e84791020b4ddb665a2, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  victoryCrest: {fileID: 21300000, guid: 40dcd5fb4cc4abe4ba86a1577a27ee59, type: 3}
 --- !u!1 &649998663111468299
 GameObject:
   m_ObjectHideFlags: 0

@@ -19,7 +19,8 @@ namespace MegaTanks.Editor
                 var allowed = weapons.Select(w => AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/MegaTanks/Data/Weapons/" + w + ".asset")).ToArray();
                 if (allowed.Any(w => w == null)) throw new Exception("Missing weapon for " + title);
                 cards.Add(new CardDefinition { id=id, title=title, description=description, effect=CardEffect.WeaponBehavior,
-                    behavior=behavior, rarity=CardRarity.Legendary, price=1000, compatibleWeapons=allowed, art=allowed[0].icon });
+                    behavior=behavior, rarity=CardRarity.Legendary, price=1000, compatibleWeapons=allowed,
+                    art=BehaviorCardIconSetup.Load(behavior) ?? allowed[0].icon });
             }
             Add(CardBehavior.Ricochet,"Ricochet Shells","Bounce to up to 2 enemies within 5 units. Each bounce retains 70% damage.","Cannon","TwinAutocannon");
             Add(CardBehavior.Overpenetration,"Overpenetration","Pass through up to 3 enemies. Each additional hit retains 70% damage.","Cannon","TwinAutocannon");

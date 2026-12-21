@@ -9,6 +9,7 @@ namespace MegaTanks
         Image speakerPortrait;
         Text speakerName, dialogueBody;
         CrewDefinition displayedSpeaker;
+        Button dialogueContinue;
 
         void BuildOnboardingDialogue()
         {
@@ -25,6 +26,7 @@ namespace MegaTanks
             var next = Image(panel.transform, "Continue", null, Gold, 730, 195, 230, 55);
             next.raycastTarget = true;
             var button = next.gameObject.AddComponent<Button>();
+            dialogueContinue = button;
             button.targetGraphic = next;
             button.onClick.AddListener(() => BattleGame.Instance.DismissOnboardingDialogue());
             Label(next.transform, "Label", "CONTINUE", 0, 0, 230, 55, 24, TextAnchor.MiddleCenter).color = Ink;
@@ -45,6 +47,7 @@ namespace MegaTanks
                 speakerName.text=displayedSpeaker.displayName.ToUpperInvariant();
             }
             dialogueBody.text = game.DialogueText;
+            dialogueContinue.gameObject.SetActive(!game.AwaitingTutorialSkill);
             if(dialogue.transform.GetSiblingIndex()!=transform.childCount-1)dialogue.transform.SetAsLastSibling();
         }
     }

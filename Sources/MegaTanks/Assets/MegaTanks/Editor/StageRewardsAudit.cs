@@ -88,12 +88,14 @@ namespace MegaTanks.Editor
         }
         static readonly string[] keys={PlayerWallet.DefaultSaveKey,StageCompletionRewards.DefaultSaveKey,PlaytestResources.SaveKey,PlaytestResources.ArmorSaveKey,"MegaTanks.Equipment.MachineGun","MegaTanks.Equipment.Cannon","MegaTanks.Equipment.Mortar","MegaTanks.Equipment.Armor"};
         static readonly Dictionary<string,string> saved=new Dictionary<string,string>();static readonly HashSet<string> existed=new HashSet<string>();
+        static StageRewardSaveScope rewardSaves;
         static bool oldOptions,errors,hadBest;static int best;static EnterPlayModeOptions options;static StageDefinition testStage;static int phase;static double since;
         public static void Run()
         {
             try
             {
-                StageRewardsSetup.Install();StageRewardsSetup.Install();Model();
+                rewardSaves=new StageRewardSaveScope(BattleGame.PendingMachineGunRevealKey,PlayerUnlocks.SaveKey,BattleGame.SelectedTankSaveKey);
+                StageRewardsSetup.Install();StageRewardsSetup.Install();StageVictorySetup.Install();Model();
                 foreach(string key in keys){if(PlayerPrefs.HasKey(key))existed.Add(key);saved[key]=PlayerPrefs.GetString(key,"");}
                 hadBest=PlayerPrefs.HasKey("MegaTanks.Best2D");best=PlayerPrefs.GetInt("MegaTanks.Best2D");
                 PlayerPrefs.DeleteKey(PlayerWallet.DefaultSaveKey);PlayerPrefs.DeleteKey(StageCompletionRewards.DefaultSaveKey);
@@ -112,7 +114,7 @@ namespace MegaTanks.Editor
         static void Log(string message,string stack,LogType type){if(type==LogType.Error||type==LogType.Exception)errors=true;}
         static void Tick()
         {
-            if(EditorApplication.timeSinceStartup-since<.65)return;since=EditorApplication.timeSinceStartup;
+            if(EditorApplication.timeSinceStartup-since<2.1)return;since=EditorApplication.timeSinceStartup;
             try
             {
                 var game=BattleGame.Instance;Require(game!=null&&game.UI!=null,"Game starts with stage reward service.");
@@ -124,7 +126,10 @@ namespace MegaTanks.Editor
                         Require(initialHome.Get<Text>("Stage Name Plate/Selected Stage").text.Contains("ACCOUNT LV. 1")&&initialHome.Get<Text>("Stage Name Plate/Selected Stage").text.Contains("0 / 100 XP"),"Home banner displays saved account level and XP instead of stage title.");
                         game.UI.ChangeStage(1);
                         Require(initialHome.Get<Text>("Stage Name Plate/Selected Stage").text.Contains("ACCOUNT LV. 1"),"Changing the selected stage preserves the account banner.");game.UI.ChangeStage(-1);
-                        testStage=Object.Instantiate(game.Stage.Definition);testStage.InitializeStage(1);testStage.rounds=3;testStage.hardBattleWeight=0;testStage.randomizeSeed=false;
+                        testStage=Object.Instantiate(AssetDatabase.LoadAssetAtPath<StageDefinition>("Assets/MegaTanks/Data/Stages/Stage1.asset"));
+                        testStage.InitializeStage(1);testStage.firstClearAccountExperience=0;testStage.rounds=3;testStage.hardBattleWeight=0;testStage.randomizeSeed=false;
+                        testStage.playerOnboarding=false;testStage.completeAfterRescuing=null;
+                        testStage.eventMode=StageEventMode.Random;testStage.fixedEvents=Array.Empty<StageEvent>();
                         game.SelectStage(testStage);game.StartBattle();StageProgressionAudit.DisableWeapons(game);
                         Balances(game.Wallet,0,0,0,"Starting a stage does not award anything.");break;
                     case 1:
@@ -141,6 +146,9 @@ namespace MegaTanks.Editor
                         Require(victory.Get<Text>("First Completion Rewards/Gems/Amount").text=="+100","Victory shows the first-clear Gems.");
                         Require(victory.Get<Text>("First Completion Title").text.Contains("+100 ACCOUNT XP") &&
                             victory.Get<Text>("Result Detail").text.Contains("0/125 XP"), "Victory shows XP and level progress.");
+                        ValidatePresentation(victory, "+600", "0 / 125 XP");
+                        Require(victory.transform.Find("Victory presentation/XP fill").GetComponent<RectTransform>().rect.width == 0,
+                            "A newly reached level displays an empty XP bar, not a full bar.");
                         ItemProgressionAudit.Capture(game,"StageRewards-First");
                         ItemProgressionAudit.Press(victory.Get<Button>("Play Again"));StageProgressionAudit.DisableWeapons(game);break;
                     case 5:
@@ -152,10 +160,16 @@ namespace MegaTanks.Editor
                         Balances(game.Wallet,700,700,100,"Replay only adds its repeat reward.");break;
                     case 8:
                         Require(victory.Get<Text>("Total Rewards/Parts/Amount").text=="+100"&&victory.Get<Text>("First Completion Rewards/Gems/Amount").text=="+0","Replay UI never advertises another first bonus.");
+                        ValidatePresentation(victory, "+100", "0 / 125 XP");
+                        Require(victory.transform.Find("Victory presentation/Bonus caption").GetComponent<CrewBitmapText>().Value=="STAGE REWARDS",
+                            "Replay ribbon never advertises the first-clear bonus.");
                         ItemProgressionAudit.Capture(game,"StageRewards-Repeat");ItemProgressionAudit.Press(victory.Get<Button>("Result Home"));break;
                     case 9:
-                        CurrencyAudit.CheckCounters(game);Balances(new PlayerWallet(),700,700,100,"Wallet credit persists after Home.");
+                        Balances(new PlayerWallet(),700,700,100,"Wallet credit persists after Home.");
                         var home = game.UI.GetComponent<UICanvasLayout>().View(UIScreen.Home);
+                        foreach(CurrencyType currency in Enum.GetValues(typeof(CurrencyType)))
+                            Require(home.Get<Text>("Currency Balances/"+currency+"/Amount").text==game.Wallet.GetBalance(currency).ToString("N0"),
+                                "Home currency counters show the credited balance.");
                         Require(home.Get<Text>("Stage Name Plate/Selected Stage").text.Contains("ACCOUNT LV. 2")&&home.Get<Text>("Stage Name Plate/Selected Stage").text.Contains("0 / 125 XP"),
                             "Home banner updates account level and XP after victory.");
                         Require(!home.Get<Text>("Stage Swipe Area/Stage Count").text.Contains("LV"),"Stage selector keeps round information separate from the account banner.");
@@ -182,10 +196,22 @@ namespace MegaTanks.Editor
             Require(game.Stage.Current.EncounterType == StageNodeType.Boss && game.Running, "Leaving the vendor advances to the boss.");
         }
 
+        static void ValidatePresentation(UIView view,string parts,string xp)
+        {
+            var presentation=view.transform.Find("Victory presentation");
+            Require(presentation!=null&&presentation.gameObject.activeInHierarchy,"Redesigned rewards are visible.");
+            Require(presentation.Find("Victory crest").GetComponent<Image>().sprite!=null,"Victory uses its illustrated crest.");
+            Require(presentation.Find("Reward card 0/Total amount").GetComponent<CrewBitmapText>().Value==parts,"Animated totals settle to the actual receipt.");
+            Require(presentation.Find("XP progress").GetComponent<CrewBitmapText>().Value==xp,"XP reflects the saved account progress.");
+            Require(presentation.Find("Backdrop").GetComponent<Image>().raycastTarget,"The modal blocks background interactions.");
+            Require(view.Get<Button>("Result Home").GetComponentInChildren<CrewBitmapText>().Value=="CONTINUE  >","Continue retains the original Home action.");
+        }
+
         static void Finish(int code)
         {
             EditorApplication.update-=Tick;EditorApplication.playModeStateChanged-=State;Application.logMessageReceived-=Log;
             foreach(var pair in saved){if(existed.Contains(pair.Key))PlayerPrefs.SetString(pair.Key,pair.Value);else PlayerPrefs.DeleteKey(pair.Key);}
+            rewardSaves?.Dispose();rewardSaves=null;
             if(saved.Count>0){if(hadBest)PlayerPrefs.SetInt("MegaTanks.Best2D",best);else PlayerPrefs.DeleteKey("MegaTanks.Best2D");}
             PlayerPrefs.Save();EditorSettings.enterPlayModeOptionsEnabled=oldOptions;EditorSettings.enterPlayModeOptions=options;EditorApplication.Exit(code);
         }

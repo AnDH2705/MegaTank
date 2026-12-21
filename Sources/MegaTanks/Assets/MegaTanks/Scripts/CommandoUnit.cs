@@ -14,6 +14,8 @@ namespace MegaTanks
         EnemyHealthBarUI healthBar;
         public EnemyHealthBarUI HealthBar=>healthBar;
         public CommandoArtwork Artwork=>artwork;
+        internal Renderer AbilityHighlightRenderer => visual == null || !visual.activeInHierarchy ? null
+            : portrait != null && portrait.enabled ? portrait : artwork != null ? artwork.Animation.GetComponent<MeshRenderer>() : null;
         TankStats defense;
         GunStats weapon;
         float cooldown,activationRange;
@@ -51,6 +53,8 @@ namespace MegaTanks
         const int LowerDeckCrewSortingOrder = 43;
         public CrewRole Role { get; private set; }
         public bool Active=>visual!=null&&visual.activeSelf&&hitbox.enabled;
+        internal bool HasGroundShadow => visual != null && visual.activeSelf
+            && (Active || rescuing || motion != CrewMotion.Aboard);
         public bool IsUnconscious { get; private set; }
         public float Health { get; private set; }
         public float MaxHealth=>defense?.maxHull??0;
@@ -68,6 +72,7 @@ namespace MegaTanks
             portrait=portraitObject.AddComponent<SpriteRenderer>();
             Projectile2D.SetHitboxLayer(gameObject,ProjectileTeam.Player);
             hitbox=gameObject.AddComponent<BoxCollider2D>();hitbox.size=new Vector2(.65f,.9f);hitbox.isTrigger=true;
+            GroundUnitShadow.Attach(gameObject, hitbox, .85f, this);
             ResetForRun();
         }
         void Stow(){artwork?.CancelAttack();ResetKnockoutPlacement();visual.SetActive(false);hitbox.enabled=false;if(healthBar!=null)healthBar.gameObject.SetActive(false);Velocity=Vector2.zero;}

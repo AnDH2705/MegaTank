@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace MegaTanks
 {
-    public sealed class CrewHtmlScreen : MonoBehaviour
+    public sealed partial class CrewHtmlScreen : MonoBehaviour
     {
         [Serializable] public sealed class Station { public CrewRole role; public Button button; public Image portrait, outline, plate; public CrewBitmapText label; [NonSerialized] public GameObject lockBadge; }
         [Serializable] public sealed class Candidate { public Button button; public Image portrait, selected, equipped; public CrewBitmapText name; }
@@ -191,12 +191,13 @@ namespace MegaTanks
             feedback.Value=has?owned?"TAP PORTRAIT FOR ACTIVE ABILITY":game.Unlocks.Requirement(selected)+" • RESCUE FIRST":"Select a crew member";
             if(has&&!owned)feedback.Value=(selected.UsesLegacySkills?"RESCUE OR UNLOCK: ":"RECRUIT OR UNLOCK: ")+p.Fragments+"/"+game.Gacha.Config.unlockFragments+" FRAGMENTS";
             feedback.gameObject.SetActive(true);feedbackUntil=float.PositiveInfinity;
+            PresentActiveSkillLayout(wrapper, eligible);
         }
         void Message(string value){feedback.Value=value;feedback.gameObject.SetActive(true);feedbackUntil=Time.unscaledTime+2;}
         void ShowAbility()
         {
             if (selected == null) return;
-            string status = "AUTO   /   " + selected.abilityCooldown.ToString("0.#") + " SEC COOLDOWN";
+            string status = selected.abilityCooldown.ToString("0.#") + " SEC COOLDOWN";
             SkillInfoPopup.Show(tooltip,nameLabel,game.UI.Skin,selected.abilityName,status,selected.abilityDescription,true);
             tooltip.SetActive(true);
         }

@@ -17,16 +17,23 @@ namespace MegaTanks
 
         public void SetAutoCast(bool enabled)
         {
-            AutoCast = enabled;
+            AutoCast = enabled && AutoCastAvailable;
             foreach (var state in abilities) state.manualCastRequested = false;
         }
 
         internal void UseAbility(CrewDefinition member)
         {
-            if (!Running || AutoCast || member == null || member != ActiveCrew(member.role)
+            bool guided = AwaitingTutorialSkill && member != null && member.role == CrewRole.Gunner
+                && deployed && !paused && Hull > 0 && Stage.Mode == StageMode.Combat;
+            if ((!Running && !guided) || member == null || member != ActiveCrew(member.role)
                 || !IsWeaponSlotOpen(member.role) || AbilityRemaining(member) > 0) return;
             var state = abilities[(int)member.role];
             state.manualCastRequested = true;
+            if (guided)
+            {
+                AbilityLesson = CrewAbilityLesson.None;
+                DismissOnboardingDialogue();
+            }
         }
 
         internal float AbilityRemaining(CrewDefinition member)
@@ -79,6 +86,13 @@ namespace MegaTanks
         {
             state.manualCastRequested = false;
             state.remaining = Mathf.Max(1, state.member.abilityCooldown);
+            if (Running)
+                foreach (var unit in alliedCrew)
+                    if (unit.Role == state.member.role)
+                    {
+                        CrewAbilityEffect.CastFlash(state.member, unit.AbilityHighlightRenderer);
+                        break;
+                    }
             if (Running && (state.member.role == CrewRole.Driver || state.member.role == CrewRole.Commando))
                 CrewAbilityEffect.Support(state.member, point, owner);
         }

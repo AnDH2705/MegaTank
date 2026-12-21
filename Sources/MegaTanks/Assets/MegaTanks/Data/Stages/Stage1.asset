@@ -12,10 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 659a8319414b40d1be05f2f1070e1c5f, type: 3}
   m_Name: Stage1
   m_EditorClassIdentifier: 
+  playerOnboarding: 1
+  onboardingLesson: 0
+  firstClearAccountExperience: 0
+  completeAfterRescuing: {fileID: 11400000, guid: 5c05d5d29f13c5b47a90e3251774ff4b, type: 2}
   stageName: Stage 1
   stageNumber: 1
-  playerOnboarding: 1
-  completeAfterRescuing: {fileID: 11400000, guid: 5c05d5d29f13c5b47a90e3251774ff4b, type: 2}
   stageDifficulty: 0
   backgroundId: 
   spawnableEnemies:
@@ -75,10 +77,29 @@ MonoBehaviour:
   fixedEvents:
   - type: 0
     crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
   - type: 5
     crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
   - type: 4
     crew: {fileID: 11400000, guid: 5c05d5d29f13c5b47a90e3251774ff4b, type: 2}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
+  randomEvents:
+  - type: 0
+    crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
+  - type: 1
+    crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
+  - type: 2
+    crew: {fileID: 0}
+    groundEnemyReduction: 0
+    flyingEnemyReduction: 0
   waveBreakSeconds: 1.25
   randomizeSeed: 1
   seed: 10427

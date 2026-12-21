@@ -24,6 +24,8 @@ namespace MegaTanks
         Color primary, secondary;
         bool support;
         bool tankRepair;
+        bool tankUpgrade;
+        Renderer highlightedCrew;
         bool mochi => source.UsesLegacySkills && source.role == CrewRole.WeaponSpecialist;
         bool rapid => source.role == CrewRole.SubGunner;
 
@@ -61,6 +63,7 @@ namespace MegaTanks
 
         internal void Launch(Vector2 velocity, bool leading, CrewDefinition member)
         {
+            tankUpgrade = false;
             tankRepair = false;
             Palette(member);
             gameObject.SetActive(true);
@@ -80,6 +83,7 @@ namespace MegaTanks
             effect.elapsed = 0;
             effect.support = false;
             effect.tankRepair = false;
+            effect.tankUpgrade = false;
             effect.transform.position = point;
             effect.impact = hit;
             effect.ground = hit && point.y <= BattleGame.GroundHeight + .15f;
@@ -90,6 +94,7 @@ namespace MegaTanks
         internal void Release()
         {
             follow = null;
+            highlightedCrew = null;
             if (crate != null) crate.enabled = false;
             BattleGame.Instance.Vfx.RecycleBurst(this);
         }
@@ -109,7 +114,9 @@ namespace MegaTanks
         void Draw()
         {
             points.Clear(); colors.Clear(); indices.Clear();
-            if (tankRepair) DrawHealing(elapsed / duration, 12, 1.5f, 3.8f, .23f);
+            if (highlightedCrew != null) DrawCastFlash(elapsed / duration);
+            else if (tankUpgrade) DrawUpgrade(elapsed / duration);
+            else if (tankRepair) DrawHealing(elapsed / duration, 12, 1.5f, 3.8f, .23f);
             else if (support) DrawSupport(elapsed / duration);
             else if (duration == 0) DrawTrail();
             else if (!mochi) DrawWeapon(elapsed / duration);
@@ -182,6 +189,7 @@ namespace MegaTanks
             fx.source = member;
             fx.support = true;
             fx.tankRepair = false;
+            fx.tankUpgrade = false;
             fx.elapsed = 0;
             fx.ground = member.skillFamily == CrewSkillFamily.Moss;
             if (fx.ground) point.y = BattleGame.GroundHeight;
@@ -215,6 +223,7 @@ namespace MegaTanks
         {
             var fx = game.Vfx.CrewBurst("Tank repair");
             fx.tankRepair = true;
+            fx.tankUpgrade = false;
             fx.support = false;
             fx.elapsed = 0;
             fx.duration = 1.6f;
@@ -222,6 +231,43 @@ namespace MegaTanks
             fx.transform.position = game.TankAimPoint + Vector2.down * 1.5f;
             fx.offset = fx.transform.position - fx.follow.position;
             fx.Draw();
+        }
+
+        internal static void TankUpgrade(BattleGame game)
+        {
+            var fx = game.Vfx.CrewBurst("Tank level up");
+            fx.tankUpgrade = true;
+            fx.tankRepair = fx.support = false;
+            fx.elapsed = 0;
+            fx.duration = 1.8f;
+            fx.follow = game.Artwork.transform;
+            fx.transform.position = game.TankAimPoint + Vector2.down * 1.5f;
+            fx.offset = fx.transform.position - fx.follow.position;
+            fx.Draw();
+        }
+
+        void DrawUpgrade(float t)
+        {
+            float fade = Mathf.Clamp01((1-t)*4);
+            // Gold chevrons rise over the hull; a low cyan sweep lights the tracks.
+            for (int i=0;i<9;i++)
+            {
+                float u = Mathf.Repeat(t+i/9f,1);
+                var p = new Vector2(Mathf.Sin(i*4)*1.35f,u*4-.3f);
+                var tint = new Color(1,.78f,.15f,Mathf.Sin(u*Mathf.PI)*fade);
+                float size = i%3==0 ? .33f : .22f;
+                Stroke(p+new Vector2(-size,-size*.5f),p+Vector2.up*size*.5f,.1f,tint);
+                Stroke(p+Vector2.up*size*.5f,p+new Vector2(size,-size*.5f),.1f,tint);
+                Cross(p+new Vector2(.18f,.35f),.055f,new Color(1,1,.8f,tint.a));
+            }
+            float radius = 1.3f+.7f*t;
+            for(int i=0;i<48;i++)
+            {
+                var a=Direction(i*Mathf.PI/24)*radius;
+                var b=Direction((i+1)*Mathf.PI/24)*radius;
+                a.y*=.18f;b.y*=.18f;
+                Stroke(a,b,.045f,new Color(.35f,.95f,1,fade*.7f));
+            }
         }
 
         void DrawHealing(float t, int count, float width, float height, float size)
@@ -245,6 +291,48 @@ namespace MegaTanks
         {
             Stroke(p-Vector2.right*r,p+Vector2.right*r,r*.65f,tint);
             Stroke(p-Vector2.up*r,p+Vector2.up*r,r*.65f,tint);
+        }
+
+        internal static void CastFlash(CrewDefinition member, Renderer crew)
+        {
+            if (crew == null || !crew.enabled || !crew.gameObject.activeInHierarchy) return;
+            var fx = BattleGame.Instance.Vfx.CrewBurst(member.name + " cast flash");
+            fx.source = member;
+            fx.highlightedCrew = crew;
+            fx.support = fx.tankRepair = fx.tankUpgrade = fx.ground = false;
+            fx.follow = null;
+            fx.elapsed = 0;
+            fx.duration = .95f;
+            fx.Draw();
+        }
+
+        void DrawCastFlash(float t)
+        {
+            if (!highlightedCrew.enabled || !highlightedCrew.gameObject.activeInHierarchy) return;
+            var bounds = highlightedCrew.bounds;
+            transform.position = bounds.center;
+            var radius = new Vector2(Mathf.Max(.23f, bounds.extents.x), Mathf.Max(.32f, bounds.extents.y));
+            radius += Vector2.one * (.07f + .16f * t);
+            float fade = Mathf.Clamp01((1-t) / .3f);
+            var gold = new Color(1, .84f, .25f, fade);
+            var white = new Color(1, 1, .82f, fade);
+            // A bright core and wider glow frame the character without covering their face.
+            for (int i = 0; i < 48; i++)
+            {
+                var a = Vector2.Scale(Direction(i * Mathf.PI / 24), radius);
+                var b = Vector2.Scale(Direction((i+1) * Mathf.PI / 24), radius);
+                Stroke(a, b, .18f * fade, new Color(1, .72f, .12f, fade * .3f));
+                Stroke(a, b, .08f * fade, gold);
+                Stroke(a, b, .025f * fade, white);
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                var d = Direction(i * Mathf.PI / 3 + .25f);
+                var p = Vector2.Scale(d, radius + Vector2.one * .09f);
+                float size = (.1f + .035f * (i % 2)) * fade;
+                Stroke(p-Vector2.right*size, p+Vector2.right*size, .035f*fade, white);
+                Stroke(p-Vector2.up*size*1.5f, p+Vector2.up*size*1.5f, .035f*fade, white);
+            }
         }
 
         void DrawSupport(float t)

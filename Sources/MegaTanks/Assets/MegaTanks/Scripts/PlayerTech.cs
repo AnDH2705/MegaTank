@@ -79,11 +79,14 @@ namespace MegaTanks
         {
             if (!CanUnlock(index)) return false;
             var node = Nodes[index];
-            bool result = wallet.TrySpendWithCommit(CurrencyType.Parts, node.Cost, () =>
+            Action commit = () =>
             {
                 unlocked.Add(node.id);
                 PlayerPrefs.SetString(saveKey, JsonUtility.ToJson(new SaveData { unlocked = Nodes.Where(n => unlocked.Contains(n.id)).Select(n => n.id).ToList() }));
-            });
+            };
+            bool result;
+            if (node.Cost == 0) { commit(); PlayerPrefs.Save(); result = true; }
+            else result = wallet.TrySpendWithCommit(CurrencyType.Parts, node.Cost, commit);
             if (result) Changed?.Invoke();
             return result;
         }

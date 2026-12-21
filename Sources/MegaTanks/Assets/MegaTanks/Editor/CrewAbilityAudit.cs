@@ -17,6 +17,7 @@ namespace MegaTanks.Editor
         public static void Run()
         {
             saves = new StageRewardSaveScope();
+            PlayerPrefs.SetString(CanvasGameUI.GarageTutorialSaveKey, "{\"step\":4}");
             enabled = EditorSettings.enterPlayModeOptionsEnabled;
             options = EditorSettings.enterPlayModeOptions;
             EditorSceneManager.OpenScene(MegaTanksSetup.ScenePath);
@@ -32,6 +33,112 @@ namespace MegaTanks.Editor
             EditorApplication.delayCall += Check;
         }
         static void Require(bool value,string message) { if (!value) throw new Exception(message); }
+        static void TickFlight(ScrapCollectionEffect flight,float delta=0)=>
+            typeof(ScrapCollectionEffect).GetMethod("Tick",Private).Invoke(flight,new object[]{delta});
+        static void CheckCounterCountUp(BattleGame g,ScrapCollectionEffect flight,string key,int previous,int actual)
+        {
+            var hud=UnityEngine.Object.FindObjectOfType<CombatHudPresentation>(true);
+            int Shown(int total)=>(int)typeof(CombatHudPresentation).GetMethod("PresentedResource",Private)
+                .Invoke(hud,new object[]{g,key,total});
+            void Tick(float delta)=>typeof(CombatHudPresentation).GetMethod("TickResourceGains",Private)
+                .Invoke(hud,new object[]{g,delta});
+            Require(Shown(actual)==previous,"Counter changed before icon arrival: "+key);
+            Tick(5);
+            Require(Shown(actual)==previous,"Waiting counter timed out before arrival: "+key);
+            typeof(ScrapCollectionEffect).GetField("age",Private).SetValue(flight,1.06f);
+            TickFlight(flight);
+            Require(Shown(actual)==previous,"Arrival should start count up from old total: "+key);
+            g.SetPaused(true);Tick(1);g.SetPaused(false);
+            Require(Shown(actual)==previous,"Pause must freeze counter animation: "+key);
+            Tick(.25f);
+            Require(Shown(actual)>previous && Shown(actual)<actual,"Missing count-up midpoint: "+key);
+            Require(Shown(actual-1)==Mathf.Max(0,Shown(actual)-1),"Spending/firing must remain visible: "+key);
+            Tick(.25f);
+            Require(Shown(actual)==actual,"Counter did not reach actual total: "+key);
+        }
+        static void CheckCardFeedback(BattleGame g,UIView battleHud)
+        {
+            int level=g.TemporaryTankLevels;
+            typeof(BattleGame).GetMethod("ApplyTemporaryTankLevel",Private).Invoke(g,null);
+            var upgrade=GameObject.Find("Tank level up")?.GetComponent<CrewAbilityEffect>();
+            Require(g.TemporaryTankLevels==level+1 && upgrade!=null,"Temporary level must show tank upgrade");
+            Require(upgrade.GetComponent<MeshFilter>().sharedMesh.vertexCount>0,"Empty tank upgrade effect");
+            typeof(CrewAbilityEffect).GetField("elapsed",Private).SetValue(upgrade,.65f);
+            upgrade.SendMessage("LateUpdate");
+            g.UI.SendMessage("LateUpdate");
+            ItemProgressionAudit.Capture(g,"Temporary-Level-Up");
+            g.Vfx.Clear();
+            Require(!upgrade.gameObject.activeSelf,"Upgrade effect cleanup");
+
+            var supply=new CardDefinition{effect=CardEffect.Resupply,fraction=.25f,title="Resupply",art=g.UI.Skin.panel};
+            var hud=UnityEngine.Object.FindObjectOfType<CombatHudPresentation>(true);
+            var art=new[]{hud.cannonAmmo,hud.mgAmmo,hud.mortarAmmo};
+            var keys=new[]{"cannon","mg","mortar"};
+            var labels=new[]{"Main gun ammo collection","Anti Air ammo collection","Special weapon ammo collection"};
+            for(int scenario=0;scenario<3;scenario++)
+            {
+                typeof(AutoTurret).GetProperty("Ammo").SetValue(g.MainGun,scenario==0?0:g.MainGun.ReserveCapacity);
+                typeof(AutoTurret).GetProperty("Ammo").SetValue(g.MachineGun,scenario==2?g.MachineGun.ReserveCapacity:0);
+                typeof(MortarWeapon).GetProperty("Ammo").SetValue(g.Mortar,scenario==0?0:g.Mortar.ReserveCapacity);
+                typeof(CardRewardSystem).GetMethod("OpenReward",Private).Invoke(g.Rewards,new object[]{1,new[]{supply}});
+                g.UI.SendMessage("LateUpdate");
+                g.UI.GetComponent<UICanvasLayout>().View(UIScreen.Rewards).Get<UnityEngine.UI.Button>("Card 1/Action").onClick.Invoke();
+                var effects=UnityEngine.Object.FindObjectsOfType<ScrapCollectionEffect>();
+                Require(effects.Length==(scenario==0?3:scenario==1?1:0),"Only restored ammo types should animate");
+                Require(g.MainGun.Ammo>0 && g.MachineGun.Ammo>0 && g.Mortar.Ammo>0,"Resupply must still restore ammunition");
+                foreach(var effect in effects)
+                {
+                    var images=effect.GetComponentsInChildren<UnityEngine.UI.Image>();
+                    Require(images.Length==7 && images.All(i=>!i.raycastTarget),"Seven nonblocking ammo icons");
+                    int index=Array.IndexOf(labels,effect.name);
+                    Require(index>=0 && images.All(i=>i.sprite==art[index]),"Wrong ammo artwork");
+                    var destination=(RectTransform)typeof(ScrapCollectionEffect).GetField("destination",Private).GetValue(effect);
+                    Require(destination==battleHud.transform.Find(keys[index]+" Bar"),"Ammo flies to wrong counter");
+                    g.SetPaused(true);TickFlight(effect,1);g.SetPaused(false);
+                    Require((float)typeof(ScrapCollectionEffect).GetField("age",Private).GetValue(effect)==0,"Pause must freeze ammo icons");
+                    typeof(ScrapCollectionEffect).GetField("age",Private).SetValue(effect,.52f);
+                    TickFlight(effect);
+                }
+                g.UI.SendMessage("LateUpdate");
+                if(scenario==0)ItemProgressionAudit.Capture(g,"Resupply-Collection");
+                if(scenario==0)
+                    foreach(var effect in effects)
+                    {
+                        int index=Array.IndexOf(labels,effect.name);
+                        int actual=index==0?g.MainGun.Ammo:index==1?g.MachineGun.Ammo:g.Mortar.Ammo;
+                        Require(battleHud.Get<UnityEngine.UI.Text>(keys[index]+" Value").text.StartsWith("0 /"),"Ammo label changed before arrival");
+                        Require(battleHud.Get<UnityEngine.UI.Image>(keys[index]+" Bar").fillAmount==0,"Ammo bar filled before arrival");
+                        CheckCounterCountUp(g,effect,keys[index],0,actual);
+                    }
+                g.ClearEncounterTransient();
+                Require(effects.All(e=>!e.gameObject.activeSelf),"Resupply cleanup");
+                g.UI.SendMessage("LateUpdate");
+                Require(battleHud.Get<UnityEngine.UI.Text>("mg Value").text==$"{g.MachineGun.Ammo} / {g.MachineGun.ReserveCapacity}","Cancelled flight left stale ammo count");
+            }
+            CheckOverlappingCollections(g,hud);
+        }
+        static void CheckOverlappingCollections(BattleGame g,CombatHudPresentation hud)
+        {
+            var target=(RectTransform)hud.transform.Find("Battle resources/Scraps icon");
+            var hold=typeof(CombatHudPresentation).GetMethod("AnimateResourceGain",Private);
+            var tick=typeof(CombatHudPresentation).GetMethod("TickResourceGains",Private);
+            int Shown()=>(int)typeof(CombatHudPresentation).GetMethod("PresentedResource",Private)
+                .Invoke(hud,new object[]{g,"scraps",g.Rewards.Scraps});
+            var first=ScrapCollectionEffect.Show(g,g.UI.transform,target.position,target,hud.partsIcon);
+            var second=ScrapCollectionEffect.Show(g,g.UI.transform,target.position,target,hud.partsIcon);
+            int before=g.Rewards.Scraps;
+            g.Rewards.AddScraps(30);
+            hold.Invoke(hud,new object[]{g,"scraps",10,first});
+            hold.Invoke(hud,new object[]{g,"scraps",20,second});
+            Require(Shown()==before,"Overlapping rewards must both wait");
+            TickFlight(first,1.06f);tick.Invoke(hud,new object[]{g,.5f});
+            Require(Shown()==before+10,"First arrival must leave second reward hidden");
+            TickFlight(second,1.06f);tick.Invoke(hud,new object[]{g,.25f});
+            Require(Shown()>before+10 && Shown()<before+30,"Second arrival must count up independently");
+            tick.Invoke(hud,new object[]{g,.25f});
+            Require(Shown()==g.Rewards.Scraps,"Overlapping rewards must finish at actual total");
+            g.ClearEncounterTransient();
+        }
         static void CheckMinimumRange(BattleGame g,EnemyEntity ground,EnemyEntity air)
         {
             var enemies=(List<EnemyEntity>)typeof(BattleGame).GetField("enemies",Private).GetValue(g);
@@ -174,11 +281,18 @@ namespace MegaTanks.Editor
                 var collection=UnityEngine.Object.FindObjectOfType<ScrapCollectionEffect>();
                 Require(collection!=null && collection.GetComponentsInChildren<UnityEngine.UI.Image>().Length==7,"Scrap card collection");
                 typeof(ScrapCollectionEffect).GetField("age",Private).SetValue(collection,.52f);
-                collection.SendMessage("Update");
+                TickFlight(collection);
                 g.UI.SendMessage("LateUpdate");
                 ItemProgressionAudit.Capture(g,"Scrap-Collection");
+                var scrapText=(UnityEngine.UI.Text)typeof(CombatHudPresentation).GetField("scraps",Private)
+                    .GetValue(UnityEngine.Object.FindObjectOfType<CombatHudPresentation>(true));
+                Require(scrapText.text==scrapsBefore.ToString("N0"),"Scrap label changed before arrival: "+scrapText.text+" expected "+scrapsBefore);
+                CheckCounterCountUp(g,collection,"scraps",scrapsBefore,g.Rewards.Scraps);
+                g.UI.SendMessage("LateUpdate");
+                Require(scrapText.text==g.Rewards.Scraps.ToString("N0"),"Scrap label did not reach awarded total");
                 g.ClearEncounterTransient();
                 Require(!collection.gameObject.activeSelf,"Scrap collection cleanup");
+                CheckCardFeedback(g,battleHud);
                 ItemProgressionAudit.Capture(g,"Crew-HUD");
                 var preset=g.Backgrounds.CurrentIndex;
                 g.Backgrounds.ApplyPreset(0);
@@ -193,15 +307,18 @@ namespace MegaTanks.Editor
                 int count=0;
                 var hud=UnityEngine.Object.FindObjectOfType<CombatHudPresentation>(true);
                 Require(hud!=null,"Missing battle HUD");
-                foreach(bool automatic in new[]{true,false})
+                foreach(var castMode in new[]{"Automatic","Manual","Manual with Auto Cast"})
                 foreach(var c in g.Frontend.crew.members)
                 {
+                    bool automatic=castMode=="Automatic";
+                    bool manualWithAuto=castMode=="Manual with Auto Cast";
                     g.Vfx.Clear();
                     Require(c.abilityIcon!=null && c.abilityIcon.name==c.name,"Icon "+c.name);
                     Require(c.abilityCooldown>0&&!string.IsNullOrWhiteSpace(c.abilityName)&&!string.IsNullOrWhiteSpace(c.abilityDescription),c.name);
                     crew.Clear();crew[c.role]=c;g.ResetRankSkills(true);
                     var unit=g.AlliedCrew.First(u=>u.Role==c.role);
                     unit.ResetForRun();
+                    unit.Tick(.01f);
                     if(c.role==CrewRole.Commando)
                     {
                         unit.Tick(.01f);
@@ -232,16 +349,26 @@ namespace MegaTanks.Editor
                     Require(detail.parent.gameObject.activeSelf && detail.GetComponent<UnityEngine.UI.Text>().text.Contains(c.abilityName),"Details "+c.name);
                     var target=c.name=="Kestrel"?air:ground;
                     bool weapon=c.role!=CrewRole.Driver&&c.role!=CrewRole.Commando;
+                    var states=(Array)typeof(BattleGame).GetField("abilities",Private).GetValue(g);
+                    var state=states.GetValue((int)c.role);
+                    var requested=state.GetType().GetField("manualCastRequested");
+                    Require(!(bool)requested.GetValue(state),"Cooldown tap requested a cast "+c.name);
                     if(weapon) Require(g.TankShot(c.role,1,true,true,target).damageMultiplier<1.3f,"Early "+c.name);
                     g.ResetRankSkills(false);
                     g.TickRankSkills(.2f);
                     if(!automatic)
                     {
+                        if(manualWithAuto)
+                        {
+                            toggle.isOn=true;
+                            Require(g.AutoCast,"Auto Cast did not enable for manual tap "+c.name);
+                        }
                         hud.Refresh(g);
                         Require(timer.text=="READY" && ring.fillAmount==1,"Ready stays full "+c.name);
-                        if(weapon)Require(g.TankShot(c.role,5,true,true,target).damageMultiplier<1.3f,"Auto fired "+c.name);
+                        if(weapon&&!manualWithAuto)Require(g.TankShot(c.role,5,true,true,target).damageMultiplier<1.3f,"Auto fired "+c.name);
                         var click=tile.GetComponent<UnityEngine.UI.Button>().onClick;
                         click.Invoke();hud.Refresh(g);
+                        Require((bool)requested.GetValue(state),"Ready manual tap rejected in "+castMode+": "+c.name);
                         Require(timer.text=="READY","Ready until activated "+c.name);
                         click.Invoke();hud.Refresh(g);
                         Require(timer.text=="READY","Repeated tap preserves readiness "+c.name);
@@ -264,6 +391,16 @@ namespace MegaTanks.Editor
                     if(c.name=="Olive")Require(unit.Health>unit.MaxHealth*.75f,"Heal");
                     if(c.name=="Moss")Require(ground.Stunned,"Stun");
                     if(c.name=="Fern")Require(ground.Health<before,"Strike");
+                    var castFlash=GameObject.Find(c.name+" cast flash")?.GetComponent<CrewAbilityEffect>();
+                    Require(castFlash!=null,"Missing crew cast highlight "+c.name);
+                    var caster=(Renderer)typeof(CrewAbilityEffect).GetField("highlightedCrew",Private).GetValue(castFlash);
+                    Require(caster!=null && caster.transform.IsChildOf(unit.transform),"Flash highlights wrong crew "+c.name);
+                    castFlash.SendMessage("LateUpdate");
+                    Require(Vector3.Distance(castFlash.transform.position,caster.bounds.center)<.001f,"Flash does not follow caster "+c.name);
+                    float flashTime=(float)typeof(CrewAbilityEffect).GetField("elapsed",Private).GetValue(castFlash);
+                    g.SetPaused(true);castFlash.SendMessage("LateUpdate");g.SetPaused(false);
+                    Require((float)typeof(CrewAbilityEffect).GetField("elapsed",Private).GetValue(castFlash)==flashTime,"Cast flash advances during pause");
+                    if(automatic && c.name=="Mochi")ItemProgressionAudit.Capture(g,"Crew-Cast-Flash");
                     foreach(var fx in g.Vfx.GetComponentsInChildren<CrewAbilityEffect>())
                     {
                         fx.SendMessage("LateUpdate");
@@ -271,11 +408,14 @@ namespace MegaTanks.Editor
                     }
                     hud.Refresh(g);
                     Require(timer.text==Mathf.CeilToInt(c.abilityCooldown)+"s","Recharge "+c.name);
-                    Debug.Log("ABILITY_PASS "+c.name);
+                    tile.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                    Require(!(bool)requested.GetValue(state),"Cooldown tap allowed a second cast "+c.name);
+                    Require(g.AutoCast==(automatic||manualWithAuto),"Manual tap changed Auto Cast "+c.name);
+                    Debug.Log("ABILITY_PASS "+castMode+" "+c.name);
                     if(!ground.Alive)ground=g.SpawnEnemy(EnemyKind.Ground,g.TankAimPoint+Vector2.right);
                     count++;
                 }
-                Require(count==30,"Roster count");
+                Require(count==45,"Roster count");
                 RankSkillCue.Show("Wave cleanup",g.TankAimPoint,Color.white,1,10);
                 var enemies=(List<EnemyEntity>)typeof(BattleGame).GetField("enemies",Private).GetValue(g);
                 foreach(var enemy in enemies.ToArray())g.RemoveEnemy(enemy,true);

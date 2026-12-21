@@ -154,6 +154,8 @@ namespace MegaTanks
                 ShapeFactory.Create("Core", transform, Vector2.zero, Vector2.one * .22f, new Color(.15f, .1f, .18f), true, 11);
                 var collider = gameObject.AddComponent<CircleCollider2D>(); collider.radius = .46f; collider.isTrigger = true;
             }
+            if (Kind == EnemyKind.Ground)
+                GroundUnitShadow.Attach(gameObject, GetComponent<Collider2D>(), artworkWidth);
             float minimumAdvance = Mathf.Max(0, Mathf.Min(definition.advanceInsideRange.x, definition.advanceInsideRange.y));
             float maximumAdvance = Mathf.Max(minimumAdvance, Mathf.Max(definition.advanceInsideRange.x, definition.advanceInsideRange.y));
             AdvanceInsideRange = Random.Range(minimumAdvance, maximumAdvance);

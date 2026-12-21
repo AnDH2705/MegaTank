@@ -159,9 +159,9 @@ namespace MegaTanks
             Progression = new PlayerProgression(frontendCatalog, Wallet);
             StageRewards = new StageCompletionRewards(Wallet, crew: Crew, progression: Progression);
             Tech = new PlayerTech(Resources.Load<TechTreeDefinition>("TechTree"), Wallet,
-                () => StageRewards.AccountProgress.Level, purchasesEnabled: () => !deployed);
+                () => StageRewards.AccountProgress.Level, purchasesEnabled: () => !deployed && UI != null && UI.TechUnlocked);
             Unlocks = new PlayerUnlocks(StageRewards, startingLoadout, frontendCatalog, () => tankDefinition);
-            Gacha = LocalGachaService.Create(frontendCatalog, Wallet, Progression, Unlocks, Crew, () => !deployed);
+            Gacha = LocalGachaService.Create(frontendCatalog, Wallet, Progression, Unlocks, Crew, () => !deployed && UI != null && UI.SuppliesUnlocked);
             Crew.Availability = Unlocks.IsUnlocked;
             Progression.IsAvailable = item => item is CrewDefinition member ? Crew.IsAvailable(member) : Unlocks.IsUnlocked(item);
             if (frontendCatalog?.tanks != null)
@@ -317,6 +317,8 @@ namespace MegaTanks
                 break;
             }
             if (HullHitbox == null || enemyDataManager == null) throw new System.InvalidOperationException("Tank hitbox or enemy data manager is missing.");
+            var footprint = HullHitbox.GetComponent<Collider2D>();
+            GroundUnitShadow.Attach(Artwork.gameObject, footprint, footprint.bounds.size.x);
             MachineGun = CreateTurret(startingLoadout.machineGun, Artwork.MachineGun);
             MainGun = CreateTurret(startingLoadout.cannon, Artwork.MainGun);
             if (Artwork.Mortar == null) throw new System.InvalidOperationException("Mortar artwork is missing. Run MegaTanks > Import Mortar Artwork.");
@@ -456,6 +458,7 @@ namespace MegaTanks
                 if (!tankDefinition.IsWeaponSlotOpen(role, previousLevel) && IsWeaponSlotOpen(role) && ActiveCrew(role) == null)
                     weaponSlotAwaitingCrew = role;
             UpdateWeaponSlotArtwork();
+            CrewAbilityEffect.TankUpgrade(this);
         }
 
         void EndRunLoadout()
@@ -570,6 +573,7 @@ namespace MegaTanks
             EnemiesDefeated = 0;
             paused = false;
             Stage.BeginRun();
+            BeginCrewAbilityTutorial();
         }
 
         public EnemyEntity SpawnEnemy(EnemyKind kind, Vector2 position)
@@ -762,6 +766,7 @@ namespace MegaTanks
 
         public void ReturnHome()
         {
+            ResetCrewAbilityTutorial();
             var completedStage = Stage.Mode == StageMode.Victory
                 ? Stage.Definition : null;
             deployed = false; paused = false; Time.timeScale = 1;

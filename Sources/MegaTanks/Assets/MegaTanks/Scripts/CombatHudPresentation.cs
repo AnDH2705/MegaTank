@@ -18,13 +18,13 @@ namespace MegaTanks
         readonly List<RouteStop> stops=new List<RouteStop>();
         UIView view;
         RouteUISkin route;
-        Text tankName, parts, scraps, eventMessage;
+        Text tankName, scraps, eventMessage;
         Text hullLabel;
         Image hullBar;
         (string name, int level)? tankDisplay;
         (int levels, string message)? eventDisplay;
         (int hull, int maximum)? hullDisplay;
-        int? displayedParts, displayedScraps;
+        int? displayedScraps;
         RectTransform strip;
         Image progress;
         bool built;
@@ -85,13 +85,10 @@ namespace MegaTanks
             }
             Label(track,"Tank pointer","▼",53,-17,32,30,23,TextAnchor.MiddleCenter).color=Gold;
 
-            var money=Rect(transform,"Battle resources",1350,40,540,66);
+            var money=Rect(transform,"Battle resources",1638,40,252,66);
             Plate(money,"Scraps plate",Ink,0,7,252,49);
             Image(money,"Scraps icon",route.shop,Color.white,0,0,62,62);
             scraps=Label(money,"Scraps amount","0",67,7,170,49,29,TextAnchor.MiddleRight);
-            Plate(money,"Parts plate",Ink,278,7,252,49);
-            Image(money,"Parts icon",partsIcon,Color.white,278,0,62,62);
-            parts=Label(money,"Parts amount","0",345,7,170,49,29,TextAnchor.MiddleRight);
 
             Move("Hull Anchor",30,988,620,42);
             var anchor=view.Get<RectTransform>("Hull Anchor");
@@ -161,8 +158,8 @@ namespace MegaTanks
                 eventDisplay=campMessage;
                 eventMessage.text=campMessage.levels>0 ? $"+{campMessage.levels} LEVEL FOR THIS STAGE" : campMessage.message;
             }
-            if(displayedParts!=game.Wallet.Parts){displayedParts=game.Wallet.Parts;parts.text=game.Wallet.Parts.ToString("N0");}
-            if(displayedScraps!=game.Rewards.Scraps){displayedScraps=game.Rewards.Scraps;scraps.text=game.Rewards.Scraps.ToString("N0");}
+            int shownScraps=PresentedResource(game,"scraps",game.Rewards.Scraps);
+            if(displayedScraps!=shownScraps){displayedScraps=shownScraps;scraps.text=shownScraps.ToString("N0");}
             var hull=(current:Mathf.CeilToInt(game.Hull),maximum:Mathf.CeilToInt(game.MaxHull));
             if(hullDisplay!=hull){hullDisplay=hull;hullLabel.text=$"{hull.current} / {hull.maximum} HP";}
             hullBar.fillAmount=game.MaxHull>0 ? Mathf.Clamp01(game.Hull/game.MaxHull) : 0;

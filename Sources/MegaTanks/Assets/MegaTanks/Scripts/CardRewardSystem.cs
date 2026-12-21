@@ -81,12 +81,23 @@ namespace MegaTanks
             if (IsOpen) return;
             var repair = catalog.cards.First(card => card.effect == CardEffect.Repair && card.rarity == CardRarity.Normal);
             var supply = catalog.cards.First(card => card.effect == CardEffect.Resupply && card.rarity == CardRarity.Normal);
-            var random = catalog.RollUniqueCards(6, repair.id, supply.id);
+            var random = RollVendorCards(6, repair.id, supply.id);
             offers = new CardOffer[8];
             offers[0] = new CardOffer { card = repair };
             offers[1] = new CardOffer { card = supply };
             for (int i = 0; i < random.Length; i++) offers[i + 2] = new CardOffer { card = random[i] };
             Mode = IntermissionMode.Shop;
+        }
+        CardDefinition[] RollVendorCards(int count, params string[] excludedIds)
+        {
+            // Reserve the final slot first so earlier rolls cannot use up its eligible pool.
+            var legendaryPool = catalog.cards.Where(card => card.rarity == CardRarity.Legendary
+                && card.Eligible && !excludedIds.Contains(card.id)).ToArray();
+            if (legendaryPool.Length == 0)
+                throw new InvalidOperationException("The vendor needs an eligible legendary card.");
+            var legendary = legendaryPool[UnityEngine.Random.Range(0, legendaryPool.Length)];
+            var remaining = catalog.RollUniqueCards(count - 1, excludedIds.Concat(new[] { legendary.id }).ToArray());
+            return remaining.Concat(new[] { legendary }).ToArray();
         }
         public void OpenForWave(int wave, bool battleReward = false)
         {
@@ -94,7 +105,7 @@ namespace MegaTanks
             CompletedWave = wave;
             Mode = !battleReward && wave % 5 == 0 ? IntermissionMode.Shop : IntermissionMode.Reward;
             offers = new CardOffer[Mode == IntermissionMode.Shop ? 8 : 3];
-            var cards = catalog.RollUniqueCards(offers.Length);
+            var cards = Mode == IntermissionMode.Shop ? RollVendorCards(offers.Length) : catalog.RollUniqueCards(offers.Length);
             for (int i = 0; i < offers.Length; i++) offers[i] = new CardOffer { card = cards[i] };
         }
 

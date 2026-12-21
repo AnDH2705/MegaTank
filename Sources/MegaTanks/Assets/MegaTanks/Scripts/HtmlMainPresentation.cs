@@ -19,7 +19,7 @@ namespace MegaTanks
             I(transform,"Player Avatar",avatar,38,28,90,90).preserveAspect=true;
             level=T("Account Level",155,27,275,42,32);xp=T("Account EXP",155,71,260,24,18);
             I(transform,"EXP Rail",expRail,153,98,275,9);progress=I(transform,"EXP Progress",expFill,153,98,275,9);progress.type=Image.Type.Filled;progress.fillMethod=Image.FillMethod.Horizontal;
-            parts=Counter(930,coin,"Parts");food=Counter(1213,gear,"Pet Food");gems=Counter(1495,BattleGame.Instance.UI.CurrencyIcon(CurrencyType.Gems),"Gems");
+            food=Counter(930,BattleGame.Instance.UI.CurrencyIcon(CurrencyType.PetFood),"Pet Food");parts=Counter(1213,gear,"Parts");gems=Counter(1495,BattleGame.Instance.UI.CurrencyIcon(CurrencyType.Gems),"Gems");
         }
         Text Counter(float x,Sprite icon,string label)
         {var frame=I(transform,label+" Counter",counterFrame,x+45,49,220,48);frame.type=Image.Type.Sliced;frame.color=new Color(1,1,1,.8f);I(transform,label+" Icon",icon,x,37,66,66).preserveAspect=true;var text=T(label+" Amount",x+60,47,190,52,32);text.alignment=TextAnchor.MiddleRight;return text;}

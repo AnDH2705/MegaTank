@@ -15,6 +15,7 @@ namespace MegaTanks
         internal bool ammoSpent, damaged, refundOnMiss, sableQualified, sableBoosted;
         internal float accuracyBonus, criticalBonus, abilityPenetration;
         internal bool suppressing;
+        internal bool forcedMiss;
         internal CrewDefinition abilitySource;
     }
     public sealed partial class BattleGame
@@ -123,6 +124,7 @@ namespace MegaTanks
                 if(role==CrewRole.SubGunner&&target!=emberTarget){emberTarget=target;emberStacks=0;}
             }
             var shot=new TankShotContext{role=role,salvo=salvo,normal=normal,leading=leading,origin=origin,ammoSpent=ammoSpent,
+                forcedMiss=ConsumeOnboardingFlyerMiss(role,normal,leading,target),
                 damageMultiplier=salvoDamage[role],overcharged=normal&&leading&&role==CrewRole.Gunner&&LegacyCrewTier(role)>=3&&salvo%4==0};
             ApplyAdvancedCrewShot(shot,target,ammoBefore,reserve);
             EmpowerSalvo(shot,target);

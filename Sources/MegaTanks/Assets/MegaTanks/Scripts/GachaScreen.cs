@@ -48,9 +48,9 @@ namespace MegaTanks
         }
         void OnDestroy() { if (game == null) return; game.Gacha.Changed -= Refresh; game.Wallet.Changed -= Refresh; }
         void Update() { if (IsOpen && Input.GetKeyDown(KeyCode.Escape)) { if(ratesPanel.activeSelf)ratesPanel.SetActive(false);else Hide(); } }
-        public void Open() { if (game.Deployed) return; game.UI.ClosePopup(); transform.SetAsLastSibling(); panel.SetActive(true); ClearResults(); Refresh(); }
+        public void Open() { if (game.Deployed || !game.UI.SuppliesUnlocked) return; game.UI.ClosePopup(); transform.SetAsLastSibling(); panel.SetActive(true); if(game.UI.SupplyTutorialRequired)gachaId="equipment";ClearResults(); Refresh(); }
         public void Hide() { if(caseReveal!=null)caseReveal.Close(); if(ratesPanel!=null)ratesPanel.SetActive(false);panel.SetActive(false); }
-        public void Select(string id) { if(gachaId==id)return;gachaId = id; ClearResults(); Refresh(); }
+        public void Select(string id) { if(gachaId==id||(game.UI.SupplyTutorialRequired&&id!="equipment"))return;gachaId = id; ClearResults(); Refresh(); }
         void ClearResults() { foreach (var label in rewardLabels) label.text = ""; foreach (var icon in rewardIcons) icon.gameObject.SetActive(false); message.text = "Select a supply pool, then roll for units or their fragments."; }
         void Refresh()
         {
@@ -94,9 +94,17 @@ namespace MegaTanks
                 unlockEquipmentLabel.text = "UNLOCK " + equipmentToUnlock.displayName.ToUpperInvariant()
                     + "\n" + config.unlockFragments + " MATCHING FRAGMENTS";
             equipmentTab.interactable = gachaId != "equipment"; crewTab.interactable = gachaId != "crew";
+            if(game.UI.SupplyTutorialRequired)
+            {
+                singleLabel.text="FREE SUPPLY x1\nGUARANTEED BASIC ARMOR";
+                single.interactable=!game.Deployed&&!service.TutorialSupplyClaimed;
+                multi.interactable=crewTab.interactable=false;
+                unlockEquipment.gameObject.SetActive(false);
+            }
             equipmentTab.GetComponentInChildren<Text>().color = equipmentTab.interactable ? Color.black : Color.white;
             crewTab.GetComponentInChildren<Text>().color = crewTab.interactable ? Color.black : Color.white;
             SupplyUI.Tabs(this,gachaId=="crew");
+            if(game.UI.SupplyTutorialRequired)crewTab.interactable=false;
         }
         void UnlockEquipment()
         {
@@ -118,7 +126,20 @@ namespace MegaTanks
         public void Roll(int count)
         {
             if (caseReveal!=null && caseReveal.IsOpen) return;
-            if (!game.Gacha.TryRoll(gachaId, count, out var results)) { message.text = "Not enough gems, or rolling is unavailable during battle."; return; }
+            GachaResult[] results;
+            if(game.UI.SupplyTutorialRequired)
+            {
+                if(gachaId!="equipment"||count!=1||!game.Gacha.TryTutorialSupply(out results))return;
+            }
+            else if (!game.Gacha.TryRoll(gachaId, count, out results)) { message.text = "Not enough gems, or rolling is unavailable during battle."; return; }
+            ShowResults(results);
+        }
+        public void ShowTutorialArmorReward()
+        {
+            if(game.Gacha.TutorialSupplyClaimed)ShowResults(new[]{game.Gacha.TutorialArmorResult()});
+        }
+        void ShowResults(GachaResult[] results)
+        {
             ClearResults();
             for (int i = 0; i < results.Length; i++)
             {
@@ -134,6 +155,7 @@ namespace MegaTanks
             }
             message.text = "Rewards saved. Spend " + game.Gacha.Config.unlockFragments + " matching fragments to unlock "
                 + (gachaId == "crew" ? "crew from the Crew screen." : "equipment here in Supplies.");
+            if(game.UI.SupplyTutorialRequired)message.text="Basic Armor acquired! Equip it in the Garage to protect your tank.";
             if(caseReveal!=null)caseReveal.Begin(results.Length);
             Refresh();
         }
